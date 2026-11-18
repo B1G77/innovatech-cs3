@@ -11,7 +11,7 @@ Status: draft for Phase 1, 18 November 2026, for the design meeting with Toon. W
 
 ![Figure 1. Logical architecture: services in AWS, workstations in the Fontys netlab](diagrams/architecture.png)
 
-The solution has two locations. **AWS (eu-central-1)** runs everything that can run in the cloud: the container platform with the HR portal, the identity provider and the remote-desktop gateway, the lifecycle workflow, the database, logging, monitoring and cost control. **The Fontys netlab on vSphere** ("the office" from Case Study 2) runs the employee workstations, because they are virtual desktops that an employee uses every day. A site-to-site VPN, already built in Case Study 2, joins the two.
+The solution has two locations. **AWS (eu-central-1)** runs everything that can run in the cloud: the container platform with the HR portal, the identity provider and the remote-desktop gateway, the lifecycle workflow, the database, logging, monitoring and cost control. **The Fontys netlab on vSphere** ("the office" from Case Study 2) runs the employee workstations, because they are virtual desktops that an employee uses every day. A site-to-site VPN from Case Study 2 joins the two.
 
 | Part | Choice | Status |
 |---|---|---|
@@ -28,7 +28,7 @@ The solution has two locations. **AWS (eu-central-1)** runs everything that can 
 
 ### 2.1 Why not a managed Kubernetes service
 
-The core assignment says "managed service, node pools". On AWS that is EKS. The sandbox account's service control policy **denies every EKS action in every region**; a read-only probe proved it on 11 and 16 November without creating anything (`scripts/probe-sandbox.sh`, output in `docs/evidence/raw/`).
+The core assignment says "managed service, node pools". On AWS that is EKS. The sandbox account's service control policy **denies every EKS action in every region**. I proved it on 11 and 16 November with a read-only probe that created nothing (`scripts/probe-sandbox.sh`, output in `docs/evidence/raw/`).
 
 | Service | Probe result | Consequence |
 |---|---|---|
@@ -44,14 +44,14 @@ The core assignment says "managed service, node pools". On AWS that is EKS. The 
 |---|---|---|
 | **k3s on EC2** (chosen) | Allowed in the sandbox; Canvas calls k3s "recommended for learning" and allows any Kubernetes platform; same cloud as identity, data, logs and cost; no control-plane fee | Control plane is self-managed (patching, backups of the server) |
 | Kubernetes on netlab vSphere | No AWS cost | No managed database, load balancer or cost data next to it; netlab capacity |
-| Managed Kubernetes in another cloud (GKE, AKS) | Truly managed | Second cloud for identity, network and cost; student credit limits |
+| Managed Kubernetes in another cloud (GKE, AKS) | The provider manages the whole service | Second cloud for identity, network and cost; student credit limits |
 | Amazon ECS | Managed, allowed | Not Kubernetes; the course material is Kubernetes |
 
-**Decision [decided, 18 Nov]:** k3s on EC2. What a managed service would add, and how this design covers it:
+**Decision [decided, 18 Nov]:** I chose k3s on EC2. The table below lists what a managed service would add and how this design covers it.
 
 | Managed EKS gives | Here |
 |---|---|
-| Managed, highly available control plane | One server node, separate from the workloads; it holds no data that is not in Git or RDS, so it is rebuilt by Terraform |
+| Managed, highly available control plane | One server node, separate from the workloads; everything it holds also exists in Git or RDS, so Terraform rebuilds it |
 | Managed node groups | Two agent nodes in two zones, defined in Terraform (one "node pool"); more pools = another map entry |
 | IAM-integrated access (access entries) | Access to the API only through an SSM tunnel, which is an IAM permission (section 5) |
 | VPC CNI, load-balancer controller | Flannel + k3s's built-in network-policy controller; the ALB is created by Terraform |
@@ -73,7 +73,7 @@ The core assignment says "managed service, node pools". On AWS that is EKS. The 
 
 ### 3.2 Traffic that is allowed
 
-Everything else is denied (section 6.3 lists the controls per layer).
+The design denies all other traffic (section 6.3 lists the controls per layer).
 
 1. Browser → CloudFront (HTTPS, `*.cloudfront.net` certificate) → load balancer (HTTP 80, only from CloudFront's managed prefix list) → Traefik on a NodePort of the agents.
 2. k3s nodes → RDS 5432 (security group `db` allows only the security group `nodes`).
@@ -83,9 +83,9 @@ Everything else is denied (section 6.3 lists the controls per layer).
 
 ### 3.3 Connection to the office
 
-The site-to-site VPN of Case Study 2 is reused: two IPsec tunnels with BGP between an AWS virtual private gateway and fw01 behind the Fontys NAT. For CS3 the VPN terminates on the CS3 VPC and fw01 learns 10.50.0.0/16 over BGP. **[to confirm]** whether CS2's Transit Gateway stays in between; the simpler option is a virtual private gateway on the CS3 VPC, because CS2 is no longer needed once CS3 takes over the office (spec D12).
+The design reuses the site-to-site VPN of Case Study 2: two IPsec tunnels with BGP between an AWS virtual private gateway and fw01 behind the Fontys NAT. For CS3 the VPN terminates on the CS3 VPC and fw01 learns 10.50.0.0/16 over BGP. **[to confirm]** whether CS2's Transit Gateway stays in between; the simpler option is a virtual private gateway on the CS3 VPC, because CS2 is no longer needed once CS3 takes over the office (spec D12).
 
-**Known gap:** the hop CloudFront → load balancer is plain HTTP, because there is no domain name for a certificate on the load balancer. It is limited to CloudFront's address ranges, and the identity tokens are checked inside the cluster anyway. With a domain, the fix is an ACM certificate on the ALB and HTTPS end to end.
+**Known gap:** the hop CloudFront → load balancer is plain HTTP, because there is no domain name for a certificate on the load balancer. The load balancer accepts this hop only from CloudFront's address ranges, and the cluster checks the identity tokens in any case. With a domain, the fix is an ACM certificate on the ALB and HTTPS end to end.
 
 ## 4. Container platform
 
@@ -97,22 +97,22 @@ The site-to-site VPN of Case Study 2 is reused: two IPsec tunnels with BGP betwe
 | k3s agent 1 | t3.medium, 30 GB gp3 | app, zone a | Workloads |
 | k3s agent 2 | t3.medium, 30 GB gp3 | app, zone b | Workloads |
 
-All nodes: Ubuntu 24.04, encrypted disks, IMDSv2 with hop limit 1 (pods cannot borrow the node's IAM role), no SSH key, no public IP. The cluster is created at the start of a working session and destroyed at the end (`scripts/deploy.sh`, `scripts/destroy.sh`); network and database are persistent.
+All nodes: Ubuntu 24.04, encrypted disks, IMDSv2 with hop limit 1 (pods cannot borrow the node's IAM role), no SSH key, no public IP. `scripts/deploy.sh` creates the cluster at the start of a working session and `scripts/destroy.sh` destroys it at the end; network and database persist.
 
 ### 4.2 Networking inside the cluster
 
 - **CNI:** Flannel (k3s default, VXLAN between nodes, allowed by the `nodes` security group, which only admits itself).
-- **NetworkPolicy:** enforced by k3s's built-in policy controller. Every application namespace (and `default`) starts with **default deny** (ingress and egress) plus DNS; each other path is opened by a named policy next to the workload (example: `allow-db-egress` for pods labelled `db-access=true` to the data subnets on 5432).
+- **NetworkPolicy:** k3s's built-in policy controller enforces it. Every application namespace (and `default`) starts with **default deny** (ingress and egress) plus DNS; a named policy next to the workload opens each other path (example: `allow-db-egress` for pods labelled `db-access=true` to the data subnets on 5432).
 - **Ingress:** Traefik (bundled with k3s) behind the ALB; path routing on the CloudFront host name: `/` portal, `/api` API, `/auth` Keycloak, `/desktop` Guacamole.
 
 ### 4.3 Namespaces
 
-Each namespace is created in the same change as the component that uses it; `hr-portal` and `hr-test` exist now.
+I create each namespace in the same change as the component that uses it; `hr-portal` and `hr-test` exist now.
 
 | Namespace | Contents | Pod Security |
 |---|---|---|
-| `hr-portal` | Portal frontend (static, nginx) + API (Python) — production | restricted |
-| `hr-test` | The same application — acceptance (DTAP) | restricted |
+| `hr-portal` | Portal frontend (static, nginx) + API (Python): production | restricted |
+| `hr-test` | The same application: acceptance (DTAP) | restricted |
 | `identity` | Keycloak | baseline |
 | `desktop` | Guacamole web + guacd | baseline |
 | `observability` | Prometheus, Grafana, Alertmanager, Fluent Bit | baseline |
@@ -131,7 +131,7 @@ Each namespace is created in the same change as the component that uses it; `hr-
 
 Three layers, each with its own identities and roles (P3-09, P3-10).
 
-### 5.1 Cloud (AWS IAM) — who manages the platform
+### 5.1 Cloud (AWS IAM): who manages the platform
 
 The sandbox gives one SSO role per student; inside the account, IAM roles separate the jobs. **[recommended]**
 
@@ -144,11 +144,11 @@ The sandbox gives one SSO role per student; inside the account, IAM roles separa
 | `innovatech-cs3-node` (built) | The k3s nodes | `AmazonSSMManagedInstanceCore` + `ssm:GetParameter` on the join token. Note: the managed policy itself allows `ssm:GetParameter(s)` on every parameter; a scoped replacement is Phase 2 work (§11) |
 | Workflow roles | Step Functions, Lambda | Only the actions of their step (e.g. `ssm:SendCommand` on the management VM only) |
 
-### 5.2 Kubernetes — who manages the cluster
+### 5.2 Kubernetes: who manages the cluster
 
-There is no public API endpoint. `scripts/kubeconfig.sh` fetches the kubeconfig through SSM and opens a port-forward to `localhost:6443`. **Who may open that tunnel is an IAM permission**, so cloud RBAC decides who reaches Kubernetes at all. Inside the cluster, Kubernetes RBAC: `cluster-admin` for platform admins, `edit` per namespace for developers, `view` for auditors. **[recommended]** bind these to Keycloak groups through OIDC on the k3s API server in Phase 2, so personal client certificates are not needed.
+The cluster has no public API endpoint. `scripts/kubeconfig.sh` fetches the kubeconfig through SSM and opens a port-forward to `localhost:6443`. **An IAM permission controls who may open that tunnel**, so cloud RBAC decides who reaches Kubernetes at all. Inside the cluster, Kubernetes RBAC applies: `cluster-admin` for platform admins, `edit` per namespace for developers, `view` for auditors. **[recommended]** bind these to Keycloak groups through OIDC on the k3s API server in Phase 2, so admins need no personal client certificates.
 
-### 5.3 End users — Keycloak as the central identity provider
+### 5.3 End users: Keycloak as the central identity provider
 
 Realm `innovatech`. **[recommended]**
 
@@ -159,7 +159,7 @@ Realm `innovatech`. **[recommended]**
 | `finance` | `employee`: own record | LibreOffice Calc, GnuCash |
 | `it-admin` (MFA) | `it-admin`: everything + audit log | Admin tools |
 
-Clients: `hr-portal` (OIDC, authorisation code + PKCE), `guacamole` (OIDC), `grafana` (OIDC). MFA (TOTP) required for `hr-admin` and `it-admin`. Access tokens live 5 minutes, so an offboarded user loses access quickly; the portal API also checks the employee status in the database on every request.
+Clients: `hr-portal` (OIDC, authorisation code + PKCE), `guacamole` (OIDC), `grafana` (OIDC). MFA (TOTP) required for `hr-admin` and `it-admin`. Access tokens live 5 minutes, so an offboarded user loses access within one token lifetime; the portal API also checks the employee status in the database on every request.
 
 ## 6. Zero Trust architecture
 
@@ -168,7 +168,7 @@ Clients: `hr-portal` (OIDC, authorisation code + PKCE), `guacamole` (OIDC), `gra
 | Tenet (Rose et al., 2020) | How it is applied here |
 |---|---|
 | All data sources and services are resources | Portal, API, Keycloak, desktops, database, cluster API: each has its own access check |
-| All communication is secured regardless of network location | HTTPS to CloudFront, TLS to RDS (`sslmode=require`), RDP only inside the VPN, SSM over HTTPS; the VPN is not treated as "trusted" |
+| All communication is secured regardless of network location | HTTPS to CloudFront, TLS to RDS (`sslmode=require`), RDP only inside the VPN, SSM over HTTPS; the design does not treat the VPN as "trusted" |
 | Access is granted per session | Short-lived OIDC tokens (5 min); Guacamole sessions are per login; SSM sessions are logged |
 | Access is decided by dynamic policy (identity + device state) | Keycloak roles **and** device posture: a workstation is reachable only after its baseline succeeded (P3-02) |
 | Integrity and security posture of assets are monitored | SSM compliance per node; State Manager re-applies the baseline every 30 minutes and removes apps not allowed for the role |
@@ -177,7 +177,7 @@ Clients: `hr-portal` (OIDC, authorisation code + PKCE), `guacamole` (OIDC), `gra
 
 ### 6.2 The device-posture gate (onboarding)
 
-A new workstation starts in **quarantine**: fw01 lets it reach only Systems Manager and the package mirrors, and the VM's own nftables is a second layer. The workflow waits until the baseline association succeeded on that node, then lifts the quarantine on fw01 and only then creates the Guacamole connection. A workstation that falls out of compliance can be put back in quarantine the same way.
+A new workstation starts in **quarantine**: fw01 lets it reach only Systems Manager and the package mirrors, and the VM's own nftables is a second layer. The workflow waits until the baseline association has succeeded on that node. Then it lifts the quarantine on fw01, and after that step it creates the Guacamole connection. The same mechanism can put a workstation that falls out of compliance back in quarantine.
 
 ### 6.3 Micro-segmentation and least privilege per layer
 
@@ -194,9 +194,9 @@ A new workstation starts in **quarantine**: fw01 lets it reach only Systems Mana
 
 ### 7.1 Employee data (P3-04)
 
-Table `employees` in database `hr` (`db/schema.sql`): `id`, `name`, `email`, `department`, `status`, `role`, plus `created_at` and `updated_at`. `status` and `role` are restricted by CHECK constraints (`onboarding`, `active`, `failed`, `offboarding`, `offboarded`; `hr`, `developer`, `finance`, `it-admin`). Table `audit_log` records actor, action, employee and details for every lifecycle step; rows are only added.
+Table `employees` in database `hr` (`db/schema.sql`): `id`, `name`, `email`, `department`, `status`, `role`, plus `created_at` and `updated_at`. CHECK constraints restrict `status` and `role` (`onboarding`, `active`, `failed`, `offboarding`, `offboarded`; `hr`, `developer`, `finance`, `it-admin`). Table `audit_log` records actor, action, employee and details for every lifecycle step; the table is append-only.
 
-**Persistence after a redeploy:** the database lives in its own Terraform root (`terraform/data`) with deletion protection and a final snapshot; `scripts/destroy.sh` only destroys the cluster root. The schema is applied by a Kubernetes Job at every deploy and is idempotent (`CREATE TABLE IF NOT EXISTS`). The test: insert a test employee, destroy and redeploy the cluster, read the same row with the same `id` and `created_at`.
+**Persistence after a redeploy:** the database lives in its own Terraform root (`terraform/data`) with deletion protection and a final snapshot; `scripts/destroy.sh` only destroys the cluster root. A Kubernetes Job applies the schema at every deploy, and the schema is idempotent (`CREATE TABLE IF NOT EXISTS`). The test: insert a test employee, destroy and redeploy the cluster, read the same row with the same `id` and `created_at`.
 
 ### 7.2 GDPR
 
@@ -204,11 +204,11 @@ Table `employees` in database `hr` (`db/schema.sql`): `id`, `name`, `email`, `de
 |---|---|
 | Data minimisation | Only the six fields the case asks for; no private address, birth date or BSN |
 | Purpose limitation | Data used only for account and workstation provisioning |
-| Storage limitation | Offboarded records anonymised after the retention period by a scheduled job **[to confirm: period, e.g. 30 days]** |
+| Storage limitation | A scheduled job anonymises offboarded records after the retention period **[to confirm: period, e.g. 30 days]** |
 | Integrity and confidentiality | Encryption at rest (RDS, EBS, S3) and in transit (TLS); password in Secrets Manager, rotated by RDS; access through RBAC |
 | Accountability | Audit log, workflow history, CloudTrail |
 | Data location | EU only (eu-central-1 and the Fontys netlab in the Netherlands) |
-| Logs | E-mail addresses masked by Fluent Bit before logs leave the cluster; test data only (invented persons) |
+| Logs | Fluent Bit masks e-mail addresses before logs leave the cluster; test data only (invented persons) |
 
 ## 8. Lifecycle flows
 
@@ -222,7 +222,7 @@ Table `employees` in database `hr` (`db/schema.sql`): `id`, `name`, `email`, `de
 |---|---|
 | Logs (P3-05) | Fluent Bit DaemonSet: container logs (CRI parser), app JSON, Kubernetes metadata, e-mail masking, k3s audit log, node journal → CloudWatch Logs; CloudTrail; VPC flow logs; retention per log group |
 | Health and performance (P3-11) | kube-prometheus-stack: node and pod metrics, portal request rate, errors and latency, onboardings per day, time to provision; Alertmanager and CloudWatch alarms → SNS e-mail |
-| Cost (P3-11, P3-12) | Cost-allocation tags (`Project`, `Case`, `ManagedBy` on every resource), AWS Budget with alerts at 50/80/100 %, Cost Explorer reports, a per-namespace estimate; the cluster and NAT gateway are destroyed and the database is stopped after every session |
+| Cost (P3-11, P3-12) | Cost-allocation tags (`Project`, `Case`, `ManagedBy` on every resource), AWS Budget with alerts at 50/80/100 %, Cost Explorer reports, a per-namespace estimate; `destroy.sh` removes the cluster and NAT gateway and stops the database after every session |
 | Licensing (P3-08) | Separate chapter: pay-per-use of EC2, RDS, NAT, CloudWatch, SSM (hybrid nodes: $0.05 per session, $0.002 per Run Command since 30 Sep 2026); open-source licences (k3s, Keycloak, Guacamole, Prometheus: Apache 2.0); Ubuntu vs Ubuntu Pro; vSphere subscription; Microsoft 365 + Intune as the commercial alternative |
 
 ## 10. Initial IaC (Phase 1 deliverable)
@@ -234,19 +234,19 @@ Table `employees` in database `hr` (`db/schema.sql`): `id`, `name`, `email`, `de
 | `terraform/platform/` | NAT gateway, node IAM role (SSM managed policy + read of the join token), join token in Parameter Store, k3s server + 2 agents with one install script (`node.sh.tftpl`) | Per working session |
 | `k8s/namespaces.yaml`, `k8s/default-policies.yaml` | `hr-portal` and `hr-test` with Pod Security "restricted"; default-deny and DNS policies, applied to every namespace except the k3s system ones | Applied at deploy |
 | `db/schema.sql`, `k8s/db-migrate.yaml` | Employee and audit tables, applied by a Job with the database secret | Applied at deploy |
-| `scripts/deploy.sh`, `destroy.sh`, `kubeconfig.sh`, `psql.sh`, `verify.sh` | Session up (starts the database), session down (stops it; fails if anything is left running), API tunnel, one SQL statement, PASS/FAIL checks including micro-segmentation | — |
+| `scripts/deploy.sh`, `destroy.sh`, `kubeconfig.sh`, `psql.sh`, `verify.sh` | Session up (starts the database), session down (stops it; fails if anything is left running), API tunnel, one SQL statement, PASS/FAIL checks including micro-segmentation | n/a |
 
-State is kept in the existing S3 bucket with locking (`cs3/<root>.tfstate`). Every plan is read before it is applied. The code had one independent AI review (Codex) before the first apply; its six findings (approval prompt blocked by `-input=false`, join token in user data, kubeconfig in Run Command output, node-count check, tunnel handling, default-deny coverage) were fixed.
+Terraform keeps its state in the existing S3 bucket with locking (`cs3/<root>.tfstate`). I read every plan before I apply it. Codex gave the code one independent AI review before the first apply. Its six findings (approval prompt blocked by `-input=false`, join token in user data, kubeconfig in Run Command output, node-count check, tunnel handling, default-deny coverage) are all fixed in the code.
 
 ## 11. Known gaps and risks
 
 | Gap / risk | Mitigation |
 |---|---|
-| Self-managed control plane (single server) | Running workloads keep running while the server restarts. The cluster state (k3s datastore on the server) is not backed up, so *replacing* the server means a fresh cluster: `scripts/deploy.sh` rebuilds everything that exists now from code, and the data is in RDS. Datastore backup or three servers is the fix if the cluster ever holds state that is not in code |
+| Self-managed control plane (single server) | Running workloads keep running while the server restarts. The cluster state (k3s datastore on the server) has no backup, so *replacing* the server means a fresh cluster: `scripts/deploy.sh` rebuilds everything that exists now from code, and the data is in RDS. Datastore backup or three servers is the fix if the cluster ever holds state that is not in code |
 | CloudFront → ALB over HTTP | Restricted to CloudFront's prefix list; HTTPS once a domain exists |
-| k3s join token and admin kubeconfig are credentials | Token in SSM Parameter Store (SecureString), read at boot by the node role, kept in a root-only file; never in user data. The token is also in the encrypted Terraform state. The node role can read every parameter in the account through the SSM managed policy: replace it with a scoped policy (Phase 2). The kubeconfig travels over a Session Manager channel, not Run Command, so no copy stays in the SSM command history; it exists on the server and in the administrator's `~/.kube` (mode 600) |
+| k3s join token and admin kubeconfig are credentials | Token in SSM Parameter Store (SecureString), read at boot by the node role, kept in a root-only file; never in user data. The token is also in the encrypted Terraform state. The node role can read every parameter in the account through the SSM managed policy: replace it with a scoped policy (Phase 2). The kubeconfig travels over a Session Manager channel instead of Run Command, so no copy stays in the SSM command history; it exists on the server and in the administrator's `~/.kube` (mode 600) |
 | `kube-system` is not isolated by NetworkPolicy | It holds only the k3s add-ons (CoreDNS, Traefik, metrics); isolating it needs explicit allows for each, planned with the micro-segmentation work in Phase 4 |
-| A new pod is unfiltered for about a second after it starts, until kube-router installs its rules (found by the segmentation test, 18 Nov) | The AWS layer still applies (database SG accepts only the nodes, data subnets have no internet route); workloads must not trust the network in that window. To evaluate in Phase 4: a CNI that applies policy before the pod starts (Calico or Cilium) |
+| A new pod is unfiltered for about a second after it starts, until kube-router installs its rules (the segmentation test found this on 18 Nov) | The AWS layer still applies (database SG accepts only the nodes, data subnets have no internet route); workloads must not trust the network in that window. To evaluate in Phase 4: a CNI that applies policy before the pod starts (Calico or Cilium) |
 | Pods use the RDS master account (`db-credentials`), and RDS rotates its password every 7 days while the Kubernetes copy is refreshed only by `deploy.sh` | Fine for the schema Job in Phase 1; before the portal uses the database: a restricted application role, and a secret refresh (re-run the secret step, or External Secrets) |
 | One NAT gateway | Loss of zone a stops internet egress (updates), not the portal; one per zone is the fix, at double the cost |
 | Flavor not chosen | Asked in the design meeting; fallback is Flavor A (load test + advisory) |

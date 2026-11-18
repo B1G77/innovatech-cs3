@@ -14,7 +14,8 @@ works), the Architecture Design, the AWS-icon network diagram. Then Phase 2 (spe
 Last updated: 2026-11-18. Repo: https://github.com/B1G77/innovatech-cs3 (private, created 18 Nov; W5 done).
 
 Phase 1 state (18 Nov): `docs/analysis-requirements.md` and `docs/architecture-design.md` drafted (amber,
-logged); network diagram with AWS icons (`scripts/docs/aws_diagrams.py` → `docs/diagrams/network-aws.*`).
+logged); network and architecture diagrams with AWS icons in a dark style (`scripts/docs/aws_diagrams.py` →
+`docs/diagrams/{network-aws,architecture}.*`); all three documents rewritten with stop-slop (18 Nov).
 IaC: `terraform/network` and `terraform/data` applied and persistent (VPC 10.50/16; RDS
 `innovatech-cs3` PostgreSQL 18.6 gp2, deletion protection). `terraform/platform` (k3s 1 server + 2
 agents) is created by `scripts/deploy.sh` and removed by `scripts/destroy.sh` after every session.

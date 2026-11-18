@@ -5,7 +5,7 @@ author: Gonçalo Garcia Queiroz Barradas
 date: 18 November 2026
 ---
 
-Status: review of Phase 1, 18 November 2026. Written with AI support (amber zone, logged in `docs/ai-usage-log.md`). Everything marked **(G)** is Gonçalo's to do or decide; the AI did not decide it. Test results in section 2 were measured on 18 November and are reproduced by the commands next to them.
+Status: review of Phase 1, 18 November 2026. Written with AI support (amber zone, logged in `docs/ai-usage-log.md`). Everything marked **(G)** is Gonçalo's to do or decide; the AI did not decide it. The test results in section 2 date from 18 November; the commands next to them reproduce them.
 
 ## 1. Summary
 
@@ -17,7 +17,7 @@ Status: review of Phase 1, 18 November 2026. Written with AI support (amber zone
 | Initial IaC: network, database, container platform | Built and tested | `terraform/`, `k8s/`, `db/`, `scripts/` |
 | Design meeting with Toon (LO1, LO3) | **Not yet held (G)** | Bring this document |
 
-In one sentence: the AWS foundation exists (network and database persist, the k3s cluster is created and destroyed per session in about 10 minutes, mostly waiting for the stopped database to start), the database schema is applied by the cluster itself, namespaces are isolated by default, and data survives a full destroy and redeploy of the cluster.
+The AWS foundation exists. Network and database persist, and I create and destroy the k3s cluster per session in about 10 minutes, most of it spent waiting for the stopped database to start. The cluster applies the database schema itself, namespaces are isolated by default, and data survives a full destroy and redeploy of the cluster.
 
 ## 2. What is done, with evidence
 
@@ -26,7 +26,7 @@ In one sentence: the AWS foundation exists (network and database persist, the k3
 * **Analysis & Requirements**: context, assumptions A1–A7 [to confirm], as-is onboarding and offboarding with pain points PP1–PP7, stakeholders, FR-01..FR-20 (MoSCoW), NFR-01..NFR-18, traceability from every Canvas requirement and pain point to a requirement, out of scope, references.
 * **Architecture Design**: platform choice with the sandbox probe evidence (EKS denied by SCP), network and address plan, k3s design (nodes, CNI, namespaces, Pod Security, storage), IAM (AWS roles, Kubernetes RBAC, Keycloak groups and clients), Zero Trust mapped to the NIST SP 800-207 tenets, data and GDPR, lifecycle flows, monitoring/logging/cost, the IaC table and the known gaps.
 * **Diagrams**: logical architecture (`architecture.png`), network with official AWS icons (`network-aws.png`).
-* The three documents are built to PDF and Word into the Desktop pack by `scripts/docs/build_pack.sh`.
+* `scripts/docs/build_pack.sh` builds the three documents to PDF and Word into the Desktop pack.
 
 ### 2.2 Infrastructure as code
 
@@ -90,16 +90,16 @@ State: S3 bucket `innovatech-tfstate-286439316079`, keys `cs3/<root>.tfstate`, w
 * One NAT gateway: loss of zone a stops internet egress for the nodes.
 * The join token is also in the encrypted Terraform state; the admin kubeconfig is on the server and in `~/.kube` on the Mac (mode 600).
 * The node role's SSM managed policy lets it read every Parameter Store value, not only the join token: a scoped policy is Phase 2 work.
-* The cluster state on the server is not backed up: replacing the server means a fresh cluster, rebuilt by `deploy.sh` (everything in it now comes from code; the data is in RDS).
+* The cluster state on the server has no backup: replacing the server means a fresh cluster, which `deploy.sh` rebuilds (everything in it now comes from code; the data is in RDS).
 * Pods use the RDS master account; the portal needs its own restricted database role. RDS rotates the master password every 7 days and the Kubernetes copy is refreshed only by `deploy.sh`.
-* The `audit_log` table exists but nothing writes to it yet: the lifecycle workflow (Phase 2) does.
+* The `audit_log` table exists, but nothing writes to it yet; the lifecycle workflow (Phase 2) will.
 * The admin kubeconfig gives full cluster rights; named Kubernetes roles come in Phase 2 (step 5).
 
 ## 4. How everything works
 
 ### 4.1 Three Terraform roots, two lifetimes
 
-The design separates what must survive from what costs money per hour. `network` and `data` are applied once and stay: the VPC and the database (with the employee data) never go away between sessions. `platform` holds the session-only resources (NAT gateway and the three servers) and is created at the start of a working session and destroyed at the end; the database is stopped between sessions, so it costs only its storage (§4.9). `platform` reads the subnet and security group IDs from the `network` state; it never writes to the other two. `destroy.sh` only ever destroys `platform`, and `verify.sh` checks that.
+I separated what must survive from what costs money per hour. `network` and `data` are applied once and stay: the VPC and the database (with the employee data) remain between sessions. `platform` holds the session-only resources (NAT gateway and the three servers); `deploy.sh` creates it at the start of a working session and `destroy.sh` destroys it at the end. Between sessions the database is stopped, so it costs only its storage (§4.9). `platform` reads the subnet and security group IDs from the `network` state and does not write to the other two. `destroy.sh` destroys no Terraform root except `platform`, and `verify.sh` checks that.
 
 ### 4.2 What `scripts/deploy.sh` does
 
@@ -109,12 +109,12 @@ The design separates what must survive from what costs money per hour. `network`
 4. Waits for the k3s API: runs `kubeconfig.sh` until the API answers (section 4.4).
 5. Waits until all three nodes are Ready, and prints them with their zone.
 6. Applies `k8s/namespaces.yaml` (`hr-portal`, `hr-test`), then `k8s/default-policies.yaml` (default-deny + DNS) to every namespace except the k3s system ones.
-7. Waits until the database is available, then reads the database password from Secrets Manager and pipes it straight into the Kubernetes Secret `db-credentials` (section 4.5).
+7. Waits until the database is available, then reads the database password from Secrets Manager and pipes it, in memory, into the Kubernetes Secret `db-credentials` (section 4.5).
 8. Loads `db/schema.sql` into a ConfigMap and runs the `db-migrate` Job, which creates the tables if they do not exist yet, and prints its log.
 
 ### 4.3 How the nodes build themselves
 
-Each EC2 node gets a short start-up script (`terraform/platform/files/node.sh.tftpl`; the server and the agents differ only in the last step). The script installs `python3-boto3`, reads the cluster join token from Parameter Store (a SecureString, read with the node role) into a file only root can read, and installs k3s at a pinned version. The server starts first with a taint, so it runs only the control plane and the k3s add-ons; the agents wait until the server answers on port 6443 and then join with the same token. Each node is labelled with its zone, so workloads can spread over eu-central-1a and 1b. The instances have no public IP, require IMDSv2 and have encrypted disks.
+Each EC2 node gets a short start-up script (`terraform/platform/files/node.sh.tftpl`; the server and the agents differ only in the last step). The script installs `python3-boto3`, reads the cluster join token from Parameter Store (a SecureString, read with the node role) into a file only root can read, and installs k3s at a pinned version. The server starts first with a taint, so it runs only the control plane and the k3s add-ons; the agents wait until the server answers on port 6443 and then join with the same token. Each node carries a label with its zone, so workloads can spread over eu-central-1a and 1b. The instances have no public IP, require IMDSv2 and have encrypted disks.
 
 ### 4.4 How an administrator reaches the cluster
 
@@ -124,26 +124,26 @@ The Kubernetes API has no public address. `scripts/kubeconfig.sh`:
 2. opens a Session Manager port forward from `localhost:6443` to the server's port 6443;
 3. checks that the API answers (`/readyz`); if not, it closes the tunnel again.
 
-So who may reach Kubernetes at all is an AWS IAM decision (`ssm:StartSession`), and every session is logged in AWS. That is the Zero Trust principle "access per session, no trusted network".
+An AWS IAM permission (`ssm:StartSession`) therefore decides who may reach Kubernetes at all, and AWS logs every session. This follows the Zero Trust principle "access per session, no trusted network".
 
 ### 4.5 How the database password flows
 
-RDS generates the master password and keeps it in Secrets Manager (`manage_master_user_password`); it is never in Terraform code, a file or git. `deploy.sh` reads it and pipes it, in memory, into the Kubernetes Secret `db-credentials` in `hr-portal` (the cluster encrypts Secrets at rest: `--secrets-encryption`). Pods that need the database load it as environment variables (`PGHOST`, `PGUSER`, `PGPASSWORD`, …) and connect with TLS (`PGSSLMODE=require`). Two limits for now: this is the RDS master account, fine for the schema Job but too strong for the portal; and RDS rotates the password every 7 days, while the Kubernetes copy is refreshed only when `deploy.sh` runs (both in §3.3).
+RDS generates the master password and keeps it in Secrets Manager (`manage_master_user_password`); the password does not appear in Terraform code, a file or git. `deploy.sh` reads it and pipes it, in memory, into the Kubernetes Secret `db-credentials` in `hr-portal` (the cluster encrypts Secrets at rest: `--secrets-encryption`). Pods that need the database load it as environment variables (`PGHOST`, `PGUSER`, `PGPASSWORD`, …) and connect with TLS (`PGSSLMODE=require`). This setup has two limits for now. It uses the RDS master account, which is fine for the schema Job but has too many rights for the portal. Second, RDS rotates the password every 7 days, while only a run of `deploy.sh` refreshes the Kubernetes copy (both in §3.3).
 
 ### 4.6 Isolation inside the cluster
 
-* **Namespaces**: `hr-portal` (production) and `hr-test` (test) use Pod Security "restricted" (no root, no privilege escalation, all Linux capabilities dropped). The namespaces for Keycloak, the desktops and monitoring are added with those components.
-* **Network policies**: every namespace except the system ones (`default`, `hr-portal`, `hr-test`) gets the same two policies from `k8s/default-policies.yaml`: default-deny (nothing in, nothing out) and one rule that allows DNS to CoreDNS. The system namespaces (`kube-system`, `kube-public`, `kube-node-lease`) have none. Anything else must be opened explicitly. The only opening so far is `allow-db-egress` in `hr-portal`: pods labelled `db-access=true` may reach the data subnets on port 5432.
+* **Namespaces**: `hr-portal` (production) and `hr-test` (test) use Pod Security "restricted" (no root, no privilege escalation, all Linux capabilities dropped). The namespaces for Keycloak, the desktops and monitoring come with those components.
+* **Network policies**: every namespace except the system ones (`default`, `hr-portal`, `hr-test`) gets the same two policies from `k8s/default-policies.yaml`: default-deny (nothing in, nothing out) and one rule that allows DNS to CoreDNS. The system namespaces (`kube-system`, `kube-public`, `kube-node-lease`) have none. Any other path needs its own allow policy. The only opening so far is `allow-db-egress` in `hr-portal`: pods labelled `db-access=true` may reach the data subnets on port 5432.
 * **AWS layer**: the database security group accepts 5432 only from the node security group, and the data subnets have no route to the internet.
 * Two checks in `verify.sh` prove the second point: the same probe pod reaches the database from `hr-portal` and is blocked from `hr-test`. It counts only `pg_isready`'s own answer ("accepting connections" or "no response"); any other failure counts as ERROR, so the check fails.
 
 ### 4.7 Why data survives a redeploy
 
-The tables live in RDS, in the `data` root, which `destroy.sh` never destroys (it only stops the database). The schema file uses `CREATE TABLE IF NOT EXISTS`, so the migration Job on the next deploy changes nothing that exists. The persistence test in §2.3 inserts an invented employee, destroys the whole cluster, deploys it again and reads the same row back with the same id and creation time.
+The tables live in RDS, in the `data` root, which `destroy.sh` does not destroy (it only stops the database). The schema file uses `CREATE TABLE IF NOT EXISTS`, so the migration Job on the next deploy changes nothing that exists. The persistence test in §2.3 inserts an invented employee, destroys the whole cluster, deploys it again and reads the same row back with the same id and creation time.
 
 ### 4.8 How a session ends
 
-`scripts/destroy.sh` stops the tunnel, runs `terraform destroy` on `platform` (shows the plan, waits for "yes"), stops the database, then asks AWS whether any CS3 instance or NAT gateway is still running and fails loudly if so. Network and data stay. AWS starts a stopped database again by itself after 7 days; running `destroy.sh` again stops it.
+`scripts/destroy.sh` stops the tunnel, runs `terraform destroy` on `platform` (shows the plan, waits for "yes"), stops the database, then asks AWS whether any CS3 instance or NAT gateway is still running and fails with an error if so. Network and data stay. AWS starts a stopped database again by itself after 7 days; running `destroy.sh` again stops it.
 
 ### 4.9 Cost (estimates, eu-central-1 on-demand prices)
 
@@ -154,7 +154,7 @@ The tables live in RDS, in the `data` root, which `destroy.sh` never destroys (i
 | RDS storage (20 GB gp2) + backups | Always | $3 per month |
 | Secrets Manager, Parameter Store, S3 state | Always | under $1 per month |
 
-Between sessions CS3 costs about $4 per month; a 4-hour working session costs under $1; leaving the platform running for a week would cost about $32, which is why the session ends with `destroy.sh`.
+Between sessions CS3 costs about $4 per month; a 4-hour working session costs under $1; leaving the platform running for a week would cost about $32, so I end every session with `destroy.sh`.
 
 ## 5. Demo for the design meeting (about 15 minutes)
 
@@ -188,11 +188,11 @@ After the meeting: `scripts/destroy.sh`, log the meeting in FeedPulse, update `d
 ### 5.2 Likely questions
 
 * **Why not EKS?** The sandbox's Service Control Policy denies every EKS call in every region (probe of 11 and 16 November).
-* **Is a single server a single point of failure?** For the API, yes. Running workloads keep running while it restarts. Replacing it means a fresh cluster (its state is not backed up), which `deploy.sh` rebuilds from code in under 4 minutes because nothing in the cluster exists only there. Three servers with embedded etcd, or a datastore backup, would fix it.
+* **Is a single server a single point of failure?** For the API, yes. Running workloads keep running while it restarts. Replacing it means a fresh cluster (its state has no backup), which `deploy.sh` rebuilds from code in under 4 minutes because nothing in the cluster exists only there. Three servers with embedded etcd, or a datastore backup, would fix it.
 * **Where are the secrets?** Database password in Secrets Manager; join token in Parameter Store; in the cluster as an encrypted Secret. None in the code; `verify.sh` scans the code for password values (a simple pattern check, not a full secret scanner).
 * **How is Zero Trust applied?** Identity per session (SSM, later Keycloak), default-deny per namespace, least-privilege roles, no public addresses, and later a device-posture check before a workstation is let onto the network (Architecture Design §6).
 * **What about GDPR?** Only invented test people; the database is encrypted and private; personal data is masked in logs (Phase 3); the `audit_log` table is ready for the lifecycle workflow to record every action (Phase 2).
-* **How do you know the IaC works?** The cluster is destroyed and rebuilt from code every session, and I run the checks after each deploy.
+* **How do you know the IaC works?** I destroy the cluster and rebuild it from code every session, and I run the checks after each deploy.
 
 ## 6. Case Study 2 state
 

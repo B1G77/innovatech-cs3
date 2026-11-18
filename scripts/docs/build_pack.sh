@@ -23,8 +23,9 @@ git ls-files --cached --others --exclude-standard | grep -v -E '^(docs|scripts/d
 # Phase 1 deliverables.
 "$PYTHON" scripts/docs/build_docs.py --out "$DOCS" analysis-requirements architecture-design review-and-demo >/dev/null
 
+# Both diagrams are drawn by scripts/docs/aws_diagrams.py and exported with draw.io.
 cp docs/diagrams/architecture.png "$DOCS/Diagrams/Architecture diagram.png"
-# The network diagram with AWS icons is drawn by scripts/docs/aws_diagrams.py and exported with draw.io.
+cp docs/diagrams/architecture.drawio "$DOCS/Diagrams/Architecture diagram.drawio"
 cp docs/diagrams/network-aws.png "$DOCS/Diagrams/Network diagram (AWS icons).png"
 cp docs/diagrams/network-aws.drawio "$DOCS/Diagrams/Network diagram (AWS icons).drawio"
 
