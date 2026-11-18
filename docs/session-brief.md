@@ -11,7 +11,7 @@ the design spec and the detail is in the week plan.
 
 **Design meeting with Toon (date to confirm). Bring: `docs/review-and-demo.md` (status, demo, how it
 works), the Architecture Design, the AWS-icon network diagram. Then Phase 2 (spec §6 steps 4–8).**
-Last updated: 2026-11-18. Nothing committed yet (repo `B1G77/innovatech-cs3` not created: decision W5).
+Last updated: 2026-11-18. Repo: https://github.com/B1G77/innovatech-cs3 (private, created 18 Nov; W5 done).
 
 Phase 1 state (18 Nov): `docs/analysis-requirements.md` and `docs/architecture-design.md` drafted (amber,
 logged); network diagram with AWS icons (`scripts/docs/aws_diagrams.py` → `docs/diagrams/network-aws.*`).
@@ -105,7 +105,7 @@ denied in CS1. No default VPC. State bucket `innovatech-tfstate-286439316079` (u
 
 | Part | State |
 |---|---|
-| Repo | Local only, no commits, no GitHub remote yet |
+| Repo | `B1G77/innovatech-cs3` on GitHub, private; first commit 18 Nov |
 | AWS | CS3 `network` + `data` persistent, database stopped between sessions; `platform` destroyed (18 Nov). CS2 AWS stack destroyed (18 Nov) |
 | Netlab office | CS2 office VMs running; VPN down since the CS2 AWS side is gone (18 Nov) |
 | Documents | Analysis & Requirements, Architecture Design, Review and demo: drafts (18 Nov) |

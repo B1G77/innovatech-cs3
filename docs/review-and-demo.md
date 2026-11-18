@@ -72,7 +72,7 @@ State: S3 bucket `innovatech-tfstate-286439316079`, keys `cs3/<root>.tfstate`, w
 4. Book and hold the design meeting with Toon; log it in FeedPulse the same day.
 5. Ask Toon: is "no flavor" (D1) acceptable? Is k3s on EC2 accepted given the EKS deny (D4)?
 6. Confirm D5–D9 (Keycloak, Guacamole or plain remote desktop, Step Functions, RDS, logging/monitoring).
-7. Decide W5: create the private repo `B1G77/innovatech-cs3` and make the first commit. **Nothing is committed yet.**
+7. ~~Decide W5~~: done 18 November, private repo `B1G77/innovatech-cs3` with the first commit. Commit after every working session from now on.
 
 ### 3.2 Build work still to do (spec §6)
 
