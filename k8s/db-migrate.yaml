@@ -1,0 +1,44 @@
+# Applies db/schema.sql (ConfigMap db-schema, created by scripts/deploy.sh) to the hr database.
+# Credentials come from the Secret db-credentials (PG* variables), which deploy.sh builds from
+# Secrets Manager at deploy time; nothing secret is stored in git.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: allow-db-egress, namespace: hr-portal}
+spec:
+  podSelector: {matchLabels: {db-access: "true"}}
+  policyTypes: [Egress]
+  egress:
+    - to: [{ipBlock: {cidr: 10.50.20.0/23}}] # the two data subnets
+      ports: [{protocol: TCP, port: 5432}]
+---
+apiVersion: batch/v1
+kind: Job
+metadata: {name: db-migrate, namespace: hr-portal}
+spec:
+  backoffLimit: 3
+  template:
+    metadata:
+      labels: {app.kubernetes.io/name: db-migrate, db-access: "true"}
+    spec:
+      restartPolicy: Never
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 999
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: psql
+          image: postgres:18.6
+          command: [psql, -v, ON_ERROR_STOP=1, -f, /schema/schema.sql]
+          envFrom: [{secretRef: {name: db-credentials}}]
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+          resources:
+            requests: {cpu: 50m, memory: 64Mi}
+            limits: {memory: 128Mi}
+          volumeMounts: [{name: schema, mountPath: /schema}]
+      volumes:
+        - name: schema
+          configMap: {name: db-schema}

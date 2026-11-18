@@ -1,0 +1,21 @@
+# Zero Trust inside the cluster (P3-06): scripts/deploy.sh applies this file to every namespace
+# except the k3s system ones. Nothing may talk in or out, except DNS lookups to CoreDNS; every other
+# path is opened by its own policy next to the workload that needs it (e.g. k8s/db-migrate.yaml).
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: default-deny}
+spec:
+  podSelector: {}
+  policyTypes: [Ingress, Egress]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: allow-dns}
+spec:
+  podSelector: {}
+  policyTypes: [Egress]
+  egress:
+    - to:
+        - namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: kube-system}}
+          podSelector: {matchLabels: {k8s-app: kube-dns}}
+      ports: [{protocol: UDP, port: 53}, {protocol: TCP, port: 53}]

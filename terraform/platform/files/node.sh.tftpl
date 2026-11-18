@@ -1,0 +1,33 @@
+#!/bin/bash
+# Start-up script of every k3s node. The server runs the control plane only (the taint keeps
+# workloads on the agents); the agents wait until the server answers, then join it.
+set -euo pipefail
+
+# The join token comes from Parameter Store into a root-only file, never through user data.
+# boto3 comes from Ubuntu's regional mirror (the snap store was unreachable through the NAT gateway);
+# downloads are retried, so one reset connection does not stop a deploy.
+export DEBIAN_FRONTEND=noninteractive
+for _ in 1 2 3 4 5; do
+  apt-get -o DPkg::Lock::Timeout=120 update -q && apt-get -o DPkg::Lock::Timeout=120 install -y -q python3-boto3 && break
+  sleep 15
+done
+install -d -m 700 /etc/rancher/k3s
+umask 077
+python3 - > /etc/rancher/k3s/cluster-token <<'PY'
+import boto3
+print(boto3.client("ssm", region_name="${region}").get_parameter(Name="${token_param}", WithDecryption=True)["Parameter"]["Value"])
+PY
+export INSTALL_K3S_VERSION="${k3s_version}" K3S_TOKEN_FILE=/etc/rancher/k3s/cluster-token
+
+%{ if role == "server" ~}
+curl -sfL --retry 5 --retry-all-errors https://get.k3s.io | sh -s - server \
+  --node-ip "${server_ip}" --node-taint "CriticalAddonsOnly=true:NoExecute" \
+  --node-label "topology.kubernetes.io/zone=${zone}" --write-kubeconfig-mode 600 --secrets-encryption
+%{ else ~}
+for _ in $(seq 1 120); do
+  curl -sk --max-time 3 "https://${server_ip}:6443/ping" >/dev/null && break
+  sleep 5
+done
+curl -sfL --retry 5 --retry-all-errors https://get.k3s.io | K3S_URL="https://${server_ip}:6443" sh -s - agent \
+  --node-label "topology.kubernetes.io/zone=${zone}"
+%{ endif ~}

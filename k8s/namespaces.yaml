@@ -1,0 +1,13 @@
+# One namespace per environment of the HR portal (more come with Keycloak, Guacamole, monitoring).
+# Pod Security Admission "restricted": no root, no privilege escalation, all capabilities dropped.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: hr-portal
+  labels: {pod-security.kubernetes.io/enforce: restricted, environment: production}
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: hr-test
+  labels: {pod-security.kubernetes.io/enforce: restricted, environment: acceptance}
