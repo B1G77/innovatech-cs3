@@ -11,7 +11,9 @@ the design spec and the detail is in the week plan.
 
 **Design meeting with Toon (date to confirm). Bring: `docs/review-and-demo.md` (status, demo, how it
 works), the Architecture Design, the AWS-icon network diagram. Then Phase 2 (spec §6 steps 4–8).**
-Last updated: 2026-11-18. Repo: https://github.com/B1G77/innovatech-cs3 (private, created 18 Nov; W5 done).
+Design meeting held 23 Nov. Feedback: (1) different privileges per account type (IT, HR, ...); (2) is user
+information in a database or local; (3) show the privileges and reachability of each account type. Answered in
+Architecture Design §5.4 (draft, to confirm by Gonçalo). Last updated: 2026-11-23. Repo: https://github.com/B1G77/innovatech-cs3 (private, created 18 Nov; W5 done).
 
 Phase 1 state (18 Nov): `docs/analysis-requirements.md` and `docs/architecture-design.md` drafted (amber,
 logged); network and architecture diagrams with AWS icons in a dark style (`scripts/docs/aws_diagrams.py` →

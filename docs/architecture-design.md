@@ -159,7 +159,53 @@ Realm `innovatech`. **[recommended]**
 | `finance` | `employee`: own record | LibreOffice Calc, GnuCash |
 | `it-admin` (MFA) | `it-admin`: everything + audit log | Admin tools |
 
-Clients: `hr-portal` (OIDC, authorisation code + PKCE), `guacamole` (OIDC), `grafana` (OIDC). MFA (TOTP) required for `hr-admin` and `it-admin`. Access tokens live 5 minutes, so an offboarded user loses access within one token lifetime; the portal API also checks the employee status in the database on every request.
+Clients: `hr-portal` (OIDC, authorisation code + PKCE), `guacamole` (OIDC), `grafana` (OIDC). MFA (TOTP) for every account, set at first login (section 8). Access tokens live 5 minutes, so an offboarded user loses access within one token lifetime; the portal API also checks the employee status in the database on every request.
+
+### 5.4 Accounts at a glance: privileges, reachability and where the data lives
+
+Feedback from the design meeting (23 November 2026): show what each type of account may do and reach, and say whether user information sits in a database or on the machines.
+
+**Where user information lives [recommended]**
+
+| Information | Stored in | Local copy |
+|---|---|---|
+| Login: user name, password hash, MFA secret, group | Keycloak, database `keycloak` on RDS | None |
+| HR record: name, e-mail, department, role, status | Table `employees`, database `hr` on RDS (built) | None |
+| Who did what, and when | Table `audit_log`, database `hr` on RDS (built) | None |
+| Desktop connection of each employee | Guacamole, database `guacamole` on RDS | None |
+| Operating-system account on the workstation | `ws-<id>`: Ansible creates it with a random password that only Guacamole holds | One per VM; the employee never sees the password |
+| Platform admins | AWS IAM Identity Center (the sandbox SSO) | None |
+
+The answer to "database or local" is central. Keycloak holds every login and the `hr` database holds every employee record. The one local account is the operating-system account on the employee's own workstation, and Guacamole uses it on the employee's behalf. When IT or the offboarding workflow disables a user in Keycloak, the portal, the desktop and Grafana close at once; offboarding then deletes the VM and its local account with it. I considered two other options. Local accounts in every system is the as-is problem (PP3), so I rejected it. A directory server (FreeIPA or Active Directory) would let the workstation check every login centrally too, but it adds a second identity system to run, so it stays an option if time allows.
+
+**Privileges per account type**
+
+| | HR staff | Developer | Finance | IT admin |
+|---|---|---|---|---|
+| HR portal | Onboard, offboard, read all employees | Read own record | Read own record | Everything, plus the audit log |
+| Own desktop in the browser | Yes | Yes | Yes | Yes |
+| Applications on the desktop | Writer, Thunderbird, portal bookmark | VS Code, git, Docker CLI | Calc, GnuCash | Admin tools |
+| Administrator rights (`sudo`) on the workstation | No | No | No | Yes |
+| MFA | TOTP | TOTP | TOTP | TOTP |
+| Grafana | No | No | No | Admin |
+| AWS console and CLI | No | No | No | `platform-admin` through SSO |
+| Kubernetes | No | No | No | `cluster-admin` through the SSM tunnel |
+| vCenter | No | No | No | Yes, from the Fontys network |
+
+"Developer" here is an Innovatech employee who writes software. That profile gets no rights on the CS3 platform itself; the `developer` IAM role in section 5.1 belongs to a platform developer.
+
+**Reachability per account type**
+
+| Target (port) | HR staff | Developer | Finance | IT admin | Enforced by |
+|---|---|---|---|---|---|
+| Portal and login page (HTTPS 443) | Yes | Yes | Yes | Yes | CloudFront; the ALB accepts CloudFront only |
+| Own workstation (RDP 3389 through Guacamole) | Own only | Own only | Own only | Own; others for support, logged **[to confirm]** | One Guacamole connection per user; fw01 lets RDP in from the cluster only |
+| Another employee's workstation | No | No | No | See above | fw01 drops workstation-to-workstation traffic |
+| Database (5432) | Through the portal API only | Through the portal API only | Through the portal API only | Through `scripts/psql.sh` in the cluster | `sg db` accepts the cluster nodes only; NetworkPolicy allows `db-access` pods only |
+| Cluster API (6443) | No | No | No | SSM tunnel | IAM; no public endpoint |
+| Internet from the workstation | HTTP/HTTPS through fw01 after quarantine | Same | Same | Same | fw01 nftables |
+
+**How I show it.** Phase 2 adds one invented test account per type (`test-hr`, `test-developer`, `test-finance`, `test-it`) and a check in `scripts/verify.sh` for each table row: the allowed action succeeds, and the forbidden one returns HTTP 403 or a BLOCKED probe, the same way the current hr-test check proves the database segmentation.
 
 ## 6. Zero Trust architecture
 
