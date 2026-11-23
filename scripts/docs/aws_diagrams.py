@@ -107,7 +107,7 @@ def legend(d, title, rows, x, y, w, h):
 def network():
     d = Diagram("CS3 network design")
     d.header("INNOVATECH CS3 · NETWORK DESIGN",
-             "AWS eu-central-1 and the Fontys netlab office · draft, 18 November 2026 · ① to ⑥ match the traffic table below")
+             "AWS eu-central-1 and the Fontys netlab office · target design, 23 November 2026 · built now: VPC, subnets, NAT, the 3 k3s nodes, RDS (database hr) · ① to ⑥ match the traffic table below")
 
     # User access layer
     d.frame("User access layer", 20, 76, 1780, 104, MUTED, dashed=True)
@@ -146,9 +146,9 @@ def network():
     d.icon("<b>k3s agent 1</b><br>t3.medium<br><span style='color:#9DA7B3'>workloads</span>", "t3_instance", COMP, 360, 652,
            side="left", cid="ag1")
     d.icon("<b>k3s agent 2</b><br>t3.medium<br><span style='color:#9DA7B3'>workloads</span>", "t3_instance", COMP, 825, 652, side="left", cid="ag2")
-    d.icon("<b>RDS PostgreSQL 18.6</b><br><span style='color:#9DA7B3'>gp2 · encrypted · hr, keycloak</span>",
+    d.icon("<b>RDS PostgreSQL 18.6</b><br><span style='color:#9DA7B3'>gp2 · encrypted · database hr</span>",
            "rds_postgresql_instance", DB, 360, 850, cid="rds")
-    d.icon("<b>Multi-AZ standby</b><br><span style='color:#9DA7B3'>failover test only</span>",
+    d.icon("<b>Multi-AZ standby</b><br><span style='color:#9DA7B3'>option, off now</span>",
            "rds_postgresql_instance", DB, 825, 850, side="left", cid="standby")
     d.icon("Virtual private<br>gateway", "vpn_gateway", NET, 936, 500, cid="vgw", onborder=True)
 
@@ -228,7 +228,7 @@ def network():
 def architecture():
     d = Diagram("CS3 logical architecture")
     d.header("INNOVATECH CS3 · LOGICAL ARCHITECTURE",
-             "Services in AWS, workstations in the Fontys netlab · draft, 18 November 2026 · solid = request flow, dashed = automation")
+             "Services in AWS, workstations in the Fontys netlab · target design, 23 November 2026 · built now: k3s cluster (hr-portal, hr-test), RDS (database hr), Secrets Manager, Systems Manager · solid = request flow, dashed = automation")
 
     d.frame("User access layer", 20, 76, 1780, 104, MUTED, dashed=True)
     d.icon("<b>HR STAFF (3)</b><br><span style='color:#9DA7B3'>start onboarding and offboarding</span>",
@@ -256,7 +256,7 @@ def architecture():
            "Pod Security: restricted for hr-*, baseline for the rest", 480, 640, 330, 110, size=11, color=MUTED)
 
     d.box("CloudWatch · Budgets · SNS", "logs · alarms · cost · e-mail · P3-11, P3-12", 1320, 300, 440, 80, INTEG, cid="cw", icon="cloudwatch_2")
-    d.box("RDS PostgreSQL", "databases hr and keycloak · gp2 · P3-04", 1320, 420, 440, 80, DB, cid="rds", icon="rds")
+    d.box("RDS PostgreSQL", "db hr now, keycloak later · gp2 · P3-04", 1320, 420, 440, 80, DB, cid="rds", icon="rds")
     d.box("Secrets Manager + IAM", "DB password · least-privilege roles · P3-09", 1320, 540, 440, 80, SEC, icon="secrets_manager")
     d.box("Step Functions + Lambda", "onboard · offboard · audit trail · P3-01", 1320, 660, 440, 80, INTEG, cid="sfn", icon="step_functions")
     d.box("Systems Manager", "Run Command · State Manager · P3-02", 1320, 780, 440, 80, INTEG, cid="ssm", icon="systems_manager")
