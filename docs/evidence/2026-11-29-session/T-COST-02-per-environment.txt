@@ -14,8 +14,21 @@ total               1.670                  3281
 Per service (Cost Explorer, 11-29 November, docs/cost-report.md section 2): 4.275 + 3.359 + 1.549 + 1.544 + 1.275 + 0.839
 + 0.243 + 0.48 = 13.56 USD = the account total for the period.
 
+Correction: the first table counts finished one-shot job pods (db-migrate, identity-db-init in hr-portal; helm jobs
+in kube-system), which reserve nothing once they end. The estimate below uses Running pods only.
+
+Running pods only:
+namespace         cpu req    share  mem req MiB    share     mean
+desktop             0.150    12.3%          448    14.6%    13.5%
+hr-portal           0.100     8.2%          192     6.3%     7.2%
+hr-test             0.100     8.2%          192     6.3%     7.2%
+identity            0.250    20.5%          768    25.1%    22.8%
+kube-system         0.200    16.4%          140     4.6%    10.5%
+observability       0.420    34.4%         1320    43.1%    38.8%
+total               1.220                  3060
+
 Per environment: share of the node cost (about 0.13 USD/h for 1 x t3.small + 2 x t3.medium + 80 GB gp3),
-mean of the CPU and memory request shares:
-  hr-portal (production): (12.0 % + 9.8 %) / 2 = 10.9 %  -> about 0.014 USD/h
-  hr-test (acceptance):   (6.0 % + 5.9 %) / 2  = 6.0 %   -> about 0.008 USD/h
-The rest is shared platform: identity, desktop, observability, kube-system.
+mean of the CPU and memory request shares of running pods:
+  hr-portal (production): 7.2 % -> about 0.009 USD/h
+  hr-test (acceptance):   7.2 % -> about 0.009 USD/h (same two pods, same requests; it has no database connection)
+The rest (about 86 %) is shared platform: observability, identity, desktop, kube-system.
