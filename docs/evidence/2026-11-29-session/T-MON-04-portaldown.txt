@@ -1,0 +1,16 @@
+T-MON-04 Alert and recovery, 30 November 2026 (UTC). Rule in k8s/observability/portal-monitoring.yaml:
+  PortalDown: absent(up{job="portal", namespace="hr-portal"} == 1) for 2m, severity critical
+Interruption: production portal scaled to 0 (no real users on this system), back to 2 once Alertmanager showed the alert.
+States read every 10 s from the Prometheus alerts API and the Alertmanager v2 API (port-forward).
+
+t=    4s 23:00:25  before: prometheus=inactive alertmanager=none
+t=    4s 23:00:25  portal scaled to 0
+t=    4s 23:00:25  prometheus=inactive alertmanager=none
+t=   65s 23:01:26  prometheus=pending alertmanager=none
+t=  187s 23:03:28  prometheus=firing alertmanager=active
+t=  187s 23:03:28  portal scaled back to 2
+t=  218s 23:03:58  prometheus=inactive alertmanager=none
+t=  218s 23:03:58  recovered
+
+Portal after the test: 2/2 ready, /healthz {"status":"ok"}
+Not done: the CloudWatch test alarm to the SNS e-mail subscriber; the subscription is still PendingConfirmation (T-COST-01).
