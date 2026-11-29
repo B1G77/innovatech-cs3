@@ -1,0 +1,14 @@
+# T-LC-01 dry-run onboarding and offboarding, employee 7 (invented: Lena Vermeer, finance)
+## onboard-7-1795989904
+FAILED	2026-11-29T23:05:07.180000+01:00	2026-11-29T23:05:13.006000+01:00
+Start	CreateIdentity	RecordFailure	NotifyFailure
+## onboard-7-1795990376
+SUCCEEDED	2026-11-29T23:13:07.312000+01:00	2026-11-29T23:13:14.230000+01:00
+Start	CreateIdentity	OfficeSteps	Activate	NotifyFinished
+## offboard-7-1795990428
+SUCCEEDED	2026-11-29T23:14:07.162000+01:00	2026-11-29T23:14:08.366000+01:00
+Start	DisableIdentity	OfficeSteps	Finish	NotifyFinished
+## Checks
+first run failed at CreateIdentity: HTTP 401 (D-08, kc-admin-api scope); retry from the portal API started a new onboarding run
+after onboarding: Keycloak user enabled, group finance, required actions CONFIGURE_TOTP + UPDATE_PASSWORD; secret innovatech-cs3/initial-password/7 created
+offboard requested 2026-11-29T22:13:47Z; identity disabled by 22:14:08Z (21 s); initial-password secret deleted 22:14:07Z; status offboarded
