@@ -1,0 +1,35 @@
+T-PORT-05 Acceptance before promotion. Deploy of 29 November 2026 (scripts/deploy.sh, hook 30-portal.sh, tag latest).
+Deviation from the plan: the run used tag latest, not PORTAL_TAG=<sha>; the hook resolves the tag to a digest either way.
+
+Keycloak ready: https://d3opkld0ql7lp7.cloudfront.net/auth/realms/innovatech
+== scripts/deploy.d/30-portal.sh
+Portal image: 286439316079.dkr.ecr.eu-central-1.amazonaws.com/innovatech-cs3/portal@sha256:0ef02aded03a83c09fb47fc08470c8ac48420a068cff6ad1adac29bacfe3c691 (tag latest)
+configmap/portal-config created
+service/portal created
+deployment.apps/portal created
+poddisruptionbudget.policy/portal created
+ingress.networking.k8s.io/portal created
+networkpolicy.networking.k8s.io/portal-ingress created
+networkpolicy.networking.k8s.io/portal-to-keycloak created
+middleware.traefik.io/strip-test created
+deployment.apps/portal patched
+deployment "portal" successfully rolled out
+Smoke test passed: https://d3opkld0ql7lp7.cloudfront.net/test/healthz
+configmap/portal-config created
+service/portal created
+deployment.apps/portal created
+poddisruptionbudget.policy/portal created
+ingress.networking.k8s.io/portal created
+networkpolicy.networking.k8s.io/portal-ingress created
+networkpolicy.networking.k8s.io/portal-to-keycloak created
+deployment.apps/portal patched
+deployment "portal" successfully rolled out
+curl: (56) The requested URL returned error: 502
+Smoke test passed: https://d3opkld0ql7lp7.cloudfront.net/healthz
+Portal: https://d3opkld0ql7lp7.cloudfront.net/  (acceptance: https://d3opkld0ql7lp7.cloudfront.net/test/)
+
+The 502 is one retry of the production smoke test while the new pods registered; the next try passed.
+
+Images now (2026-11-29 22:59:32 UTC):
+hr-test: 286439316079.dkr.ecr.eu-central-1.amazonaws.com/innovatech-cs3/portal@sha256:0ef02aded03a83c09fb47fc08470c8ac48420a068cff6ad1adac29bacfe3c691
+hr-portal: 286439316079.dkr.ecr.eu-central-1.amazonaws.com/innovatech-cs3/portal@sha256:0ef02aded03a83c09fb47fc08470c8ac48420a068cff6ad1adac29bacfe3c691

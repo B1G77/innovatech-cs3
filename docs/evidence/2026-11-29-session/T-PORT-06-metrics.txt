@@ -1,0 +1,19 @@
+T-PORT-06 Portal metrics, 29 November 2026. Prometheus via kubectl port-forward svc/kps-prometheus.
+Actions as test-hr: one onboarding (invented 'Metrics Test', developer) and one offboarding (employee 8, invented).
+Portal pods restarted at about 22:50 UTC (D-12 mitigation), so the counters start low.
+
+scrape target port(s): ['9100']
+scrape interval: ['30s']
+before (22:56:59):
+  sum(portal_requests_total{namespace="hr-portal"})              43
+  sum(portal_request_seconds_count{namespace="hr-portal"})       43
+  sum(portal_onboard_requests_total{namespace="hr-portal"})      0
+  sum(portal_offboard_requests_total{namespace="hr-portal"})     0
+onboard:  201 id 10
+offboard: 200 id 8
+after two scrapes (22:58:47):
+  sum(portal_requests_total{namespace="hr-portal"})              104
+  sum(portal_request_seconds_count{namespace="hr-portal"})       104
+  sum(portal_onboard_requests_total{namespace="hr-portal"})      1
+  sum(portal_offboard_requests_total{namespace="hr-portal"})     1
+public /metrics: 403

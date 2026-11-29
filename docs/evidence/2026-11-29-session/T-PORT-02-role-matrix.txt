@@ -1,0 +1,13 @@
+T-PORT-02 Role matrix in the browser, 29 November 2026, about 23:00 UTC, through CloudFront.
+Fresh browser session per account (password + OTP form). Status codes of the portal pages; Grafana
+via /grafana/login/generic_oauth with the same Keycloak session, then /grafana/api/user and the org role.
+
+account         employee list  /employees/new   /audit   Grafana (/api/user, org role)
+test-hr         shown          200              403      401 no session
+test-developer  not shown      403              403      401 no session
+test-finance    not shown      403              403      401 no session
+test-it         shown          200              200      200 Admin
+
+Expected (Architecture Design 5.4): HR and IT list and onboard; developer and finance see only their
+own record; only IT reads the audit log and enters Grafana as Admin. API side: verify-run3.txt.
+Desktop side (T-LC-06) not yet run: it needs the real workstation flow.
