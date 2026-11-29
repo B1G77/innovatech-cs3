@@ -1,0 +1,17 @@
+T-FAIL-03 / T-PLAT-03 part 1: employee rows before scripts/destroy.sh, 29 November 2026, about 23:03 UTC.
+Query: SELECT id, status, role, created_at, updated_at FROM employees ORDER BY id; (scripts/psql.sh). Invented test data only.
+
+ id |   status   |   role    |          created_at           |          updated_at           
+----+------------+-----------+-------------------------------+-------------------------------
+  1 | active     | finance   | 2026-11-18 16:17:49.506258+00 | 2026-11-18 16:17:49.506258+00
+  3 | active     | hr        | 2026-11-29 21:49:00.268691+00 | 2026-11-29 21:49:00.268691+00
+  4 | active     | developer | 2026-11-29 21:49:00.268691+00 | 2026-11-29 21:49:00.268691+00
+  5 | active     | finance   | 2026-11-29 21:49:00.268691+00 | 2026-11-29 21:49:00.268691+00
+  6 | active     | it-admin  | 2026-11-29 21:49:00.268691+00 | 2026-11-29 21:49:00.268691+00
+  7 | offboarded | finance   | 2026-11-29 22:05:04.333223+00 | 2026-11-29 22:14:08.190791+00
+  8 | offboarded | finance   | 2026-11-29 22:54:07.196571+00 | 2026-11-29 22:58:08.132948+00
+ 10 | active     | developer | 2026-11-29 22:57:00.995039+00 | 2026-11-29 22:57:08.509043+00
+(8 rows)
+
+
+Part 2 (after the next scripts/deploy.sh): the same query must return the same rows.
