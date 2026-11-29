@@ -199,8 +199,8 @@ The answer to "database or local" is central. Keycloak holds every login and the
 | Target (port) | HR staff | Developer | Finance | IT admin | Enforced by |
 |---|---|---|---|---|---|
 | Portal and login page (HTTPS 443) | Yes | Yes | Yes | Yes | CloudFront; the ALB accepts CloudFront only |
-| Own workstation (RDP 3389 through Guacamole) | Own only | Own only | Own only | Own; others for support, logged **[to confirm]** | One Guacamole connection per user; fw01 lets RDP in from the cluster only |
-| Another employee's workstation | No | No | No | See above | fw01 drops workstation-to-workstation traffic |
+| Own workstation (RDP 3389 through Guacamole) | Own only | Own only | Own only | Own only | One Guacamole connection per user; fw01 lets RDP in from the cluster only |
+| Another employee's workstation | No | No | No | No (decided 27 November 2026) | fw01 drops workstation-to-workstation traffic |
 | Database (5432) | Through the portal API only | Through the portal API only | Through the portal API only | Through `scripts/psql.sh` in the cluster | `sg db` accepts the cluster nodes only; NetworkPolicy allows `db-access` pods only |
 | Cluster API (6443) | No | No | No | SSM tunnel | IAM; no public endpoint |
 | Internet from the workstation | HTTP/HTTPS through fw01 after quarantine | Same | Same | Same | fw01 nftables |
