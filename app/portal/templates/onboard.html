@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Onboard employee{% endblock %}
+{% block content %}
+<section class="card narrow">
+  <h1>Onboard employee</h1>
+  <p class="muted">The workflow creates the login, the workstation and the desktop connection. The employee sets a password and an authenticator app at first sign-in.</p>
+  {% if errors %}
+  <ul class="errors">{% for e in errors %}<li>{{ e }}</li>{% endfor %}</ul>
+  {% endif %}
+  <form method="post" action="{{ base }}/employees" class="form">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <label>Full name <input name="name" required maxlength="200" value="{{ values.name or '' }}"></label>
+    <label>E-mail address <input name="email" type="email" required maxlength="254" value="{{ values.email or '' }}"></label>
+    <label>Department <input name="department" required maxlength="100" value="{{ values.department or '' }}"></label>
+    <label>Role
+      <select name="role" required>
+        {% for r in ["hr", "developer", "finance", "it-admin"] %}
+        <option value="{{ r }}" {% if values.role == r %}selected{% endif %}>{{ r }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <div class="form-actions">
+      <a class="btn btn-ghost" href="{{ base }}/">Cancel</a>
+      <button class="btn btn-primary" type="submit">Start onboarding</button>
+    </div>
+  </form>
+</section>
+{% endblock %}
