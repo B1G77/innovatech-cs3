@@ -1,0 +1,21 @@
+T-COST-02 Cost per service and per environment, 30 November 2026 about 00:00 UTC (Prometheus, kube-state-metrics and cAdvisor).
+Requests = what the scheduler reserves on the nodes; used = 30-minute average, which included a 3-minute load test
+and two Grafana restarts (D-13), so observability memory use is above its steady state.
+
+namespace         cpu req    share  mem req MiB    share   cpu used mem used MiB
+desktop             0.200    12.0%          512    15.6%      0.024          252
+hr-portal           0.200    12.0%          320     9.8%      0.053          130
+hr-test             0.100     6.0%          192     5.9%      0.002          118
+identity            0.250    15.0%          768    23.4%      0.012          471
+kube-system         0.500    29.9%          169     5.1%      0.008           93
+observability       0.420    25.1%         1320    40.2%      0.113         2121
+total               1.670                  3281
+
+Per service (Cost Explorer, 11-29 November, docs/cost-report.md section 2): 4.275 + 3.359 + 1.549 + 1.544 + 1.275 + 0.839
++ 0.243 + 0.48 = 13.56 USD = the account total for the period.
+
+Per environment: share of the node cost (about 0.13 USD/h for 1 x t3.small + 2 x t3.medium + 80 GB gp3),
+mean of the CPU and memory request shares:
+  hr-portal (production): (12.0 % + 9.8 %) / 2 = 10.9 %  -> about 0.014 USD/h
+  hr-test (acceptance):   (6.0 % + 5.9 %) / 2  = 6.0 %   -> about 0.008 USD/h
+The rest is shared platform: identity, desktop, observability, kube-system.

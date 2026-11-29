@@ -68,7 +68,7 @@ The 18 November total of 10.91 USD mixes both cases: at least 5.82 of it is CS2 
 
 ## 4. Cost per environment
 
-Acceptance (`hr-test`) and production (`hr-portal`) share the cluster, so AWS bills no separate amount for them. The estimate splits the node cost by the CPU and memory requests of each namespace (method in `docs/parts/monitoring.md`). Both portal deployments request the same resources, so each takes an equal share of the portal part; Keycloak, Guacamole and monitoring are shared platform cost. **[to update]** with the Grafana figures of a measured session.
+Acceptance (`hr-test`) and production (`hr-portal`) share the cluster, so AWS bills no separate amount for them. The estimate splits the node cost by the CPU and memory requests of each namespace (method in `docs/parts/monitoring.md`). Measured on 30 November (T-COST-02), as the mean of each namespace's share of the CPU and memory requests: production `hr-portal` takes about 10.9 % of the node cost (about 0.014 USD per hour), acceptance `hr-test` about 6.0 % (about 0.008 USD per hour). `hr-test` is smaller because it runs one replica and no database connection. Keycloak, Guacamole, monitoring and kube-system are shared platform cost (about 83 %).
 
 ## 5. Production estimate
 

@@ -1,0 +1,7 @@
+T-MON-03 Metrics and dashboards, 30 November 2026 about 23:53 UTC (00:53 Europe/Amsterdam on the screenshots).
+Grafana as test-it (Admin through Keycloak), headless Chromium, time range last 30 minutes.
+Traffic: 10 users for 180 s on /api/employees: 3016 requests, all 200, p50 581 ms, p95 774 ms, p99 997 ms.
+Screenshots: T-MON-03-innovatech-portal.png (HR portal), T-MON-03-innovatech-cluster.png (cluster health).
+Prometheus targets: none down (API check at 23:52 UTC; verify-run4.txt 'every active target up').
+Found on the way: Grafana at its 256Mi memory limit timed out its own API and failed its probes (D-13);
+limit raised to 768Mi, request 512Mi; it now starts in under 40 s and settles at about 320Mi.

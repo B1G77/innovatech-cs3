@@ -77,9 +77,11 @@ grafana:
   # The chart creates a random admin password in Secret <release>-grafana; the login form is off,
   # so that account is for break-glass use through kubectl port-forward only.
   defaultDashboardsTimezone: Europe/Amsterdam
+  # Grafana 13 builds its dashboard search index in memory: at 256Mi it ran at the limit, timed
+  # out its own API calls and failed its probes (defect D-13). Measured after start: about 560Mi.
   resources:
-    requests: {cpu: 50m, memory: 128Mi}
-    limits: {memory: 256Mi}
+    requests: {cpu: 100m, memory: 512Mi}
+    limits: {memory: 768Mi}
   persistence: {enabled: false} # dashboards come from ConfigMaps, users from Keycloak
   # serve_from_sub_path moves /metrics too; the plain path redirects to the public URL.
   serviceMonitor:
