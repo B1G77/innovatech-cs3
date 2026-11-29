@@ -13,7 +13,7 @@ The portal holds no AWS credentials. HR writes a row in `employees` with status 
 | `onboarding` | `innovatech-cs3-onboard` | `onboard-<id>-<updated_at as epoch>` |
 | `offboarding` | `innovatech-cs3-offboard` | `offboard-<id>-<updated_at as epoch>` |
 
-The execution name makes the poller idempotent. While an execution runs, Step Functions answers a second StartExecution with the same name and input as the same execution. A finished name cannot start again, so the poller logs it and moves on. To try a failed onboarding again, HR sets the row back to `onboarding`; the portal sets `updated_at = now()` at that moment, which gives a new execution name.
+The execution name makes the poller idempotent. While an execution runs, Step Functions answers a second StartExecution with the same name and input as the same execution. A finished name cannot start again, so the poller logs it and moves on. To try a failed onboarding again, HR presses "Retry onboarding" in the portal (`POST /api/employees/{id}/retry`), which moves the row from `failed` to `onboarding`. A failed or active employee can also go to offboarding. Every portal status write sets `updated_at = now()`, so each request gets a new execution name.
 
 The execution input holds the employee id and the test flag only: `{"employee_id": 42, "dry_run_office": false}`. Each Lambda reads the name and e-mail from the database itself, so no personal data lands in the execution history.
 
