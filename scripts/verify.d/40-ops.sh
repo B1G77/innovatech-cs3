@@ -60,9 +60,16 @@ check "no plain e-mail address in a 1-hour log sample" ops_no_plain_email
 check "Grafana answers through CloudFront" [ "$(ops_status "$ops_url/grafana/api/health")" = 200 ]
 check "Grafana login goes to Keycloak" bash -c "curl -sL -o /dev/null -w '%{url_effective}' --max-time 20 '$ops_url/grafana/login' | grep -q '/auth/realms/innovatech/'"
 ops_targets() {  # ops_targets <filter>: every active Prometheus target matching the filter is up
-  kubectl -n observability exec prometheus-kps-prometheus-0 -c prometheus -- \
-    wget -qO- 'http://localhost:9090/api/v1/targets?state=active' 2>/dev/null |
+  # Through a port-forward: the Prometheus image has no wget or curl, and default-deny blocks the
+  # API server's service proxy.
+  local pf rc
+  kubectl -n observability port-forward svc/kps-prometheus 19090:9090 >/dev/null 2>&1 & pf=$!
+  for _ in $(seq 1 20); do curl -s -m 2 localhost:19090/-/ready >/dev/null && break; sleep 0.5; done
+  curl -s -m 10 'http://localhost:19090/api/v1/targets?state=active' |
     python3 -c 'import json,sys; t=[x for x in json.load(sys.stdin)["data"]["activeTargets"] if sys.argv[1] in x["labels"].get("job","")]; sys.exit(0 if t and all(x["health"]=="up" for x in t) else 1)' "$1"
+  rc=$?
+  kill "$pf" 2>/dev/null
+  return $rc
 }
 check "Prometheus: every active target up" ops_targets ""
 check "Prometheus: portal target up" ops_targets portal

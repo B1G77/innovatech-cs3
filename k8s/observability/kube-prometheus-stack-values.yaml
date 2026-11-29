@@ -81,6 +81,9 @@ grafana:
     requests: {cpu: 50m, memory: 128Mi}
     limits: {memory: 256Mi}
   persistence: {enabled: false} # dashboards come from ConfigMaps, users from Keycloak
+  # serve_from_sub_path moves /metrics too; the plain path redirects to the public URL.
+  serviceMonitor:
+    path: /grafana/metrics
   # With serve_from_sub_path every route, the health check included, lives under /grafana.
   readinessProbe:
     httpGet: {path: /grafana/api/health, port: grafana}
