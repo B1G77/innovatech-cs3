@@ -1,0 +1,4 @@
+# Test environment: python3 -m venv lambdas/.venv && lambdas/.venv/bin/pip install -r lambdas/requirements-dev.txt
+-r requirements.txt
+boto3==1.44.13
+pytest==9.2.0
