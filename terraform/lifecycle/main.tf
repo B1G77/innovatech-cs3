@@ -20,6 +20,7 @@ locals {
     identity    = "arn:aws:secretsmanager:eu-central-1:${local.account}:secret:innovatech-cs3/identity-??????"
     guacamole   = "arn:aws:secretsmanager:eu-central-1:${local.account}:secret:innovatech-cs3/guacamole-??????"
     workstation = "arn:aws:secretsmanager:eu-central-1:${local.account}:secret:innovatech-cs3/workstation/ws-*"
+    initial_pw  = "arn:aws:secretsmanager:eu-central-1:${local.account}:secret:innovatech-cs3/initial-password/*"
   }
 
   db_env = {
@@ -53,10 +54,15 @@ locals {
       statements = [{ Action = "secretsmanager:GetSecretValue", Resource = local.secret_arn.identity }]
     }
     keycloak = {
-      handler    = "lifecycle.keycloak.handler"
-      timeout    = 60
-      env        = merge(local.db_env, { KEYCLOAK_URL = "${local.internal_url}/auth" })
-      statements = [{ Action = "secretsmanager:GetSecretValue", Resource = local.secret_arn.identity }]
+      handler = "lifecycle.keycloak.handler"
+      timeout = 60
+      env     = merge(local.db_env, { KEYCLOAK_URL = "${local.internal_url}/auth" })
+      statements = [
+        { Action = "secretsmanager:GetSecretValue", Resource = local.secret_arn.identity },
+        # Writes and deletes the first-login password; it never needs to read one back.
+        { Action = ["secretsmanager:CreateSecret", "secretsmanager:PutSecretValue", "secretsmanager:DeleteSecret"],
+        Resource = local.secret_arn.initial_pw },
+      ]
     }
     office = {
       handler = "lifecycle.office.handler"

@@ -5,9 +5,18 @@ Event: {"action": "create" | "disable", "employee_id": 42}
   first login. Running it twice is safe: an existing user is enabled and put in the group.
 - disable: user disabled and every session ended. A missing user counts as done.
 The e-mail is read from the database here, so it never enters the Step Functions execution history.
+
+First login: the realm has no mail server, so a new user gets a random temporary password. It goes
+to Secrets Manager (innovatech-cs3/initial-password/<id>), where an IT admin reads it and hands it
+to the employee; Keycloak makes the employee replace it at the first login. Offboarding deletes it.
 """
+import json
 import os
+import secrets as pysecrets
+import string
 import urllib.parse
+
+import boto3
 
 from . import common
 
@@ -32,13 +41,49 @@ class Keycloak:
                            headers=self.headers, ok=ok)
 
     def find_user(self, username):
-        q = urllib.parse.urlencode({"username": username, "exact": "true"})
+        # Keycloak stores user names in lower case.
+        q = urllib.parse.urlencode({"username": username.lower(), "exact": "true"})
         _, users = self.call("GET", f"/users?{q}")
         return users[0] if users else None
 
     def group_id(self, role):
-        _, group = self.call("GET", f"/group-by-path/{urllib.parse.quote(role)}")
-        return group["id"]
+        q = urllib.parse.urlencode({"search": role, "exact": "true"})
+        _, groups = self.call("GET", f"/groups?{q}")
+        for group in groups or []:
+            if group["name"] == role:
+                return group["id"]
+        raise common.WorkflowError(f"Keycloak group {role} not found")
+
+
+def password_secret(employee_id):
+    return f"innovatech-cs3/initial-password/{int(employee_id)}"
+
+
+def temporary_password():
+    """24 random characters with every character class, so any usual password policy accepts it."""
+    rng = pysecrets.SystemRandom()
+    classes = [string.ascii_lowercase, string.ascii_uppercase, string.digits, "-_.!"]
+    chars = [rng.choice(c) for c in classes] + [rng.choice("".join(classes)) for _ in range(20)]
+    rng.shuffle(chars)
+    return "".join(chars)
+
+
+def store_password(employee_id, password):
+    sm = boto3.client("secretsmanager")
+    value = json.dumps({"password": password})  # the employee id is in the name; no e-mail stored
+    try:
+        sm.create_secret(Name=password_secret(employee_id), SecretString=value,
+                         Description="Temporary first-login password; replaced at the first login")
+    except sm.exceptions.ResourceExistsException:
+        sm.put_secret_value(SecretId=password_secret(employee_id), SecretString=value)
+
+
+def delete_password(employee_id):
+    sm = boto3.client("secretsmanager")
+    try:
+        sm.delete_secret(SecretId=password_secret(employee_id), ForceDeleteWithoutRecovery=True)
+    except sm.exceptions.ResourceNotFoundException:
+        pass
 
 
 def split_name(name):
@@ -59,10 +104,19 @@ def create(kc, emp):
     if status == 409 and not user.get("enabled"):
         kc.call("PUT", f"/users/{user['id']}", body={"enabled": True})
     kc.call("PUT", f"/users/{user['id']}/groups/{kc.group_id(emp['role'])}")
-    return {"user_created": status == 201}
+    # Only a user who never logged in gets a (new) temporary password; a re-run after a failure
+    # must not reset the password of someone who already chose their own.
+    issued = "UPDATE_PASSWORD" in user.get("requiredActions", [])
+    if issued:
+        password = temporary_password()
+        kc.call("PUT", f"/users/{user['id']}/reset-password",
+                body={"type": "password", "value": password, "temporary": True})
+        store_password(emp["id"], password)
+    return {"user_created": status == 201, "initial_password_stored": issued}
 
 
 def disable(kc, emp):
+    delete_password(emp["id"])
     user = kc.find_user(emp["email"])
     if user is None:
         return {"user_found": False}

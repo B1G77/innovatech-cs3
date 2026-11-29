@@ -113,4 +113,4 @@ Employees never touch AWS or Kubernetes. Keycloak realm `innovatech` holds their
 | `finance` | `employee` | Own record | Own workstation | No |
 | `it-admin` | `it-admin`, `employee` | Everything, plus the audit log | Own workstation | Admin |
 
-The onboarding workflow creates each user in the group of their role, with a password change and TOTP setup required at the first login. Offboarding disables the user and ends their sessions; after 30 days the anonymisation job deletes the user (`docs/parts/automation.md`).
+The onboarding workflow creates each user in the group of their role, with a temporary password that IT hands over, and a password change and TOTP setup required at the first login. Offboarding disables the user and ends their sessions; after 30 days the anonymisation job deletes the user (`docs/parts/automation.md`).

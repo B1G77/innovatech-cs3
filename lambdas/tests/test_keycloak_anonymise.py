@@ -1,10 +1,15 @@
+import json
+
 import pytest
 
-from conftest import ANNA, FakeConn, FakeHttp
+from conftest import ANNA, FakeConn, FakeHttp, fake_client
 from lifecycle import anonymise, common, keycloak
 
 TOKEN = {("POST", "/auth/realms/innovatech/protocol/openid-connect/token"): (200, {"access_token": "t"})}
 ADMIN = "/auth/admin/realms/innovatech"
+
+
+GROUPS = {("GET", f"{ADMIN}/groups?"): (200, [{"id": "g-hr2", "name": "hr-old"}, {"id": "g-hr", "name": "hr"}])}
 
 
 @pytest.fixture
@@ -14,33 +19,85 @@ def db(monkeypatch, secrets):
     return conn
 
 
-def test_create_new_user_with_required_actions_and_group(monkeypatch, db):
-    http = FakeHttp({**TOKEN,
+@pytest.fixture
+def sm(aws):
+    """Fake Secrets Manager that keeps the initial-password secrets in a dict."""
+    store = {}
+    client = fake_client()
+    client.exceptions.ResourceExistsException = type("ResourceExistsException", (Exception,), {})
+
+    def create_secret(Name, SecretString, Description):
+        if Name in store:
+            raise client.exceptions.ResourceExistsException()
+        store[Name] = SecretString
+
+    def put_secret_value(SecretId, SecretString):
+        store[SecretId] = SecretString
+
+    def delete_secret(SecretId, ForceDeleteWithoutRecovery):
+        if SecretId not in store:
+            raise client.exceptions.ResourceNotFoundException()
+        del store[SecretId]
+
+    client.create_secret, client.put_secret_value, client.delete_secret = create_secret, put_secret_value, delete_secret
+    client.store = store
+    aws["secretsmanager"] = client
+    return client
+
+
+def test_create_new_user_with_required_actions_and_group(monkeypatch, db, sm):
+    http = FakeHttp({**TOKEN, **GROUPS,
                      ("POST", f"{ADMIN}/users"): (201, None),
-                     ("GET", f"{ADMIN}/users?"): (200, [{"id": "u1", "enabled": True}]),
-                     ("GET", f"{ADMIN}/group-by-path/hr"): (200, {"id": "g-hr"}),
-                     ("PUT", f"{ADMIN}/users/u1/groups/g-hr"): (204, None)})
+                     ("GET", f"{ADMIN}/users?"): (200, [{"id": "u1", "enabled": True,
+                                                         "requiredActions": ["UPDATE_PASSWORD", "CONFIGURE_TOTP"]}]),
+                     ("PUT", f"{ADMIN}/users/u1/groups/g-hr"): (204, None),
+                     ("PUT", f"{ADMIN}/users/u1/reset-password"): (204, None)})
     monkeypatch.setattr(common, "http", http)
-    assert keycloak.handler({"action": "create", "employee_id": 42}) == {"user_created": True}
+    out = keycloak.handler({"action": "create", "employee_id": 42})
+    assert out == {"user_created": True, "initial_password_stored": True}
     body = http.called("POST", f"{ADMIN}/users")[0][2]
     assert body["username"] == body["email"] == "anna.devries@innovatech.test"
     assert body["requiredActions"] == ["UPDATE_PASSWORD", "CONFIGURE_TOTP"] and body["enabled"]
     assert (body["firstName"], body["lastName"]) == ("Anna", "de Vries")
     assert http.called("PUT", f"{ADMIN}/users/u1/groups/g-hr")
+    reset = http.called("PUT", f"{ADMIN}/users/u1/reset-password")[0][2]
+    assert reset["temporary"] is True and len(reset["value"]) == 24
+    stored = json.loads(sm.store["innovatech-cs3/initial-password/42"])
+    assert stored == {"password": reset["value"]}  # no e-mail in the secret
+    assert "value" not in str(out)  # the password never enters the execution history
 
 
-def test_create_again_enables_existing_user(monkeypatch, db):
-    http = FakeHttp({**TOKEN,
+def test_create_again_enables_existing_user_and_keeps_chosen_password(monkeypatch, db, sm):
+    http = FakeHttp({**TOKEN, **GROUPS,
                      ("POST", f"{ADMIN}/users"): (409, None),
-                     ("GET", f"{ADMIN}/users?"): (200, [{"id": "u1", "enabled": False}]),
-                     ("PUT", f"{ADMIN}/users/u1"): (204, None),
-                     ("GET", f"{ADMIN}/group-by-path/hr"): (200, {"id": "g-hr"})})
+                     ("GET", f"{ADMIN}/users?"): (200, [{"id": "u1", "enabled": False, "requiredActions": []}]),
+                     ("PUT", f"{ADMIN}/users/u1"): (204, None)})
     monkeypatch.setattr(common, "http", http)
-    assert keycloak.handler({"action": "create", "employee_id": 42}) == {"user_created": False}
+    out = keycloak.handler({"action": "create", "employee_id": 42})
+    assert out == {"user_created": False, "initial_password_stored": False}
     assert http.called("PUT", f"{ADMIN}/users/u1")[0][2] == {"enabled": True}
+    assert not http.called("PUT", f"{ADMIN}/users/u1/reset-password") and sm.store == {}
 
 
-def test_disable_ends_sessions(monkeypatch, db):
+def test_missing_group_fails(monkeypatch, db, sm):
+    http = FakeHttp({**TOKEN,
+                     ("POST", f"{ADMIN}/users"): (201, None),
+                     ("GET", f"{ADMIN}/users?"): (200, [{"id": "u1", "enabled": True}]),
+                     ("GET", f"{ADMIN}/groups?"): (200, [])})
+    monkeypatch.setattr(common, "http", http)
+    with pytest.raises(common.WorkflowError):
+        keycloak.handler({"action": "create", "employee_id": 42})
+
+
+def test_temporary_password_has_every_class():
+    for _ in range(50):
+        pw = keycloak.temporary_password()
+        assert len(pw) == 24 and any(c.islower() for c in pw) and any(c.isupper() for c in pw)
+        assert any(c.isdigit() for c in pw) and any(c in "-_.!" for c in pw)
+
+
+def test_disable_ends_sessions(monkeypatch, db, sm):
+    sm.store["innovatech-cs3/initial-password/42"] = "{}"
     http = FakeHttp({**TOKEN,
                      ("GET", f"{ADMIN}/users?"): (200, [{"id": "u1", "enabled": True}]),
                      ("PUT", f"{ADMIN}/users/u1"): (204, None),
@@ -49,15 +106,16 @@ def test_disable_ends_sessions(monkeypatch, db):
     assert keycloak.handler({"action": "disable", "employee_id": 42}) == {"user_found": True}
     assert http.called("PUT", f"{ADMIN}/users/u1")[0][2] == {"enabled": False}
     assert http.called("POST", f"{ADMIN}/users/u1/logout")
+    assert sm.store == {}  # the first-login password goes at offboarding
 
 
-def test_disable_missing_user_is_done(monkeypatch, db):
+def test_disable_missing_user_is_done(monkeypatch, db, sm):
     http = FakeHttp({**TOKEN, ("GET", f"{ADMIN}/users?"): (200, [])})
     monkeypatch.setattr(common, "http", http)
     assert keycloak.handler({"action": "disable", "employee_id": 42}) == {"user_found": False}
 
 
-def test_result_holds_no_personal_data(monkeypatch, db):
+def test_result_holds_no_personal_data(monkeypatch, db, sm):
     http = FakeHttp({**TOKEN, ("GET", f"{ADMIN}/users?"): (200, [])})
     monkeypatch.setattr(common, "http", http)
     out = str(keycloak.handler({"action": "disable", "employee_id": 42}))
