@@ -21,11 +21,12 @@ data "aws_iam_policy_document" "pipeline_trust" {
       variable = "token.actions.githubusercontent.com:aud"
       values   = ["sts.amazonaws.com"]
     }
-    # Any branch, pull request or tag of this one repository; forks get a different "repo:" value.
+    # Only workflow runs on main of this one repository: CI pushes images from main only, so
+    # branches, pull requests and forks get no AWS access at all.
     condition {
-      test     = "StringLike"
+      test     = "StringEquals"
       variable = "token.actions.githubusercontent.com:sub"
-      values   = ["repo:${var.github_repo}:*"]
+      values   = ["repo:${var.github_repo}:ref:refs/heads/main"]
     }
   }
 }

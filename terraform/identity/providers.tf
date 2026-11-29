@@ -38,7 +38,10 @@ provider "aws" {
 }
 
 variable "github_repo" {
-  description = "The only GitHub repository whose workflows may assume the pipeline role."
+  # GitHub sends the immutable subject format for this repository (owner and repository with their
+  # numeric ids: gh api repos/B1G77/innovatech-cs3/actions/oidc/customization/sub). A renamed or
+  # re-created repository with the same name gets a new id, so it cannot assume the role.
+  description = "The only GitHub repository whose workflows may assume the pipeline role, as it appears in the OIDC subject."
   type        = string
-  default     = "B1G77/innovatech-cs3"
+  default     = "B1G77@144018828/innovatech-cs3@1463347351"
 }
