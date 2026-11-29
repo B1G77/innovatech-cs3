@@ -111,7 +111,7 @@ The AWS Budget `innovatech-cs3-monthly` has a limit of 50 USD per month and send
 | actual spend | 100 % (50 USD) |
 | forecast for the month | 100 % |
 
-The forecast notice warns before the money is spent. The budget covers the whole account without a tag filter. The account belongs to the Fontys organisation, and a member account cannot activate cost-allocation tags (`ce:ListCostAllocationTags` is denied). A filter on `Case=cs3` would therefore count nothing. The account serves this case only, so the account total is the case's cost.
+The forecast notice warns before the money is spent. The budget covers the whole account without a tag filter. The account belongs to the Fontys organisation, and a member account cannot activate cost-allocation tags (`ce:ListCostAllocationTags` is denied). A filter on `Case=cs3` would therefore count nothing. Case Study 2 used the same account until 18 November 2026; from then on the account serves this case only, so the account total is the case's cost. `docs/cost-report.md` splits November by date.
 
 ### Reporting per service and per environment (FR-19)
 
