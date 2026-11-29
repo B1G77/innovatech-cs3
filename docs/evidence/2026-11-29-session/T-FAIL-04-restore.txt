@@ -1,0 +1,5 @@
+# T-FAIL-04: point-in-time restore into a new instance
+source innovatech-cs3 (single-AZ, 7-day backups), restore time 2026-11-29T22:20:34Z (latest restorable)
+restore started 22:24:58Z, instance innovatech-cs3-restore-test available 22:35:04Z (10 min 6 s), encrypted, not public, same subnet group and security group
+query on the restored endpoint from a db-access pod in hr-portal (TLS): employee 7 status offboarded, updated_at 2026-11-29 22:14:08.190791+00 (matches the source at the restore point), PostgreSQL 18.6
+original instance untouched; restore instance deleted afterwards (no final snapshot)
