@@ -9,7 +9,7 @@ Events:
   {"action": "workstation_destroy", "employee_id": 42}                -> {"command_id", "instance_id"}
   {"action": "quarantine_release", "ip": "10.10.10.21"}               -> {"command_id", "instance_id"}
   {"action": "quarantine_block", "employee_id": 42}                   -> same, or {"skipped": true}
-  {"action": "poll", "command_id": ..., "instance_id": ...}           -> {"done": bool, "result": {...}}
+  {"action": "poll", "command_id": ..., "instance_id": ...}           -> {"done": bool, "result": {...} or {}}
   {"action": "baseline", "managed_instance_id": "mi-...", "attempt": 0, "max_attempts": 45}
                                                                       -> {"done": bool, "attempt": n}
 """
@@ -66,10 +66,10 @@ def poll(command_id, instance_id):
     try:
         inv = ssm.get_command_invocation(CommandId=command_id, InstanceId=instance_id)
     except ssm.exceptions.InvocationDoesNotExist:
-        return {"done": False}  # SSM needs a few seconds before the invocation exists
+        return {"done": False, "result": {}}  # SSM needs a few seconds before the invocation exists
     status = inv["Status"]
     if status in RUNNING:
-        return {"done": False}
+        return {"done": False, "result": {}}
     if status != "Success":
         # Only the status goes into the error: command output can contain names or addresses.
         raise common.WorkflowError(f"office command {status}")

@@ -1,0 +1,258 @@
+# Offboarding (Architecture Design §8). Input: {"employee_id": 42, "dry_run_office": false}
+# Order matters: access goes first (Keycloak, then Guacamole), the machine last. Disabling the
+# Keycloak user is the first real step, so access ends within a minute of the poller seeing the row
+# (NFR-12: within 5 minutes). Each step treats "already gone" as done, so a re-try is safe.
+Comment: Offboard one employee - identity off, desktop access removed, workstation destroyed
+TimeoutSeconds: 7200
+StartAt: Start
+States:
+  Start:
+    Type: Task
+    Resource: arn:aws:states:::lambda:invoke
+    Parameters:
+      FunctionName: ${record}
+      Payload:
+        employee_id.$: $.employee_id
+        action: offboard.started
+        expect_status: offboarding
+        detail:
+          execution.$: $$.Execution.Id
+          dry_run_office.$: $.dry_run_office
+    ResultPath: null
+    Retry: &retry
+      - ErrorEquals: [Lambda.ServiceException, Lambda.AWSLambdaException, Lambda.SdkClientException, Lambda.TooManyRequestsException, TransientError]
+        IntervalSeconds: 5
+        MaxAttempts: 4
+        BackoffRate: 2
+    Catch:
+      - ErrorEquals: [States.ALL]
+        ResultPath: $.error
+        Assign: { failed_step: Start }
+        Next: RecordFailure
+    Next: DisableIdentity
+
+  # Disables the user and ends every Keycloak session: portal, Guacamole and Grafana logins stop.
+  DisableIdentity:
+    Type: Task
+    Resource: arn:aws:states:::lambda:invoke
+    Parameters:
+      FunctionName: ${keycloak}
+      Payload: { action: disable, employee_id.$: $.employee_id }
+    ResultPath: null
+    Retry: *retry
+    Catch:
+      - ErrorEquals: [States.ALL]
+        ResultPath: $.error
+        Assign: { failed_step: DisableIdentity }
+        Next: RecordFailure
+    Next: OfficeSteps
+
+  # Test mode: until the office (mgmt01, fw01) and Guacamole exist, skip straight to the end.
+  OfficeSteps:
+    Type: Choice
+    Choices:
+      - Variable: $.dry_run_office
+        BooleanEquals: true
+        Next: Finish
+    Default: RemoveDesktopAccess
+
+  # Ends open desktop sessions, then deletes the connection and the Guacamole user.
+  RemoveDesktopAccess:
+    Type: Task
+    Resource: arn:aws:states:::lambda:invoke
+    Parameters:
+      FunctionName: ${guacamole}
+      Payload: { action: delete, employee_id.$: $.employee_id }
+    ResultPath: null
+    Retry: *retry
+    Catch:
+      - ErrorEquals: [States.ALL]
+        ResultPath: $.error
+        Assign: { failed_step: RemoveDesktopAccess }
+        Next: RecordFailure
+    Next: BlockWorkstation
+
+  # Back into quarantine on fw01 before the destroy, so the VM cannot reach anything meanwhile.
+  BlockWorkstation:
+    Type: Task
+    Resource: arn:aws:states:::lambda:invoke
+    Parameters:
+      FunctionName: ${office}
+      Payload: { action: quarantine_block, employee_id.$: $.employee_id }
+    ResultSelector: { skipped.$: $.Payload.skipped, command.$: $.Payload }
+    ResultPath: $.block
+    Retry: *retry
+    Catch:
+      - ErrorEquals: [States.ALL]
+        ResultPath: $.error
+        Assign: { failed_step: BlockWorkstation }
+        Next: RecordFailure
+    Next: BlockSent
+
+  # No workstation secret means no workstation was ever built: nothing to block or destroy.
+  BlockSent:
+    Type: Choice
+    Choices:
+      - Variable: $.block.skipped
+        BooleanEquals: true
+        Next: Finish
+    Default: WaitBlock
+
+  WaitBlock:
+    Type: Wait
+    Seconds: 10
+    Next: CheckBlock
+
+  CheckBlock:
+    Type: Task
+    Resource: arn:aws:states:::lambda:invoke
+    Parameters:
+      FunctionName: ${office}
+      Payload: { action: poll, command_id.$: $.block.command.command_id, instance_id.$: $.block.command.instance_id }
+    ResultSelector: { done.$: $.Payload.done }
+    ResultPath: $.poll
+    Retry: *retry
+    Catch:
+      - ErrorEquals: [States.ALL]
+        ResultPath: $.error
+        Assign: { failed_step: BlockWorkstation }
+        Next: RecordFailure
+    Next: BlockDone
+
+  BlockDone:
+    Type: Choice
+    Choices:
+      - Variable: $.poll.done
+        BooleanEquals: true
+        Next: DestroyWorkstation
+    Default: WaitBlock
+
+  # workstation.sh destroy takes a snapshot first, then deletes the VM.
+  DestroyWorkstation:
+    Type: Task
+    Resource: arn:aws:states:::lambda:invoke
+    Parameters:
+      FunctionName: ${office}
+      Payload: { action: workstation_destroy, employee_id.$: $.employee_id }
+    ResultSelector: { command_id.$: $.Payload.command_id, instance_id.$: $.Payload.instance_id }
+    ResultPath: $.command
+    Retry: *retry
+    Catch:
+      - ErrorEquals: [States.ALL]
+        ResultPath: $.error
+        Assign: { failed_step: DestroyWorkstation }
+        Next: RecordFailure
+    Next: WaitDestroy
+
+  WaitDestroy:
+    Type: Wait
+    Seconds: 30
+    Next: CheckDestroy
+
+  CheckDestroy:
+    Type: Task
+    Resource: arn:aws:states:::lambda:invoke
+    Parameters:
+      FunctionName: ${office}
+      Payload: { action: poll, command_id.$: $.command.command_id, instance_id.$: $.command.instance_id }
+    ResultSelector: { done.$: $.Payload.done }
+    ResultPath: $.poll
+    Retry: *retry
+    Catch:
+      - ErrorEquals: [States.ALL]
+        ResultPath: $.error
+        Assign: { failed_step: DestroyWorkstation }
+        Next: RecordFailure
+    Next: DestroyDone
+
+  DestroyDone:
+    Type: Choice
+    Choices:
+      - Variable: $.poll.done
+        BooleanEquals: true
+        Next: Finish
+    Default: WaitDestroy
+
+  Finish:
+    Type: Task
+    Resource: arn:aws:states:::lambda:invoke
+    Parameters:
+      FunctionName: ${record}
+      Payload:
+        employee_id.$: $.employee_id
+        status: offboarded
+        action: offboard.completed
+        detail:
+          execution.$: $$.Execution.Id
+          dry_run_office.$: $.dry_run_office
+    ResultPath: null
+    Retry: *retry
+    Catch:
+      - ErrorEquals: [States.ALL]
+        ResultPath: $.error
+        Assign: { failed_step: Finish }
+        Next: RecordFailure
+    Next: NotifyFinished
+
+  NotifyFinished:
+    Type: Task
+    Resource: arn:aws:states:::sns:publish
+    Parameters:
+      TopicArn: ${topic}
+      Subject: Offboarding finished
+      Message.$: States.Format('Offboarding finished for employee {}.', $.employee_id)
+    ResultPath: null
+    Retry: &sns_retry
+      - ErrorEquals: [States.ALL]
+        IntervalSeconds: 5
+        MaxAttempts: 3
+        BackoffRate: 2
+    Catch:
+      - ErrorEquals: [States.ALL]
+        ResultPath: null
+        Next: Done
+    Next: Done
+
+  Done:
+    Type: Succeed
+
+  RecordFailure:
+    Type: Task
+    Resource: arn:aws:states:::lambda:invoke
+    Parameters:
+      FunctionName: ${record}
+      Payload:
+        employee_id.$: $.employee_id
+        status: failed
+        action: offboard.failed
+        detail:
+          execution.$: $$.Execution.Id
+          step.$: $failed_step
+          error.$: $.error.Error
+    ResultPath: null
+    Retry: *retry
+    Catch:
+      - ErrorEquals: [States.ALL]
+        ResultPath: null
+        Next: NotifyFailure
+    Next: NotifyFailure
+
+  NotifyFailure:
+    Type: Task
+    Resource: arn:aws:states:::sns:publish
+    Parameters:
+      TopicArn: ${topic}
+      Subject: Offboarding failed
+      Message.$: States.Format('Offboarding failed for employee {} at step {}. See the execution graph in Step Functions.', $.employee_id, $failed_step)
+    ResultPath: null
+    Retry: *sns_retry
+    Catch:
+      - ErrorEquals: [States.ALL]
+        ResultPath: null
+        Next: Failed
+    Next: Failed
+
+  Failed:
+    Type: Fail
+    Error: OffboardingFailed
+    Cause: A step failed; the state before RecordFailure in the graph is the one that failed.

@@ -71,7 +71,7 @@ def test_quarantine_block_uses_workstation_address(ssm, aws):
 @pytest.mark.parametrize("status", ["Pending", "InProgress", "Delayed"])
 def test_poll_running(aws, status):
     aws["ssm"] = fake_client(get_command_invocation=lambda **k: {"Status": status})
-    assert office.handler({"action": "poll", "command_id": "c1", "instance_id": "mi-mgmt"}) == {"done": False}
+    assert office.handler({"action": "poll", "command_id": "c1", "instance_id": "mi-mgmt"}) == {"done": False, "result": {}}
 
 
 def test_poll_success_parses_last_line(aws):
@@ -96,7 +96,7 @@ def test_poll_before_invocation_exists(aws):
 
     client.get_command_invocation = missing
     aws["ssm"] = client
-    assert office.handler({"action": "poll", "command_id": "c1", "instance_id": "mi-mgmt"}) == {"done": False}
+    assert office.handler({"action": "poll", "command_id": "c1", "instance_id": "mi-mgmt"}) == {"done": False, "result": {}}
 
 
 @pytest.mark.parametrize("statuses,done", [([], False), (["Success", "Pending"], False),
