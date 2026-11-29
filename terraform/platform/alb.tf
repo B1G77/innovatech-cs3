@@ -85,7 +85,7 @@ resource "aws_lb_listener" "http" {
 resource "aws_lb_listener_rule" "deny_internal" {
   for_each = {
     10 = ["/auth/admin*", "/auth/realms/master*"]
-    11 = ["/metrics*", "/test/metrics*"]
+    11 = ["/metrics*", "/test/metrics*", "/grafana/metrics*"]
   }
   listener_arn = aws_lb_listener.http.arn
   priority     = each.key
