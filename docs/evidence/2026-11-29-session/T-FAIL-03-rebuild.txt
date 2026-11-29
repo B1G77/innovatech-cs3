@@ -1,0 +1,20 @@
+T-FAIL-03 Rebuild the cluster, 30 November 2026 (UTC).
+1. Rows recorded 23:03 (T-FAIL-03-before.txt). 2. scripts/destroy.sh 23:04-23:05, RDS stopped 23:10.
+3. scripts/deploy.sh 23:32:54-23:45:41, exit 0 (24 platform resources created; CloudFront origin set to the new ALB).
+4. Same query after the rebuild:
+
+ id |   status   |   role    |          created_at           |          updated_at           
+----+------------+-----------+-------------------------------+-------------------------------
+  1 | active     | finance   | 2026-11-18 16:17:49.506258+00 | 2026-11-18 16:17:49.506258+00
+  3 | active     | hr        | 2026-11-29 21:49:00.268691+00 | 2026-11-29 21:49:00.268691+00
+  4 | active     | developer | 2026-11-29 21:49:00.268691+00 | 2026-11-29 21:49:00.268691+00
+  5 | active     | finance   | 2026-11-29 21:49:00.268691+00 | 2026-11-29 21:49:00.268691+00
+  6 | active     | it-admin  | 2026-11-29 21:49:00.268691+00 | 2026-11-29 21:49:00.268691+00
+  7 | offboarded | finance   | 2026-11-29 22:05:04.333223+00 | 2026-11-29 22:14:08.190791+00
+  8 | offboarded | finance   | 2026-11-29 22:54:07.196571+00 | 2026-11-29 22:58:08.132948+00
+ 10 | active     | developer | 2026-11-29 22:57:00.995039+00 | 2026-11-29 22:57:08.509043+00
+(8 rows)
+
+
+diff before/after: no differences (8 rows, same id, status, role, created_at, updated_at).
+5. scripts/verify.sh after the rebuild: 77 PASS, 1 FAIL (SNS e-mail not confirmed) - verify-run4.txt.
