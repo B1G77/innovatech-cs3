@@ -9,12 +9,12 @@ the design spec and the detail is in the week plan.
 
 ## 1. Next step
 
-**29 Nov (night, autonomous run with a 3-person agent team): read `.claude/team/cs3-build/lead.md` first.** It lists what is
-applied, what is half applied and the exact next steps. Blocker: Terraform cannot reach Secrets Manager over this Mac's
-IPv6 (turn IPv6 off or change network). Gonçalo must run `scripts/office/put-vsphere-secret.sh` himself (the AI may not
-move the vCenter login). Decisions 29 Nov: full design, a new VM per employee (mgmt01 clones it), everything by 2 Dec.
-Built 29 Nov: VPN up (both tunnels + BGP), fw01 on CS3 Ansible with a quarantine gate, office VMs back in SSM, State
-Manager baseline per role, IAM roles for people, lifecycle Lambdas + state machines; branches bruno/dara not merged yet.
+**30 Nov: read `.claude/team/cs3-build/lead.md` first.** All team branches are merged on `main`. The session of
+29 Nov deployed the full platform and ran most of the test plan: results and evidence are in `docs/test-plan.md`
+and `docs/evidence/2026-11-29-session/`; the cost report draft is `docs/cost-report.md`. Open defects: D-10
+(single Keycloak replica) and D-12 (rotated RDS password), both waiting for a decision. Gonçalo still has to run
+`scripts/office/put-vsphere-secret.sh` (the AI may not move the vCenter login) and confirm the SNS alert e-mail.
+After that: the real workstation tests T-LC-02 to T-LC-14 with `dry_run_office=false`, then T-SEC-04/05.
 
 **Design meeting with Toon (date to confirm). Bring: `docs/review-and-demo.md` (status, demo, how it
 works), the Architecture Design, the AWS-icon network diagram. Then Phase 2 (spec §6 steps 4–8).**
