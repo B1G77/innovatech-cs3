@@ -27,7 +27,7 @@ Run commands from the repository root. All `aws` and `kubectl` commands below ar
 
 2. Run `scripts/deploy.sh` with `TF_VAR_alert_email` set (the ops root needs it for the CloudFront origin step). Review the `terraform/platform` plan before entering `yes`. The script starts RDS, builds k3s, applies the schema, points CloudFront at the new ALB and runs the hooks in `scripts/deploy.d/`.
 3. Run `scripts/verify.sh`. Record each `FAIL`. Exit code zero means all checks passed.
-4. Before closing, check both lifecycle state machines for running executions. Let them finish and save any evidence held in the cluster. Run `scripts/destroy.sh` and review the destroy plan. The hook in `scripts/destroy.d/` pauses the lifecycle schedules first.
+4. Before closing, check both lifecycle state machines for running executions. Let them finish and save any evidence held in the cluster. Run `scripts/destroy.sh` with `TF_VAR_alert_email` set and review the destroy plan. The hooks in `scripts/destroy.d/` first pause the lifecycle schedules, then point CloudFront back at `origin.invalid`.
 
 **Check.** At start: three Ready nodes, two agents in two zones. At close: no platform ALB, no CS3 instances or NAT gateway, both lifecycle schedules disabled, RDS `stopping` or `stopped`.
 
