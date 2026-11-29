@@ -79,7 +79,8 @@ class FakeRepo:
         return self._change_status(employee_id, OFFBOARDABLE, "offboarding", "offboard.requested", actor)
 
     def request_retry(self, employee_id, actor):
-        failures = [a["action"] for a in self.audit
+        self._check()
+        failures =[a["action"] for a in self.audit
                     if a["employee_id"] == employee_id and a["action"] in ("onboard.failed", "offboard.failed")]
         row = self.employees.get(employee_id)
         if row is not None and row["status"] == "failed" and not failures:

@@ -194,6 +194,10 @@ def destroy(employee_id):
     if govc(env, "vm.info", vm_path(name)).stdout.strip():
         govc(env, "snapshot.create", "-vm", vm_path(name), f"offboarded-{stamp}")
         govc(env, "vm.power", "-off", "-force", vm_path(name), check=False)
+        # Only a VM that is really off may lose its active name: the rename frees its address.
+        state = govc(env, "object.collect", "-s", vm_path(name), "runtime.powerState", check=False).stdout.strip()
+        if state != "poweredOff":
+            raise RuntimeError(f"{name} is still {state or 'in an unknown power state'}; its address stays reserved")
         with open("/run/lock/innovatech-workstation.lock", "w") as lock:
             fcntl.flock(lock, fcntl.LOCK_EX)  # renaming frees the address (see create)
             govc(env, "vm.change", "-vm", vm_path(name), "-name", archived)
