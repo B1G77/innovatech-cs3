@@ -1,0 +1,96 @@
+# Fluent Bit pipeline (FR-17): three sources, one masking step, three CloudWatch log groups.
+# scripts/deploy.d/40-observability.sh puts this file and mask-emails.lua in ConfigMap fluent-bit.
+# The groups exist in terraform/ops; the node role may only write to them, never create them.
+service:
+  flush: 5
+  log_level: info
+  http_server: on          # /api/v1/health for the liveness probe
+  http_listen: 127.0.0.1   # hostNetwork: keep the endpoint off the node's network interface
+  http_port: 2020
+  health_check: on
+  storage.path: /var/lib/fluent-bit/buffer # buffer on the node disk: a CloudWatch outage loses no logs
+  storage.max_chunks_up: 64
+
+# The config mount hides the image's parsers.conf, so the one file parser used is defined here
+# (the cri multiline parser is built in).
+parsers:
+  - name: json
+    format: json
+
+pipeline:
+  inputs:
+    # Every container's stdout/stderr, written by containerd in the CRI format.
+    - name: tail
+      tag: kube.*
+      path: /var/log/containers/*.log
+      exclude_path: /var/log/containers/fluent-bit-*_observability_*.log # its own errors would loop
+      multiline.parser: cri
+      db: /var/lib/fluent-bit/containers.db # read position survives a restart: no gaps, no duplicates
+      mem_buf_limit: 20MB
+      skip_long_lines: on
+      refresh_interval: 10
+      storage.type: filesystem
+
+    # Kubernetes API audit log (server node only; the file is absent on the agents).
+    - name: tail
+      tag: audit
+      path: /var/log/k3s-audit.log
+      parser: json
+      db: /var/lib/fluent-bit/audit.db
+      mem_buf_limit: 10MB
+      storage.type: filesystem
+
+    # The node journal; the grep filter below keeps the units that matter.
+    - name: systemd
+      tag: node
+      path: /var/log/journal
+      read_from_tail: on # history before the first start is not shipped
+      strip_underscores: on
+      db: /var/lib/fluent-bit/journal.db
+      storage.type: filesystem
+
+  filters:
+    # Pod, namespace and container names from the API; JSON log lines become fields.
+    - name: kubernetes
+      match: kube.*
+      kube_url: https://kubernetes.default.svc:443
+      kube_tag_prefix: kube.var.log.containers.
+      merge_log: on
+      keep_log: off
+      labels: off
+      annotations: off
+      k8s-logging.exclude: on
+
+    # k3s, its agent and the SSM agent (every admin session goes through it).
+    - name: grep
+      match: node
+      regex: SYSTEMD_UNIT ^(k3s|k3s-agent|snap\.amazon-ssm-agent\.amazon-ssm-agent)\.service$
+
+    # Last step before any output: no e-mail address leaves the cluster (NFR-06).
+    - name: lua
+      match: "*"
+      script: /fluent-bit/etc/mask-emails.lua
+      call: mask_emails
+
+  outputs:
+    - name: cloudwatch_logs
+      match: kube.*
+      region: eu-central-1
+      log_group_name: /innovatech-cs3/containers
+      log_stream_prefix: ${NODE_NAME}.
+      log_stream_template: $kubernetes['namespace_name'].$kubernetes['pod_name'].$kubernetes['container_name']
+      auto_create_group: off
+
+    - name: cloudwatch_logs
+      match: node
+      region: eu-central-1
+      log_group_name: /innovatech-cs3/nodes
+      log_stream_name: ${NODE_NAME}
+      auto_create_group: off
+
+    - name: cloudwatch_logs
+      match: audit
+      region: eu-central-1
+      log_group_name: /innovatech-cs3/k3s-audit
+      log_stream_name: ${NODE_NAME}
+      auto_create_group: off

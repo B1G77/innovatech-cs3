@@ -1,0 +1,93 @@
+# Creates database guacamole on the shared RDS instance, loads Guacamole's schema the first time,
+# and sets the admin login from Secrets Manager. Safe to run at every deploy: each step checks
+# first. Secret guacamole-db-init (made by scripts/deploy.d/50-desktop.sh, deleted after the Job)
+# holds the RDS master login (PG* variables) plus GUAC_DB_PASSWORD, GUAC_ADMIN_USER and
+# GUAC_ADMIN_PASSWORD. Nothing secret is stored in Git.
+apiVersion: v1
+kind: ConfigMap
+metadata: {name: guacamole-db-init, namespace: desktop}
+data:
+  init.sh: |
+    set -eu
+    # 1. Role and database, as the RDS master. format(%L) quotes the password safely.
+    psql -v ON_ERROR_STOP=1 -v pw="$GUAC_DB_PASSWORD" <<'SQL'
+    SELECT 'CREATE ROLE guacamole LOGIN' WHERE NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'guacamole') \gexec
+    SELECT format('ALTER ROLE guacamole WITH LOGIN PASSWORD %L', :'pw') \gexec
+    -- PostgreSQL 16+: the master may make a database owned by guacamole only as a member of it
+    GRANT guacamole TO CURRENT_USER;
+    SELECT 'CREATE DATABASE guacamole OWNER guacamole' WHERE NOT EXISTS (SELECT FROM pg_database WHERE datname = 'guacamole') \gexec
+    REVOKE ALL ON DATABASE guacamole FROM PUBLIC;
+    SQL
+
+    # 2. Schema, as guacamole itself, so it owns every table. Only when the database is empty.
+    export PGUSER=guacamole PGDATABASE=guacamole PGPASSWORD=$GUAC_DB_PASSWORD
+    if [ "$(psql -tAc "SELECT to_regclass('public.guacamole_user') IS NULL")" = t ]; then
+      psql -v ON_ERROR_STOP=1 --single-transaction -f /work/schema.sql
+      echo "schema loaded"
+    fi
+
+    # 3. Admin login: the schema ships guacadmin/guacadmin. Rename it and set the password from
+    #    Secrets Manager at every run, so the database always matches the secret. Guacamole stores
+    #    SHA-256(password + upper-case hex salt).
+    psql -v ON_ERROR_STOP=1 -v admin="$GUAC_ADMIN_USER" -v pw="$GUAC_ADMIN_PASSWORD" <<'SQL'
+    UPDATE guacamole_entity SET name = :'admin'
+     WHERE name = 'guacadmin' AND type = 'USER'
+       AND NOT EXISTS (SELECT FROM guacamole_entity WHERE name = :'admin' AND type = 'USER');
+    WITH s AS (SELECT decode(replace(gen_random_uuid()::text, '-', '') || replace(gen_random_uuid()::text, '-', ''), 'hex') AS salt)
+    UPDATE guacamole_user u
+       SET password_salt = s.salt,
+           password_hash = sha256(convert_to(:'pw' || upper(encode(s.salt, 'hex')), 'UTF8')),
+           password_date = now()
+      FROM s
+     WHERE u.entity_id = (SELECT entity_id FROM guacamole_entity WHERE name = :'admin' AND type = 'USER');
+    SQL
+    echo "guacamole database ready"
+---
+apiVersion: batch/v1
+kind: Job
+metadata: {name: guacamole-db-init, namespace: desktop}
+spec:
+  backoffLimit: 3
+  template:
+    metadata:
+      labels: {app.kubernetes.io/name: guacamole-db-init, db-access: "true"}
+    spec:
+      restartPolicy: Never
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile: {type: RuntimeDefault}
+      initContainers:
+        # The schema comes from the same image version that will use it.
+        - name: schema
+          image: guacamole/guacamole:1.6.0
+          command: [sh, -c, "/opt/guacamole/bin/initdb.sh --postgresql > /work/schema.sql"]
+          securityContext:
+            runAsUser: 1001
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+          resources:
+            requests: {cpu: 20m, memory: 32Mi}
+            limits: {memory: 64Mi}
+          volumeMounts: [{name: work, mountPath: /work}]
+      containers:
+        - name: psql
+          image: postgres:18.6
+          command: [sh, /init/init.sh]
+          envFrom: [{secretRef: {name: guacamole-db-init}}]
+          securityContext:
+            runAsUser: 999
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+          resources:
+            requests: {cpu: 50m, memory: 64Mi}
+            limits: {memory: 128Mi}
+          volumeMounts:
+            - {name: work, mountPath: /work}
+            - {name: init, mountPath: /init}
+      volumes:
+        - {name: work, emptyDir: {}}
+        - name: init
+          configMap: {name: guacamole-db-init}

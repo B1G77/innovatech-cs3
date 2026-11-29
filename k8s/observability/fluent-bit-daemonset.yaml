@@ -1,0 +1,83 @@
+# Fluent Bit on every node, the server included (audit log and k3s journal live there).
+# hostNetwork: the pod reaches the instance metadata service (hop limit 1 keeps ordinary pods out)
+# and signs its CloudWatch calls with the node role, which may only write to the cs3 log groups.
+# NetworkPolicy does not apply to host-network pods; the node security group still does.
+apiVersion: v1
+kind: ServiceAccount
+metadata: {name: fluent-bit, namespace: observability}
+---
+# Read-only: the kubernetes filter looks up pod and namespace names for each log line.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata: {name: fluent-bit-read}
+rules:
+  - apiGroups: [""]
+    resources: [pods, namespaces]
+    verbs: [get, list, watch]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata: {name: fluent-bit-read}
+roleRef: {apiGroup: rbac.authorization.k8s.io, kind: ClusterRole, name: fluent-bit-read}
+subjects: [{kind: ServiceAccount, name: fluent-bit, namespace: observability}]
+---
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  name: fluent-bit
+  namespace: observability
+  labels: {app.kubernetes.io/name: fluent-bit}
+spec:
+  selector:
+    matchLabels: {app.kubernetes.io/name: fluent-bit}
+  updateStrategy: {type: RollingUpdate}
+  template:
+    metadata:
+      labels: {app.kubernetes.io/name: fluent-bit}
+      annotations:
+        # set by the deploy hook to the ConfigMap's hash, so a config change restarts the pods
+        checksum/config: "set-by-deploy"
+    spec:
+      serviceAccountName: fluent-bit
+      hostNetwork: true
+      dnsPolicy: ClusterFirstWithHostNet # still resolve kubernetes.default.svc
+      priorityClassName: system-node-critical # logs must keep flowing when a node is short of memory
+      tolerations:
+        - operator: Exists # every taint, the server's CriticalAddonsOnly included
+      containers:
+        - name: fluent-bit
+          image: cr.fluentbit.io/fluent/fluent-bit:5.1.5
+          args: [--config=/fluent-bit/etc/fluent-bit.yaml]
+          env:
+            - name: NODE_NAME
+              valueFrom: {fieldRef: {fieldPath: spec.nodeName}}
+            - name: AWS_REGION
+              value: eu-central-1
+          securityContext:
+            # root is needed to read the root-owned files under /var/log; nothing else is granted
+            runAsUser: 0
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+            seccompProfile: {type: RuntimeDefault}
+          resources:
+            requests: {cpu: 50m, memory: 64Mi}
+            limits: {memory: 192Mi}
+          livenessProbe: # health_check turns unhealthy when outputs keep failing
+            httpGet: {host: 127.0.0.1, port: 2020, path: /api/v1/health}
+            initialDelaySeconds: 30
+            periodSeconds: 30
+          volumeMounts:
+            - {name: config, mountPath: /fluent-bit/etc}
+            - {name: varlog, mountPath: /var/log, readOnly: true}
+            - {name: state, mountPath: /var/lib/fluent-bit}
+            - {name: machine-id, mountPath: /etc/machine-id, readOnly: true}
+      volumes:
+        - name: config
+          configMap: {name: fluent-bit}
+        - name: varlog
+          hostPath: {path: /var/log}
+        - name: state # read positions and the disk buffer, kept across pod restarts
+          hostPath: {path: /var/lib/fluent-bit, type: DirectoryOrCreate}
+        - name: machine-id # the systemd input needs it to find this node's journal
+          hostPath: {path: /etc/machine-id, type: File}

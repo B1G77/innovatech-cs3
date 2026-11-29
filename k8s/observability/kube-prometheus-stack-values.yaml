@@ -1,0 +1,140 @@
+# kube-prometheus-stack 93.4.1 (pinned in scripts/deploy.d/40-observability.sh).
+# Sized for two t3.medium agents that also run Keycloak, the portal and Guacamole.
+# The hook adds the values that depend on the session: the public URL in Grafana's root_url and
+# the Keycloak login URL (both come from terraform/ops output public_url).
+
+fullnameOverride: kps # short object names: kps-grafana, kps-prometheus, kps-operator
+
+# k3s runs the controller manager, scheduler, proxy and etcd inside the k3s process and does not
+# expose their metrics endpoints; scraping them would only raise "target down" alerts.
+kubeControllerManager: {enabled: false}
+kubeScheduler: {enabled: false}
+kubeProxy: {enabled: false}
+kubeEtcd: {enabled: false}
+defaultRules:
+  rules:
+    etcd: false
+    kubeControllerManager: false
+    kubeProxy: false
+    kubeSchedulerAlerting: false
+    kubeSchedulerRecording: false
+    windows: false
+windowsMonitoring: {enabled: false}
+
+prometheusOperator:
+  # The validating webhook needs the API server to call into this namespace, which default-deny
+  # blocks; rules are checked by "helm template" and by Prometheus itself at load time instead.
+  admissionWebhooks: {enabled: false}
+  tls: {enabled: false}
+  resources:
+    requests: {cpu: 20m, memory: 64Mi}
+    limits: {memory: 192Mi}
+
+prometheus:
+  prometheusSpec:
+    retention: 2d          # the cluster lives for one working session; long-term numbers are in CloudWatch
+    retentionSize: 3GB
+    scrapeInterval: 30s
+    # Pick up ServiceMonitors, PodMonitors and rules from this repo, not only the chart's own.
+    serviceMonitorSelectorNilUsesHelmValues: false
+    podMonitorSelectorNilUsesHelmValues: false
+    ruleSelectorNilUsesHelmValues: false
+    resources:
+      requests: {cpu: 100m, memory: 400Mi}
+      limits: {memory: 1Gi}
+    storageSpec:
+      volumeClaimTemplate:
+        spec:
+          storageClassName: local-path # node disk: cheapest, and the data is rebuilt every session
+          accessModes: [ReadWriteOnce]
+          resources:
+            requests: {storage: 4Gi}
+
+# Alertmanager stays internal: pods cannot use the node role (IMDS hop limit 1), so it does not
+# publish to SNS. Alerts are visible in Grafana and Alertmanager; e-mail goes through CloudWatch
+# alarms (terraform/ops, terraform/platform/observability.tf).
+alertmanager:
+  alertmanagerSpec:
+    retention: 48h
+    resources:
+      requests: {cpu: 10m, memory: 32Mi}
+      limits: {memory: 96Mi}
+
+kube-state-metrics:
+  resources:
+    requests: {cpu: 10m, memory: 48Mi}
+    limits: {memory: 128Mi}
+
+prometheus-node-exporter:
+  # The server is tainted CriticalAddonsOnly; its node metrics matter too.
+  tolerations:
+    - operator: Exists
+  resources:
+    requests: {cpu: 10m, memory: 24Mi}
+    limits: {memory: 64Mi}
+
+grafana:
+  # The chart creates a random admin password in Secret <release>-grafana; the login form is off,
+  # so that account is for break-glass use through kubectl port-forward only.
+  defaultDashboardsTimezone: Europe/Amsterdam
+  resources:
+    requests: {cpu: 50m, memory: 128Mi}
+    limits: {memory: 256Mi}
+  persistence: {enabled: false} # dashboards come from ConfigMaps, users from Keycloak
+  # With serve_from_sub_path every route, the health check included, lives under /grafana.
+  readinessProbe:
+    httpGet: {path: /grafana/api/health, port: grafana}
+  livenessProbe:
+    httpGet: {path: /grafana/api/health, port: grafana}
+    initialDelaySeconds: 60
+    timeoutSeconds: 30
+    failureThreshold: 10
+  sidecar:
+    dashboards:
+      enabled: true
+      label: grafana_dashboard
+      searchNamespace: observability
+  ingress:
+    enabled: true
+    ingressClassName: traefik
+    path: /grafana
+    pathType: Prefix
+    hosts: [] # any host: CloudFront's host name changes only if the distribution is rebuilt
+  envValueFrom:
+    GF_AUTH_GENERIC_OAUTH_CLIENT_SECRET:
+      secretKeyRef: {name: grafana-oauth, key: client_secret}
+  grafana.ini:
+    server:
+      serve_from_sub_path: true
+      # root_url is set by the hook: <public_url>/grafana
+    analytics:
+      reporting_enabled: false
+      check_for_updates: false
+      check_for_plugin_updates: false
+    users:
+      allow_sign_up: false
+    auth:
+      disable_login_form: true   # Keycloak only, with its MFA
+      oauth_auto_login: true
+    auth.basic:
+      enabled: false
+    auth.anonymous:
+      enabled: false
+    auth.generic_oauth:
+      enabled: true
+      name: Keycloak
+      client_id: grafana
+      scopes: openid email profile
+      use_pkce: true
+      allow_sign_up: true # first login creates the Grafana user; the role check below still applies
+      email_attribute_path: email
+      login_attribute_path: email
+      name_attribute_path: name
+      # Only members of the Keycloak group it-admin get in, as Admin. Everyone else is refused,
+      # not given a Viewer account (role_attribute_strict).
+      role_attribute_path: "contains(groups[*], 'it-admin') && 'Admin'"
+      role_attribute_strict: true
+      # Browser-facing URL (auth_url) is set by the hook. Token and user info are fetched inside
+      # the cluster, so Grafana needs no route out through CloudFront.
+      token_url: http://keycloak.identity.svc.cluster.local:8080/auth/realms/innovatech/protocol/openid-connect/token
+      api_url: http://keycloak.identity.svc.cluster.local:8080/auth/realms/innovatech/protocol/openid-connect/userinfo

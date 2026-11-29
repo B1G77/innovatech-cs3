@@ -1,0 +1,38 @@
+{
+ "uid": "innovatech-cluster",
+ "title": "Innovatech: cluster health",
+ "description": "Nodes, capacity and pod health of the k3s cluster (FR-18).",
+ "tags": [
+  "innovatech",
+  "cluster"
+ ],
+ "timezone": "browser",
+ "schemaVersion": 39,
+ "version": 1,
+ "editable": false,
+ "refresh": "30s",
+ "time": {
+  "from": "now-3h",
+  "to": "now"
+ },
+ "templating": {
+  "list": []
+ },
+ "annotations": {
+  "list": []
+ },
+ "panels": [
+  {"id":1,"title":"Nodes Ready","type":"stat","datasource":{"type":"prometheus","uid":"prometheus"},"description":"Expected: 3 (one server, two agents).","gridPos":{"x":0,"y":0,"w":4,"h":4},"targets":[{"refId":"A","expr":"sum(kube_node_status_condition{condition=\"Ready\",status=\"true\"})","legendFormat":"","datasource":{"type":"prometheus","uid":"prometheus"}}],"fieldConfig":{"defaults":{"thresholds":{"mode":"absolute","steps":[{"color":"red","value":null},{"color":"green","value":3}]},"color":{"mode":"thresholds"}},"overrides":[]},"options":{}},
+  {"id":2,"title":"Pods not running","type":"stat","datasource":{"type":"prometheus","uid":"prometheus"},"description":"Pods stuck in Pending, Failed or Unknown.","gridPos":{"x":4,"y":0,"w":4,"h":4},"targets":[{"refId":"A","expr":"sum(kube_pod_status_phase{phase=~\"Pending|Failed|Unknown\"}) or vector(0)","legendFormat":"","datasource":{"type":"prometheus","uid":"prometheus"}}],"fieldConfig":{"defaults":{"thresholds":{"mode":"absolute","steps":[{"color":"green","value":null},{"color":"red","value":1}]},"color":{"mode":"thresholds"}},"overrides":[]},"options":{}},
+  {"id":3,"title":"Restarts in the last hour","type":"stat","datasource":{"type":"prometheus","uid":"prometheus"},"description":"Container restarts over all namespaces.","gridPos":{"x":8,"y":0,"w":4,"h":4},"targets":[{"refId":"A","expr":"sum(increase(kube_pod_container_status_restarts_total[1h])) or vector(0)","legendFormat":"","datasource":{"type":"prometheus","uid":"prometheus"}}],"fieldConfig":{"defaults":{"thresholds":{"mode":"absolute","steps":[{"color":"green","value":null},{"color":"orange","value":1},{"color":"red","value":5}]},"color":{"mode":"thresholds"}},"overrides":[]},"options":{}},
+  {"id":4,"title":"Scrape targets down","type":"stat","datasource":{"type":"prometheus","uid":"prometheus"},"description":"Targets Prometheus cannot reach.","gridPos":{"x":12,"y":0,"w":4,"h":4},"targets":[{"refId":"A","expr":"count(up == 0) or vector(0)","legendFormat":"","datasource":{"type":"prometheus","uid":"prometheus"}}],"fieldConfig":{"defaults":{"thresholds":{"mode":"absolute","steps":[{"color":"green","value":null},{"color":"red","value":1}]},"color":{"mode":"thresholds"}},"overrides":[]},"options":{}},
+  {"id":5,"title":"Firing alerts","type":"stat","datasource":{"type":"prometheus","uid":"prometheus"},"description":"","gridPos":{"x":16,"y":0,"w":4,"h":4},"targets":[{"refId":"A","expr":"count(ALERTS{alertstate=\"firing\",alertname!=\"Watchdog\"}) or vector(0)","legendFormat":"","datasource":{"type":"prometheus","uid":"prometheus"}}],"fieldConfig":{"defaults":{"thresholds":{"mode":"absolute","steps":[{"color":"green","value":null},{"color":"red","value":1}]},"color":{"mode":"thresholds"}},"overrides":[]},"options":{}},
+  {"id":6,"title":"Desktop gateway pods","type":"stat","datasource":{"type":"prometheus","uid":"prometheus"},"description":"Available Guacamole and guacd pods.","gridPos":{"x":20,"y":0,"w":4,"h":4},"targets":[{"refId":"A","expr":"sum(kube_deployment_status_replicas_available{namespace=\"desktop\"}) or vector(0)","legendFormat":"","datasource":{"type":"prometheus","uid":"prometheus"}}],"fieldConfig":{"defaults":{"thresholds":{"mode":"absolute","steps":[{"color":"red","value":null},{"color":"green","value":2}]},"color":{"mode":"thresholds"}},"overrides":[]},"options":{}},
+  {"id":7,"title":"CPU use per node","type":"timeseries","datasource":{"type":"prometheus","uid":"prometheus"},"description":"","gridPos":{"x":0,"y":4,"w":12,"h":8},"targets":[{"refId":"A","expr":"100 * (1 - avg by (instance) (rate(node_cpu_seconds_total{mode=\"idle\"}[5m])))","legendFormat":"{{instance}}","datasource":{"type":"prometheus","uid":"prometheus"}}],"fieldConfig":{"defaults":{"unit":"percent"},"overrides":[]},"options":{"legend":{"displayMode":"list","placement":"bottom"},"tooltip":{"mode":"multi"}}},
+  {"id":8,"title":"Memory use per node","type":"timeseries","datasource":{"type":"prometheus","uid":"prometheus"},"description":"","gridPos":{"x":12,"y":4,"w":12,"h":8},"targets":[{"refId":"A","expr":"100 * (1 - node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes)","legendFormat":"{{instance}}","datasource":{"type":"prometheus","uid":"prometheus"}}],"fieldConfig":{"defaults":{"unit":"percent"},"overrides":[]},"options":{"legend":{"displayMode":"list","placement":"bottom"},"tooltip":{"mode":"multi"}}},
+  {"id":9,"title":"Root disk use per node","type":"timeseries","datasource":{"type":"prometheus","uid":"prometheus"},"description":"","gridPos":{"x":0,"y":12,"w":12,"h":8},"targets":[{"refId":"A","expr":"100 * (1 - node_filesystem_avail_bytes{mountpoint=\"/\",fstype!=\"tmpfs\"} / node_filesystem_size_bytes{mountpoint=\"/\",fstype!=\"tmpfs\"})","legendFormat":"{{instance}}","datasource":{"type":"prometheus","uid":"prometheus"}}],"fieldConfig":{"defaults":{"unit":"percent"},"overrides":[]},"options":{"legend":{"displayMode":"list","placement":"bottom"},"tooltip":{"mode":"multi"}}},
+  {"id":10,"title":"Memory per namespace","type":"timeseries","datasource":{"type":"prometheus","uid":"prometheus"},"description":"Working set; the basis for the per-namespace cost estimate.","gridPos":{"x":12,"y":12,"w":12,"h":8},"targets":[{"refId":"A","expr":"sum by (namespace) (container_memory_working_set_bytes{container!=\"\",namespace!=\"\"})","legendFormat":"{{namespace}}","datasource":{"type":"prometheus","uid":"prometheus"}}],"fieldConfig":{"defaults":{"unit":"bytes"},"overrides":[]},"options":{"legend":{"displayMode":"list","placement":"bottom"},"tooltip":{"mode":"multi"}}},
+  {"id":11,"title":"CPU per namespace","type":"timeseries","datasource":{"type":"prometheus","uid":"prometheus"},"description":"CPU cores in use.","gridPos":{"x":0,"y":20,"w":12,"h":8},"targets":[{"refId":"A","expr":"sum by (namespace) (rate(container_cpu_usage_seconds_total{container!=\"\",namespace!=\"\"}[5m]))","legendFormat":"{{namespace}}","datasource":{"type":"prometheus","uid":"prometheus"}}],"fieldConfig":{"defaults":{"unit":"short"},"overrides":[]},"options":{"legend":{"displayMode":"list","placement":"bottom"},"tooltip":{"mode":"multi"}}},
+  {"id":12,"title":"Restarts per namespace (1 h)","type":"timeseries","datasource":{"type":"prometheus","uid":"prometheus"},"description":"","gridPos":{"x":12,"y":20,"w":12,"h":8},"targets":[{"refId":"A","expr":"sum by (namespace) (increase(kube_pod_container_status_restarts_total[1h]))","legendFormat":"{{namespace}}","datasource":{"type":"prometheus","uid":"prometheus"}}],"fieldConfig":{"defaults":{},"overrides":[]},"options":{"legend":{"displayMode":"list","placement":"bottom"},"tooltip":{"mode":"multi"}}}
+ ]
+}

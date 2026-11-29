@@ -1,0 +1,13 @@
+# Monitoring and log shipping. Pod Security "privileged" is enforced only because two node agents
+# need the host: Fluent Bit (host network for the node role, /var/log) and node-exporter (host
+# network and PID namespace for node metrics). warn and audit stay at "baseline", so any other pod
+# that asks for host access shows up in kubectl output and in the k3s audit log, and
+# scripts/verify.d/40-ops.sh fails if a third pod uses the host network.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: observability
+  labels:
+    pod-security.kubernetes.io/enforce: privileged
+    pod-security.kubernetes.io/warn: baseline
+    pod-security.kubernetes.io/audit: baseline

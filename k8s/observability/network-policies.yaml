@@ -1,0 +1,67 @@
+# Paths opened on top of default-deny + DNS (k8s/default-policies.yaml) in observability.
+# Fluent Bit and node-exporter use the host network, so these policies do not cover them.
+# 10.50.10.0/23: the app subnets, where the three k3s nodes live (server 10.50.10.10).
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: allow-same-namespace, namespace: observability}
+spec:
+  # Grafana -> Prometheus/Alertmanager, Prometheus -> kube-state-metrics, operator and each
+  # component's own metrics: all inside this namespace.
+  podSelector: {}
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from: [{podSelector: {}}]
+  egress:
+    - to: [{podSelector: {}}]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: allow-apiserver, namespace: observability}
+spec:
+  # The operator, kube-state-metrics, Prometheus service discovery and Grafana's dashboard sidecar
+  # all read the Kubernetes API. Both forms are listed: the Service address, and the server's real
+  # address that the Service translates to.
+  podSelector: {}
+  policyTypes: [Egress]
+  egress:
+    - to: [{ipBlock: {cidr: 10.43.0.1/32}}]
+      ports: [{protocol: TCP, port: 443}]
+    - to: [{ipBlock: {cidr: 10.50.10.10/32}}]
+      ports: [{protocol: TCP, port: 6443}]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: prometheus-scrape, namespace: observability}
+spec:
+  podSelector:
+    matchLabels: {app.kubernetes.io/name: prometheus}
+  policyTypes: [Egress]
+  egress:
+    - to: [{ipBlock: {cidr: 10.50.10.0/23}}] # kubelet and cAdvisor, node-exporter, API server
+      ports: [{protocol: TCP, port: 10250}, {protocol: TCP, port: 9100}, {protocol: TCP, port: 6443}]
+    - to:
+        - namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: hr-portal}}
+        - namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: hr-test}}
+      ports: [{protocol: TCP, port: 8000}] # portal /metrics
+    - to:
+        - namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: kube-system}}
+          podSelector: {matchLabels: {k8s-app: kube-dns}}
+      ports: [{protocol: TCP, port: 9153}] # CoreDNS metrics
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: grafana-web, namespace: observability}
+spec:
+  podSelector:
+    matchLabels: {app.kubernetes.io/name: grafana}
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from: # Traefik serves /grafana
+        - namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: kube-system}}
+          podSelector: {matchLabels: {app.kubernetes.io/name: traefik}}
+      ports: [{protocol: TCP, port: 3000}]
+  egress:
+    - to: # Keycloak token and user-info endpoints for the login
+        - namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: identity}}
+          podSelector: {matchLabels: {app.kubernetes.io/name: keycloak}}
+      ports: [{protocol: TCP, port: 8080}]
