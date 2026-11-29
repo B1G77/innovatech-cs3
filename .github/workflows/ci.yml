@@ -45,6 +45,12 @@ jobs:
       - run: bash lambdas/build.sh
       # No backend: validate needs no AWS access, so pull requests can run it too.
       - name: terraform validate (every root)
+        # terraform/office: the vSphere provider demands a login even for validate, which never
+        # connects. Dummy values, no real credential.
+        env:
+          VSPHERE_USER: validate-only
+          VSPHERE_PASSWORD: validate-only
+          VSPHERE_SERVER: vcenter.invalid
         run: |
           set -euo pipefail
           for dir in terraform/*/; do
