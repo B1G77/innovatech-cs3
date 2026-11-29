@@ -58,9 +58,9 @@ Grafana runs at `<public_url>/grafana`. The chart's standard Kubernetes dashboar
 
 ### Who may log in
 
-Grafana has no login form. The "Sign in" button and every visit without a session go to Keycloak (client `grafana`, authorization code with PKCE), so the Keycloak password policy and TOTP apply. Grafana reads the `roles` claim (realm roles) from the token:
+Grafana has no login form. The "Sign in" button and every visit without a session go to Keycloak (client `grafana`, authorization code with PKCE), so the Keycloak password policy and TOTP apply. Grafana reads the `groups` claim from the token:
 
-- realm role `it-admin`: Grafana role Admin;
+- member of the group `it-admin`: Grafana role Admin;
 - anyone else: login refused (`role_attribute_strict`), not given a Viewer account.
 
 The chart creates a random password for the built-in `admin` account in Secret `kps-grafana`. With the login form off, that account works only through `kubectl port-forward`, as a break-glass entry when Keycloak is down.

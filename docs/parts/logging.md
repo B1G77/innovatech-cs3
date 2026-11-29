@@ -78,7 +78,7 @@ The masking covers e-mail addresses only. Names do not appear in log lines: the 
 ```
 # errors of the portal in the last hour
 fields @timestamp, kubernetes.pod_name, level, msg
-| filter kubernetes.namespace_name = "hr-portal" and level = "ERROR"
+| filter kubernetes.namespace_name = "hr-portal" and level = "error"
 | sort @timestamp desc
 
 # who deleted something in the cluster

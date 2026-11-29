@@ -130,9 +130,9 @@ grafana:
       email_attribute_path: email
       login_attribute_path: email
       name_attribute_path: name
-      # Only holders of the Keycloak realm role it-admin get in, as Admin. Everyone else is
-      # refused, not given a Viewer account (role_attribute_strict). Claim "roles" from client grafana.
-      role_attribute_path: "contains(roles[*], 'it-admin') && 'Admin' || ''"
+      # Only members of the Keycloak group it-admin get in, as Admin. Everyone else is refused,
+      # not given a Viewer account (role_attribute_strict). Claim "groups" (short names) from client grafana.
+      role_attribute_path: "contains(groups[*], 'it-admin') && 'Admin' || ''"
       role_attribute_strict: true
       # Browser-facing URL (auth_url) is set by the hook. Token and user info are fetched inside
       # the cluster, so Grafana needs no route out through CloudFront.
