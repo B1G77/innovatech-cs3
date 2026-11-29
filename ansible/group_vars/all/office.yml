@@ -16,6 +16,10 @@ cloud_resolvers: []                  # CS3 has no Route 53 resolver; the office 
 upstream_dns: [192.168.200.10, 192.168.200.11] # netlab DNS, stands in for the ISP's resolver
 
 mgmt_ip: 10.10.20.20                 # mgmt01: clones workstations through vCenter
+# SSH to fw01: the netlab lab-VPN pool (the admin's laptop) and the server/management VLAN only.
+# A wrong value cannot lock fw01 out: Systems Manager Run Command still reaches it.
+admin_cidrs: [192.168.223.0/24]
+mgmt_cidr: 10.10.20.0/24
 vcenter_cidr: 192.168.200.0/24       # vCenter and the ESXi hosts (guest file transfer)
 
 vpn_config_param: /innovatech/onprem/vpn-config

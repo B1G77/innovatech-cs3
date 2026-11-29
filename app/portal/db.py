@@ -74,8 +74,34 @@ class Repository:
         return self._change_status(employee_id, OFFBOARDABLE, "offboarding", "offboard.requested", actor)
 
     def request_retry(self, employee_id: int, actor: str) -> dict:
-        """A failed onboarding goes back to the poller, which starts a new workflow run."""
-        return self._change_status(employee_id, ("failed",), "onboarding", "onboard.requested", actor)
+        """A failed run goes back to the poller, which starts a new run of the workflow that failed.
+        Both workflows write status 'failed', so the last failure in the audit log decides: a failed
+        offboarding must never come back as an onboarding, which would give a leaver access again.
+        The row is locked first, so a failure that commits meanwhile is seen before the decision."""
+        with self._connect() as conn:
+            current = conn.execute(
+                "SELECT status FROM employees WHERE id = %s FOR UPDATE", (employee_id,)
+            ).fetchone()
+            if current is None:
+                raise NotFound("no such employee")
+            if current["status"] != "failed":
+                raise Conflict(f"status is {current['status']}")
+            last = conn.execute(
+                "SELECT action FROM audit_log WHERE employee_id = %s"
+                " AND action IN ('onboard.failed', 'offboard.failed') ORDER BY id DESC LIMIT 1",
+                (employee_id,),
+            ).fetchone()
+            if last is None:
+                raise Conflict("no failed workflow on record to retry")
+            new_status, action = (("offboarding", "offboard.requested") if last["action"] == "offboard.failed"
+                                  else ("onboarding", "onboard.requested"))
+            row = conn.execute(
+                "UPDATE employees SET status = %s, updated_at = now()"
+                f" WHERE id = %s RETURNING {EMPLOYEE_COLUMNS}",
+                (new_status, employee_id),
+            ).fetchone()
+            self._audit(conn, actor, action, employee_id, {"previous_status": "failed"})
+            return row
 
     def _change_status(self, employee_id: int, allowed_from: tuple, new_status: str, action: str, actor: str) -> dict:
         with self._connect() as conn:

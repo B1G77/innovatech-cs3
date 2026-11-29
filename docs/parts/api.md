@@ -36,7 +36,7 @@ Every request passes two checks:
 | Read another employee | Yes | 403 | Yes |
 | Onboard | Yes | 403 | Yes |
 | Offboard | Yes | 403 | Yes |
-| Retry a failed onboarding | Yes | 403 | Yes |
+| Retry a failed workflow | Yes | 403 | Yes |
 | Read the audit log | 403 | 403 | Yes |
 
 The portal checks the right before it reads the request body or looks up an id. A caller without the right gets 403 and learns nothing about the input rules or about which ids exist.
@@ -52,7 +52,7 @@ Every call needs `Authorization: Bearer <access token>` from realm `innovatech`.
 | `GET /api/employees/{id}` | hr-admin, it-admin, or own id | 200: one employee | 401, 403, 404 |
 | `POST /api/employees` | hr-admin, it-admin | 201: the new employee, status `onboarding` | 401, 403, 409 (e-mail exists), 422 (invalid body) |
 | `POST /api/employees/{id}/offboard` | hr-admin, it-admin | 200: the employee, status `offboarding` | 401, 403, 404, 409 (status is not `active` or `failed`) |
-| `POST /api/employees/{id}/retry` | hr-admin, it-admin | 200: the employee, status `onboarding` again | 401, 403, 404, 409 (status is not `failed`) |
+| `POST /api/employees/{id}/retry` | hr-admin, it-admin | 200: the employee, status `onboarding` after a failed onboarding, `offboarding` after a failed offboarding | 401, 403, 404, 409 (status is not `failed`, or no failed workflow on record) |
 | `GET /api/audit?limit=200` | it-admin | 200: newest audit rows first (1 to 1000) | 401, 403 |
 
 All calls answer 503 when the database does not respond.
@@ -71,7 +71,7 @@ Each accepted request also writes one `audit_log` row in the same transaction:
 
 | Action | Actor | Detail |
 |---|---|---|
-| `onboard.requested` | E-mail of the HR or IT user | `{"role", "department"}`, or `{"previous_status": "failed"}` for a retry |
+| `onboard.requested` | E-mail of the HR or IT user | `{"role", "department"}`, or `{"previous_status": "failed"}` for a retry (a retried offboarding writes `offboard.requested`) |
 | `offboard.requested` | E-mail of the HR or IT user | `{"previous_status"}` |
 
 The detail holds no name or e-mail address of the employee; the employee row already has them (data minimisation).

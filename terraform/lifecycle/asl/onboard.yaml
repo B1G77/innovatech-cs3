@@ -118,7 +118,8 @@ States:
     ResultPath: $.baseline
     Next: WaitBaseline
 
-  # Device-posture gate (§6.2): the VM stays in quarantine until every SSM association succeeded.
+  # Device-posture gate (§6.2): the VM stays in quarantine until its role's baseline association and
+  # every other SSM association succeeded.
   WaitBaseline:
     Type: Wait
     Seconds: 60
@@ -132,6 +133,7 @@ States:
       Payload:
         action: baseline
         managed_instance_id.$: $.workstation.managed_instance_id
+        role.$: $.employee.role
         attempt.$: $.baseline.attempt
         max_attempts: ${baseline_max_minutes}
     ResultSelector: { done.$: $.Payload.done, attempt.$: $.Payload.attempt }

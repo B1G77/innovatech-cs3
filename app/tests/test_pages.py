@@ -152,6 +152,8 @@ def test_test_environment_uses_its_own_path_and_cookie(settings, repo, oidc):
 def test_hr_retries_failed_onboarding_from_the_list(client, oidc, repo):
     target = repo.id_of("norole")
     repo.employees[target]["status"] = "failed"
+    repo.audit.append({"id": len(repo.audit) + 1, "actor": "lifecycle", "action": "onboard.failed",
+                       "employee_id": target, "detail": {}})
     sign_in(client, oidc, "hr")
     page = client.get("/").text
     assert f"/employees/{target}/retry" in page

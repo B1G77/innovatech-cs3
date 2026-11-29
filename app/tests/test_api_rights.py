@@ -131,6 +131,8 @@ def test_database_down_is_503(client, repo):
 def test_retry_failed_onboarding(client, repo, account, expected):
     target = repo.id_of("norole")
     repo.employees[target]["status"] = "failed"
+    repo.audit.append({"id": len(repo.audit) + 1, "actor": "lifecycle", "action": "onboard.failed",
+                       "employee_id": target, "detail": {}})
     before = repo.employees[target]["updated_at"]
     resp = client.post(f"/api/employees/{target}/retry", headers=auth(account))
     assert outcome(resp.status_code) == expected
@@ -141,6 +143,25 @@ def test_retry_failed_onboarding(client, repo, account, expected):
         assert repo.audit[-1]["action"] == "onboard.requested"
     else:
         assert repo.employees[target]["status"] == "failed"
+
+
+def test_retry_failed_offboarding_stays_offboarding(client, repo):
+    # A leaver whose offboarding failed must not be onboarded again by a retry.
+    target = repo.id_of("norole")
+    repo.employees[target]["status"] = "failed"
+    repo.audit.append({"id": len(repo.audit) + 1, "actor": "lifecycle", "action": "offboard.failed",
+                       "employee_id": target, "detail": {}})
+    assert client.post(f"/api/employees/{target}/retry", headers=auth("hr")).status_code == 200
+    assert repo.employees[target]["status"] == "offboarding"
+    assert repo.audit[-1]["action"] == "offboard.requested"
+
+
+def test_retry_without_failure_record_is_refused(client, repo):
+    # Unknown direction: neither workflow is restarted.
+    target = repo.id_of("norole")
+    repo.employees[target]["status"] = "failed"
+    assert client.post(f"/api/employees/{target}/retry", headers=auth("hr")).status_code == 409
+    assert repo.employees[target]["status"] == "failed"
 
 
 def test_retry_needs_failed_status(client, repo):

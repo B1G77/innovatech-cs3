@@ -31,8 +31,9 @@ table inet filter {
     iifname "{{ wan_if }}" udp dport { 500, 4500 } accept
     # Office DNS for the office and the cloud
     ip daddr {{ fw_ip }} meta l4proto { tcp, udp } th dport 53 ip saddr { {{ office_cidr }}, {{ cloud_cidrs | join(', ') }} } accept
-    # Management: SSH from the office and from the netlab (the lab VPN)
-    tcp dport 22 accept
+    # Management: SSH only from the lab VPN (admin laptop) and from the server/management VLAN
+    iifname "{{ wan_if }}" ip saddr { {{ admin_cidrs | join(', ') }} } tcp dport 22 accept
+    iifname != "{{ wan_if }}" ip saddr {{ mgmt_cidr }} tcp dport 22 accept
     icmp type { echo-request, destination-unreachable, time-exceeded } accept
     counter log prefix "FW-DROP input " drop
   }

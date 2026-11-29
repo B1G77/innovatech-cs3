@@ -11,6 +11,7 @@ The last line on stdout is JSON for the workflow. Credentials never appear on a 
 """
 
 import datetime
+import fcntl
 import json
 import os
 import re
@@ -86,16 +87,35 @@ def wait(what, test, timeout, every=15):
     raise TimeoutError(f"timed out waiting for {what}")
 
 
+def address_in_use(env, employee_id):
+    """Another active workstation (not archived) whose id maps to the same address, if any."""
+    for path in govc(env, "ls", FOLDER).stdout.split():
+        m = re.search(r"/ws-(\d+)$", path)
+        if m and int(m.group(1)) != employee_id and address(int(m.group(1))) == address(employee_id):
+            return path.rsplit("/", 1)[1]
+    return None
+
+
 def create(employee_id, role):
     name, ip = f"ws-{employee_id}", address(employee_id)
     env = govc_env()
-
-    if govc(env, "vm.info", vm_path(name), check=True).stdout.strip() == "":
-        log(f"[{name}] cloning the desktop template")
-        govc(env, "vm.clone", "-vm", TEMPLATE, "-folder", FOLDER, "-pool", POOL,
-             "-datastore-cluster", "DataCluster-Students", "-net", NETWORK, "-c", "2", "-m", "4096",
-             "-on=true", name)
-    else:
+    # The address follows from the id (150 addresses); two active VMs must never share one, because
+    # the desktop connection and the firewall clearance both go by address.
+    # One lock for the check and the clone: two workflows can run workstation.sh at the same time
+    # (the SSM agent runs several commands in parallel), and both could pass the check before
+    # either clone shows up in the folder. vm.clone returns once the VM exists.
+    with open("/run/lock/innovatech-workstation.lock", "w") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        clash = address_in_use(env, employee_id)
+        if clash:
+            raise RuntimeError(f"{ip} is in use by {clash}; offboard it or extend the address range")
+        new_vm = govc(env, "vm.info", vm_path(name), check=True).stdout.strip() == ""
+        if new_vm:
+            log(f"[{name}] cloning the desktop template")
+            govc(env, "vm.clone", "-vm", TEMPLATE, "-folder", FOLDER, "-pool", POOL,
+                 "-datastore-cluster", "DataCluster-Students", "-net", NETWORK, "-c", "2", "-m", "4096",
+                 "-on=true", name)
+    if not new_vm:
         log(f"[{name}] exists, continuing its set-up")
         govc(env, "vm.power", "-on", vm_path(name), check=False)
 
@@ -174,7 +194,9 @@ def destroy(employee_id):
     if govc(env, "vm.info", vm_path(name)).stdout.strip():
         govc(env, "snapshot.create", "-vm", vm_path(name), f"offboarded-{stamp}")
         govc(env, "vm.power", "-off", "-force", vm_path(name), check=False)
-        govc(env, "vm.change", "-vm", vm_path(name), "-name", archived)
+        with open("/run/lock/innovatech-workstation.lock", "w") as lock:
+            fcntl.flock(lock, fcntl.LOCK_EX)  # renaming frees the address (see create)
+            govc(env, "vm.change", "-vm", vm_path(name), "-name", archived)
     try:
         mi = ssm.get_parameter(Name=f"/innovatech/onprem/{name}-id")["Parameter"]["Value"]
         ssm.deregister_managed_instance(InstanceId=mi)

@@ -136,7 +136,7 @@ def test_anonymise_removes_keycloak_user_and_personal_fields(monkeypatch, secret
     update = conn.sql("UPDATE employees SET name = 'Anonymised'")[0]
     assert update == {"e": "anonymised-7@invalid", "id": 7}
     assert conn.sql("INSERT INTO audit_log")[0]["act"] == "employee.anonymised"
-    assert conn.sql(ROWS)[0] == {"d": 30, "m": "anonymised-%"}
+    assert conn.sql(ROWS)[0] == {"d": 30, "m": "anonymised-%@invalid"}
 
 
 def test_anonymise_keeps_row_when_keycloak_fails(monkeypatch, secrets):

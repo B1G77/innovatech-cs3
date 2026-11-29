@@ -79,6 +79,13 @@ class FakeRepo:
         return self._change_status(employee_id, OFFBOARDABLE, "offboarding", "offboard.requested", actor)
 
     def request_retry(self, employee_id, actor):
+        failures = [a["action"] for a in self.audit
+                    if a["employee_id"] == employee_id and a["action"] in ("onboard.failed", "offboard.failed")]
+        row = self.employees.get(employee_id)
+        if row is not None and row["status"] == "failed" and not failures:
+            raise Conflict("no failed workflow on record to retry")
+        if failures and failures[-1] == "offboard.failed":
+            return self._change_status(employee_id, ("failed",), "offboarding", "offboard.requested", actor)
         return self._change_status(employee_id, ("failed",), "onboarding", "onboard.requested", actor)
 
     def _change_status(self, employee_id, allowed_from, new_status, action, actor):

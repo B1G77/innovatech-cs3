@@ -55,10 +55,12 @@ def login(account):
     return None
 
 
-def verdict(status):
+def verdict(status, ok=(200,)):
+    """ok: the status codes that prove the call passed the rights check and worked. An empty form
+    must come back 422 and an unknown id 404; for a read, only 200 counts."""
     if status in (401, 403):
         return "BLOCKED"
-    if status in (200, 201, 404, 409, 422):  # past the rights check
+    if status in ok:
         return "ALLOWED"
     return "ERROR-%d" % status
 
@@ -78,16 +80,16 @@ for a in ACCOUNTS:
     if not t:
         continue
     calls = [
-        ("GET /api/me (own record)", "ALLOWED", ("GET", "/api/me", None)),
-        ("GET /api/employees (all)", "ALLOWED" if a in admins else "BLOCKED", ("GET", "/api/employees", None)),
-        ("GET another employee", "ALLOWED" if a in admins else "BLOCKED", ("GET", "/api/employees/%d" % other, None)),
-        ("POST onboard (empty form)", "ALLOWED" if a in admins else "BLOCKED", ("POST", "/api/employees", {})),
-        ("POST offboard (unknown id)", "ALLOWED" if a in admins else "BLOCKED", ("POST", "/api/employees/0/offboard", None)),
-        ("GET /api/audit", "ALLOWED" if a == "test-it" else "BLOCKED", ("GET", "/api/audit", None)),
+        ("GET /api/me (own record)", "ALLOWED", ("GET", "/api/me", None), (200,)),
+        ("GET /api/employees (all)", "ALLOWED" if a in admins else "BLOCKED", ("GET", "/api/employees", None), (200,)),
+        ("GET another employee", "ALLOWED" if a in admins else "BLOCKED", ("GET", "/api/employees/%d" % other, None), (200,)),
+        ("POST onboard (empty form)", "ALLOWED" if a in admins else "BLOCKED", ("POST", "/api/employees", {}), (422,)),
+        ("POST offboard (unknown id)", "ALLOWED" if a in admins else "BLOCKED", ("POST", "/api/employees/0/offboard", None), (404,)),
+        ("GET /api/audit", "ALLOWED" if a == "test-it" else "BLOCKED", ("GET", "/api/audit", None), (200,)),
     ]
-    for target, expected, (method, path, body) in calls:
+    for target, expected, (method, path, body), ok in calls:
         status, _ = http(method, base + path, t, body=body)
-        rows.append((target, a, expected, verdict(status)))
+        rows.append((target, a, expected, verdict(status, ok)))
 status, _ = http("GET", base + "/api/employees")
 rows.append(("GET /api/employees (all)", "no token", "BLOCKED", verdict(status)))
 

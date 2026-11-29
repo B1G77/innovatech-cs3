@@ -99,19 +99,50 @@ def test_poll_before_invocation_exists(aws):
     assert office.handler({"action": "poll", "command_id": "c1", "instance_id": "mi-mgmt"}) == {"done": False, "result": {}}
 
 
-@pytest.mark.parametrize("statuses,done", [([], False), (["Success", "Pending"], False),
-                                           (["Success", "Failed"], False), (["Success", "Success"], True)])
-def test_baseline(aws, statuses, done):
+ROLE_ASSOC = "innovatech-cs3-ansible-ws-hr"
+
+
+@pytest.mark.parametrize("assocs,done", [
+    ([], False),
+    ([(ROLE_ASSOC, "Success"), ("other", "Pending")], False),
+    ([(ROLE_ASSOC, "Success"), ("other", "Failed")], False),
+    ([(ROLE_ASSOC, "Success"), ("other", "Success")], True),
+    # Another role's or an unrelated association alone must not release the VM.
+    ([("innovatech-cs3-ansible-ws-developer", "Success")], False),
+])
+def test_baseline(aws, assocs, done):
     aws["ssm"] = fake_client(describe_instance_associations_status=lambda InstanceId: {
-        "InstanceAssociationStatusInfos": [{"Status": s} for s in statuses]})
-    res = office.handler({"action": "baseline", "managed_instance_id": MI, "attempt": 3})
+        "InstanceAssociationStatusInfos": [{"AssociationName": n, "Status": s} for n, s in assocs]})
+    res = office.handler({"action": "baseline", "managed_instance_id": MI, "role": "hr", "attempt": 3})
     assert res["done"] is done and res["attempt"] == 4
+
+
+@pytest.mark.parametrize("pages,done", [
+    # The role's association passes on page one, another one fails on page two.
+    ([[(ROLE_ASSOC, "Success")], [("other", "Failed")]], False),
+    # The role's association is only on page two.
+    ([[("other", "Success")], [(ROLE_ASSOC, "Success")]], True),
+])
+def test_baseline_reads_every_page(aws, pages, done):
+    def describe(InstanceId, NextToken=None):
+        i = int(NextToken or 0)
+        page = {"InstanceAssociationStatusInfos": [{"AssociationName": n, "Status": s} for n, s in pages[i]]}
+        if i + 1 < len(pages):
+            page["NextToken"] = str(i + 1)
+        return page
+    aws["ssm"] = fake_client(describe_instance_associations_status=describe)
+    assert office.handler({"action": "baseline", "managed_instance_id": MI, "role": "hr", "attempt": 0})["done"] is done
+
+
+def test_baseline_needs_role(aws):
+    with pytest.raises(common.WorkflowError):
+        office.handler({"action": "baseline", "managed_instance_id": MI, "attempt": 0})
 
 
 def test_baseline_times_out(aws):
     aws["ssm"] = fake_client()
     with pytest.raises(common.WorkflowError):
-        office.handler({"action": "baseline", "managed_instance_id": MI, "attempt": 45, "max_attempts": 45})
+        office.handler({"action": "baseline", "managed_instance_id": MI, "role": "hr", "attempt": 45, "max_attempts": 45})
 
 
 GUAC = "/desktop/api"

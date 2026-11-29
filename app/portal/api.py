@@ -88,7 +88,7 @@ def retry_onboarding(repo: Repository, principal: Principal, employee_id: int) -
     if not rights.can_change_employees(principal.roles):
         raise HTTPException(403, "onboarding needs hr-admin or it-admin")
     row = repo.request_retry(employee_id, actor=principal.identity.email)
-    metrics.ONBOARD.inc()
+    (metrics.OFFBOARD if row["status"] == "offboarding" else metrics.ONBOARD).inc()
     return row
 
 

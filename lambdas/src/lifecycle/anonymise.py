@@ -20,7 +20,8 @@ def handler(_event=None, _context=None):
         rows = conn.run(
             "SELECT id, email FROM employees WHERE status = 'offboarded' "
             "AND updated_at < now() - make_interval(days => :d) AND email NOT LIKE :m ORDER BY id",
-            d=days, m=MARK + "%",
+            # The full marker form: a real address may start with "anonymised-", none ends in .invalid.
+            d=days, m=MARK + "%@invalid",
         )
         if not rows:
             return {"anonymised": 0}

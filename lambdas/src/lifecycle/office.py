@@ -10,7 +10,7 @@ Events:
   {"action": "quarantine_release", "ip": "10.10.10.21"}               -> {"command_id", "instance_id"}
   {"action": "quarantine_block", "employee_id": 42}                   -> same, or {"skipped": true}
   {"action": "poll", "command_id": ..., "instance_id": ...}           -> {"done": bool, "result": {...} or {}}
-  {"action": "baseline", "managed_instance_id": "mi-...", "attempt": 0, "max_attempts": 45}
+  {"action": "baseline", "managed_instance_id": "mi-...", "role": "hr", "attempt": 0, "max_attempts": 45}
                                                                       -> {"done": bool, "attempt": n}
 """
 import ipaddress
@@ -80,18 +80,31 @@ def poll(command_id, instance_id):
     return {"done": True, "result": result}
 
 
-def baseline(managed_instance_id, attempt, max_attempts):
-    """Done when the new workstation has associations and every one of them reports Success."""
+def baseline(managed_instance_id, role, attempt, max_attempts):
+    """Done when the role's own baseline association (terraform/office/ssm.tf) is among the
+    workstation's associations and every association reports Success. Any other successful
+    association alone does not release the VM from quarantine."""
     if not MI_ID.match(managed_instance_id or ""):
         raise common.WorkflowError("no valid managed instance id from workstation.sh")
+    if role not in common.ROLES:
+        raise common.WorkflowError("no valid role for the baseline check")
     if attempt >= max_attempts:
         raise common.WorkflowError(f"baseline not applied after {attempt} checks")
     ssm = boto3.client("ssm")
+    infos, token = [], None
     try:
-        infos = ssm.describe_instance_associations_status(InstanceId=managed_instance_id)["InstanceAssociationStatusInfos"]
+        while True:  # every page: a failure or the role's association can be on a later one
+            page = ssm.describe_instance_associations_status(
+                InstanceId=managed_instance_id, **({"NextToken": token} if token else {}))
+            infos += page["InstanceAssociationStatusInfos"]
+            token = page.get("NextToken")
+            if not token:
+                break
     except ssm.exceptions.InvalidInstanceId:
         infos = []  # the VM has not registered with SSM yet
-    done = bool(infos) and all(i["Status"] == "Success" for i in infos)
+    required = f"innovatech-cs3-ansible-ws-{role}"
+    done = (any(i.get("AssociationName") == required for i in infos)
+            and all(i["Status"] == "Success" for i in infos))
     return {"done": done, "attempt": attempt + 1, "associations": len(infos)}
 
 
@@ -116,5 +129,5 @@ def handler(event, _context=None):
     if action == "poll":
         return poll(event["command_id"], event["instance_id"])
     if action == "baseline":
-        return baseline(event.get("managed_instance_id"), int(event.get("attempt", 0)), int(event.get("max_attempts", 45)))
+        return baseline(event.get("managed_instance_id"), event.get("role"), int(event.get("attempt", 0)), int(event.get("max_attempts", 45)))
     raise common.WorkflowError(f"unknown action {action}")

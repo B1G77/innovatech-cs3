@@ -80,9 +80,15 @@ resource "aws_lb_listener" "http" {
 
 # Admin consoles and metrics are internal: the ALB refuses them before they reach the cluster.
 # Keycloak's admin console still needs an admin login; this rule is the outer layer.
+# An ALB path condition takes at most three values, so the console paths and the metrics paths
+# get one rule each.
 resource "aws_lb_listener_rule" "deny_internal" {
+  for_each = {
+    10 = ["/auth/admin*", "/auth/realms/master*"]
+    11 = ["/metrics*", "/test/metrics*"]
+  }
   listener_arn = aws_lb_listener.http.arn
-  priority     = 10
+  priority     = each.key
 
   action {
     type = "fixed-response"
@@ -95,7 +101,7 @@ resource "aws_lb_listener_rule" "deny_internal" {
 
   condition {
     path_pattern {
-      values = ["/auth/admin*", "/auth/realms/master*", "/metrics*", "/test/metrics*"]
+      values = each.value
     }
   }
 }

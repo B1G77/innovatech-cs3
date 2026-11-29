@@ -146,7 +146,7 @@ The sandbox gives one SSO role per student; inside the account, IAM roles separa
 
 ### 5.2 Kubernetes: who manages the cluster
 
-The cluster has no public API endpoint. `scripts/kubeconfig.sh` fetches the kubeconfig through SSM and opens a port-forward to `localhost:6443`. **An IAM permission controls who may open that tunnel**, so cloud RBAC decides who reaches Kubernetes at all. Inside the cluster, Kubernetes RBAC applies: `cluster-admin` for platform admins, `edit` per namespace for developers, `view` for auditors. **[recommended]** bind these to Keycloak groups through OIDC on the k3s API server in Phase 2, so admins need no personal client certificates.
+The cluster has no public API endpoint. `scripts/kubeconfig.sh` fetches the kubeconfig through SSM and opens a port-forward to `localhost:6443`. **An IAM permission controls who may open that tunnel**, so cloud RBAC decides who reaches Kubernetes at all. Inside the cluster, Kubernetes RBAC applies: `cluster-admin` for platform admins; `view` in `hr-test` and `hr-portal` for developers, who change workloads only through Git and the pipeline (`edit` would let them read the acceptance Secrets, which share the portal's OIDC client, and relax the NetworkPolicies) **[recommended, to confirm]**; `view` for auditors. **[recommended]** bind these to Keycloak groups through OIDC on the k3s API server in Phase 2, so admins need no personal client certificates.
 
 ### 5.3 End users: Keycloak as the central identity provider
 

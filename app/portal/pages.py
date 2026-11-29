@@ -20,6 +20,7 @@ NOTICES = {  # fixed texts: the query string only selects one, it is never echoe
     "onboarded": "Onboarding requested. The workflow creates the account and the workstation.",
     "offboarded": "Offboarding requested. Access ends within five minutes.",
     "retried": "Onboarding restarted. The workflow runs again from the start.",
+    "retried_offboard": "Offboarding restarted. The workflow runs again from the start.",
 }
 
 
@@ -130,11 +131,13 @@ async def change_status(request: Request, employee_id: int, action, notice: str)
     form = await request.form()
     check_csrf(session, form.get("csrf"))
     try:
-        action(request.app.state.repo, p, employee_id)
+        row = action(request.app.state.repo, p, employee_id)
     except NotFound as exc:
         raise HTTPException(404, str(exc)) from None
     except Conflict as exc:
         raise HTTPException(409, str(exc)) from None
+    if callable(notice):  # the notice depends on what the action did
+        notice = notice(row)
     return redirect(request, f"/?notice={notice}")
 
 
@@ -145,7 +148,8 @@ async def offboard_employee(request: Request, employee_id: int):
 
 @router.post("/employees/{employee_id}/retry")
 async def retry_employee(request: Request, employee_id: int):
-    return await change_status(request, employee_id, retry_onboarding, "retried")
+    return await change_status(request, employee_id, retry_onboarding,
+                               lambda row: "retried_offboard" if row["status"] == "offboarding" else "retried")
 
 
 @router.get("/audit")
