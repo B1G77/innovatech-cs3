@@ -163,3 +163,14 @@ def test_guacamole_delete_ends_sessions_then_removes(monkeypatch, emp_db):
     assert out == {"connection": "ws-42", "sessions_ended": 1}
     assert http.called("PATCH", f"{DS}/activeConnections")[0][2] == [{"op": "remove", "path": "/a1"}]
     assert http.called("DELETE", f"{DS}/connections/9")
+
+
+def test_guacamole_user_name_is_lower_case_email(monkeypatch, emp_db):
+    emp_db.employees[42]["email"] = "Anna.DeVries@Innovatech.test"
+    http = FakeHttp({("POST", f"{GUAC}/tokens"): LOGIN["tokens"],
+                     ("GET", f"{DS}/activeConnections"): (200, {"a1": {"username": "anna.devries@innovatech.test"}}),
+                     ("PATCH", f"{DS}/activeConnections"): (204, None),
+                     ("GET", f"{DS}/connections"): (200, {}),
+                     ("DELETE", f"{DS}/users/anna.devries%40innovatech.test"): (204, None)})
+    monkeypatch.setattr(common, "http", http)
+    assert guacamole.handler({"action": "delete", "employee_id": 42})["sessions_ended"] == 1

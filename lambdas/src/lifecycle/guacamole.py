@@ -36,12 +36,17 @@ class Guacamole:
         return None
 
 
+def login_name(emp):
+    """Keycloak sends the e-mail claim in lower case; Guacamole matches user names exactly."""
+    return emp["email"].lower()
+
+
 def create(g, emp, login):
-    user = urllib.parse.quote(emp["email"], safe="")
+    user = urllib.parse.quote(login_name(emp), safe="")
     status, _ = g.call("GET", f"/users/{user}", ok=(200, 404))
     if status == 404:
         # Random password that nobody keeps: people log in through Keycloak (OpenID), never with it.
-        g.call("POST", "/users", body={"username": emp["email"], "password": pysecrets.token_urlsafe(32),
+        g.call("POST", "/users", body={"username": login_name(emp), "password": pysecrets.token_urlsafe(32),
                                        "attributes": {}})
     name = f"ws-{emp['id']}"
     ident = g.connection_id(name)
@@ -60,14 +65,14 @@ def create(g, emp, login):
 
 def delete(g, emp):
     _, active = g.call("GET", "/activeConnections")
-    mine = [key for key, a in (active or {}).items() if a.get("username") == emp["email"]]
+    mine = [key for key, a in (active or {}).items() if a.get("username") == login_name(emp)]
     if mine:
         g.call("PATCH", "/activeConnections", body=[{"op": "remove", "path": f"/{key}"} for key in mine])
     name = f"ws-{emp['id']}"
     ident = g.connection_id(name)
     if ident is not None:
         g.call("DELETE", f"/connections/{ident}", ok=(204, 404))
-    g.call("DELETE", f"/users/{urllib.parse.quote(emp['email'], safe='')}", ok=(204, 404))
+    g.call("DELETE", f"/users/{urllib.parse.quote(login_name(emp), safe='')}", ok=(204, 404))
     return {"connection": name, "sessions_ended": len(mine)}
 
 

@@ -58,7 +58,7 @@ All six functions share one code package (`lambdas/build.sh` builds `lambdas/.bu
 | `record` | Status and audit row in one transaction | Read `innovatech-cs3/identity` |
 | `keycloak` | Create, disable (and delete for anonymise) Keycloak users through `http://10.50.10.10/auth` with the `lifecycle` client | Read `innovatech-cs3/identity` |
 | `office` | SSM Run Command on mgmt01 and fw01, command status, baseline status | `ssm:GetParameter` on the two instance-id parameters; `ssm:SendCommand` with `AWS-RunShellScript` on managed instances only (never the EC2 cluster nodes); read workstation secrets |
-| `guacamole` | Guacamole user, connection and permission through `http://10.50.10.10/desktop/api` | Read the identity, Guacamole and workstation secrets |
+| `guacamole` | Guacamole user (the e-mail in lower case, as Keycloak sends it), connection and permission through `http://10.50.10.10/desktop/api`, logged in as `lifecycle-admin` | Read the identity, Guacamole and workstation secrets |
 | `anonymise` | GDPR retention job (below) | Read `innovatech-cs3/identity` |
 
 The state machine role may invoke the four step Lambdas and publish to `innovatech-cs3-alerts`. Nothing else.
@@ -125,5 +125,5 @@ The tests use invented persons at `innovatech.test` and fake AWS, database and H
 ## Known limits
 
 - The secret `innovatech-cs3/identity` holds several values in one JSON. A Lambda that needs the `hr_app` password can also read the other keys in it. Splitting the secret per consumer would close that gap.
-- `ssm:SendCommand` covers every on-premises managed instance until the lead sets `office_instance_ids` to the ids of mgmt01 and fw01; then it covers those two only.
-- Logs go to the ops log group `/innovatech-cs3/lambda`. Until the ops root exists, Lambda drops its log lines.
+- `ssm:SendCommand` covers every on-premises managed instance (`mi-*`), not only mgmt01 and fw01, because the Lambda reads their ids from SSM parameters at run time. The command text is fixed in the code, and the cluster nodes stay out of reach.
+- Logs go to the ops log group `/innovatech-cs3/lambda` (14 days). Until the ops root exists, Lambda drops its log lines.

@@ -69,12 +69,11 @@ locals {
         ] },
         # SendCommand needs both the document and the target. Managed instances (mi-) are the
         # on-premises machines; the EC2 cluster nodes are "instance/" ARNs and stay out of reach.
-        { Action = "ssm:SendCommand", Resource = concat(
-          ["arn:aws:ssm:eu-central-1::document/AWS-RunShellScript"],
-          length(var.office_instance_ids) > 0
-          ? [for id in var.office_instance_ids : "arn:aws:ssm:eu-central-1:${local.account}:managed-instance/${id}"]
-          : ["arn:aws:ssm:eu-central-1:${local.account}:managed-instance/*"]
-        ) },
+        # The ids of mgmt01 and fw01 are read from SSM parameters at run time, so no id is fixed here.
+        { Action = "ssm:SendCommand", Resource = [
+          "arn:aws:ssm:eu-central-1::document/AWS-RunShellScript",
+          "arn:aws:ssm:eu-central-1:${local.account}:managed-instance/mi-*",
+        ] },
         # Read-only status calls; GetCommandInvocation has no resource-level permissions.
         { Action = "ssm:GetCommandInvocation", Resource = "*" },
         { Action = "ssm:DescribeInstanceAssociationsStatus", Resource = "arn:aws:ssm:eu-central-1:${local.account}:managed-instance/*" },

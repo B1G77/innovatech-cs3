@@ -8,20 +8,6 @@ variable "dry_run_office" {
   default     = true
 }
 
-variable "office_instance_ids" {
-  description = <<-EOT
-    Managed-instance ids (mi-...) of mgmt01 and fw01. When set, the office Lambda may run commands on
-    these two only. Empty: on any on-premises managed instance (never on the EC2 cluster nodes).
-  EOT
-  type        = list(string)
-  default     = []
-
-  validation {
-    condition     = alltrue([for id in var.office_instance_ids : can(regex("^mi-[0-9a-f]{17}$", id))])
-    error_message = "Each id must look like mi-0123456789abcdef0."
-  }
-}
-
 variable "retention_days" {
   description = "GDPR retention: offboarded records are anonymised this many days after offboarding."
   type        = number
