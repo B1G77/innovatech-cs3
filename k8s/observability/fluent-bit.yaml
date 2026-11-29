@@ -72,6 +72,9 @@ pipeline:
       script: /fluent-bit/etc/mask-emails.lua
       call: mask_emails
 
+  # retry_limit: the default (1) drops a chunk after one failed send. Ten retries with Fluent Bit's
+  # growing back-off cover a CloudWatch outage of about an hour; the disk buffer per output is capped
+  # so a long outage cannot fill the node disk.
   outputs:
     - name: cloudwatch_logs
       match: kube.*
@@ -80,6 +83,8 @@ pipeline:
       log_stream_prefix: ${NODE_NAME}.
       log_stream_template: $kubernetes['namespace_name'].$kubernetes['pod_name'].$kubernetes['container_name']
       auto_create_group: off
+      retry_limit: 10
+      storage.total_limit_size: 256M
 
     - name: cloudwatch_logs
       match: node
@@ -87,6 +92,8 @@ pipeline:
       log_group_name: /innovatech-cs3/nodes
       log_stream_name: ${NODE_NAME}
       auto_create_group: off
+      retry_limit: 10
+      storage.total_limit_size: 256M
 
     - name: cloudwatch_logs
       match: audit
@@ -94,3 +101,5 @@ pipeline:
       log_group_name: /innovatech-cs3/k3s-audit
       log_stream_name: ${NODE_NAME}
       auto_create_group: off
+      retry_limit: 10
+      storage.total_limit_size: 256M

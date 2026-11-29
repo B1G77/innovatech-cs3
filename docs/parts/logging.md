@@ -36,7 +36,7 @@ The pod uses the host network. That gives it the instance metadata service and t
 | `tail`, tag `audit` | `/var/log/k3s-audit.log` | JSON parser. The API server writes one JSON event per line |
 | `systemd`, tag `node` | the journal in `/var/log/journal` | Fields such as `SYSTEMD_UNIT` and `MESSAGE`. A `grep` filter keeps only the k3s, k3s-agent and SSM agent units |
 
-Fluent Bit stores its read position for each file in `/var/lib/fluent-bit` on the node, so a pod restart neither skips nor repeats lines. It buffers on the node disk too, so a short CloudWatch outage does not lose logs. It skips its own log file to avoid a loop.
+Fluent Bit stores its read position for each file in `/var/lib/fluent-bit` on the node, so a pod restart neither skips nor repeats lines. It buffers on the node disk (at most 256 MB per log group) and retries a failed send up to ten times with a growing pause, so a CloudWatch outage of up to about an hour loses no logs. It skips its own log file to avoid a loop.
 
 The audit policy (`terraform/platform/files/node.sh.tftpl`) logs at metadata level: user, verb, resource, namespace, source address and result. It never logs request bodies, so a Secret's value cannot end up in the audit log. Leases and the API server's own calls are left out, because they make up most of the volume and show nothing about people.
 
