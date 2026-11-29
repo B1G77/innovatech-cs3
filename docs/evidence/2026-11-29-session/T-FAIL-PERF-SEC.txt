@@ -1,0 +1,12 @@
+# T-FAIL-01: delete one hr-portal pod (portal-cfdd5766-swbbr, 22:17:52Z) during 90 s of signed-in GET /api/me every 0.25 s
+{"requests": 349, "status_counts": {"200": 348, "502": 1}, "first_failure_s": 9.732859134674072, "last_failure_s": 9.732859134674072, "longest_outage_s": 0.25}
+
+# T-FAIL-02: kubectl drain ip-10-50-10-151 (22:19:33Z; evicted a portal pod and the only Keycloak pod), 150 s of signed-in GET /api/me
+{"requests": 405, "status_counts": {"200": 310, "502": 1, "0": 1, "401": 93}, "first_failure_s": 11.03145432472229, "last_failure_s": 110.71226119995117, "longest_outage_s": 5.03}
+
+401s: the replacement portal pod could not fetch Keycloak's JWKS while Keycloak (1 replica) restarted on the other worker; the surviving pod had the keys cached (PyJWKClient lifespan 300 s). Keycloak Ready again at about 22:21Z.
+
+# T-PERF-01: 10 concurrent HR users, GET /api/employees through CloudFront, 120 s
+{"users": 10, "seconds": 120.0, "requests": 2131, "per_second": 17.8, "status_counts": {"200": 2131}, "p50_ms": 552.6, "p95_ms": 730.6, "p99_ms": 868.2, "max_ms": 1240.1}
+
+# T-SEC-06 (22:15Z): /healthz 200, /test/healthz 200, /auth/admin/ 403, /auth/realms/master/ 403, /metrics 403, /test/metrics 403, ALB direct: no answer (security group: CloudFront only). /grafana/metrics was 200 (D-11), 403 after the ALB rule change.
