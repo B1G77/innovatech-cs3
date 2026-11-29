@@ -84,6 +84,14 @@ def offboard(repo: Repository, principal: Principal, employee_id: int) -> dict:
     return row
 
 
+def retry_onboarding(repo: Repository, principal: Principal, employee_id: int) -> dict:
+    if not rights.can_change_employees(principal.roles):
+        raise HTTPException(403, "onboarding needs hr-admin or it-admin")
+    row = repo.request_retry(employee_id, actor=principal.identity.email)
+    metrics.ONBOARD.inc()
+    return row
+
+
 @router.get("/me")
 def me(request: Request) -> dict:
     p = bearer_principal(request)
@@ -135,6 +143,17 @@ def offboard_employee(request: Request, employee_id: int) -> dict:
     p = bearer_principal(request)
     try:
         return offboard(request.app.state.repo, p, employee_id)
+    except NotFound as exc:
+        raise HTTPException(404, str(exc)) from None
+    except Conflict as exc:
+        raise HTTPException(409, str(exc)) from None
+
+
+@router.post("/employees/{employee_id}/retry")
+def retry_employee_onboarding(request: Request, employee_id: int) -> dict:
+    p = bearer_principal(request)
+    try:
+        return retry_onboarding(request.app.state.repo, p, employee_id)
     except NotFound as exc:
         raise HTTPException(404, str(exc)) from None
     except Conflict as exc:

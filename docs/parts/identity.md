@@ -37,7 +37,7 @@ Every account uses TOTP. The realm's default required actions for a new user are
 | Client | Type | Flow | Used by |
 |---|---|---|---|
 | `hr-portal` | Confidential | Authorisation code + PKCE (S256) | The portal (BFF). Redirect URIs `<public_url>/callback` and `<public_url>/test/callback`. An audience mapper adds `hr-portal` to its access tokens |
-| `grafana` | Confidential | Authorisation code + PKCE | Grafana. Redirect URI `<public_url>/grafana/login/generic_oauth`. Claim `roles` with the realm roles in the ID token, access token and userinfo |
+| `grafana` | Confidential | Authorisation code + PKCE | Grafana. Redirect URI `<public_url>/grafana/login/generic_oauth`. Claim `groups` (short names such as `it-admin`) in the ID token, access token and userinfo; Grafana makes `it-admin` an Admin and refuses everyone else |
 | `guacamole` | Public | Implicit | The Guacamole OpenID extension, which supports only this flow. Redirect URI `<public_url>/desktop/`. Claim `groups` in the ID token |
 | `lifecycle` | Confidential | Client credentials only | The onboarding and offboarding Lambdas. Its service account has `manage-users` and `view-users` in `realm-management` |
 | `verify` | Public | Password grant only | `scripts/verify.d/30-accounts.sh`. It still requires the TOTP code, and it adds audience `hr-portal` so the portal accepts its tokens |
@@ -90,7 +90,7 @@ The same root holds the ECR repository `innovatech-cs3/portal`, the GitHub OIDC 
 
 Keycloak's host name is fixed to `<public_url>/auth`, so every token carries the public issuer, whichever address the caller used. TLS ends at CloudFront, and the ALB and Traefik speak HTTP. A Traefik middleware sets `X-Forwarded-Proto: https` on `/auth`, so Keycloak knows the viewer used HTTPS. The ALB answers 403 for `/auth/admin*` and `/auth/realms/master*`.
 
-NetworkPolicies in `identity` (on top of default-deny and DNS) let in Traefik and the namespaces `hr-portal`, `hr-test`, `observability` and `desktop` on port 8080, and `observability` on the management port 9000 (health and metrics). Keycloak may connect out only to the data subnets on 5432, with TLS (`sslmode=require`).
+NetworkPolicies in `identity` (on top of default-deny and DNS) let in Traefik, the portal pods of `hr-portal` and `hr-test`, Grafana and Guacamole on port 8080, and Prometheus on the management port 9000 (health and metrics). Keycloak may connect out only to the data subnets on 5432, with TLS (`sslmode=require`).
 
 ## Database roles
 

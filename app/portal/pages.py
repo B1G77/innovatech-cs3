@@ -9,7 +9,7 @@ from fastapi.responses import HTMLResponse, RedirectResponse
 from pydantic import ValidationError
 
 from . import rights
-from .api import Principal, load_principal, offboard, onboard
+from .api import Principal, load_principal, offboard, onboard, retry_onboarding
 from .auth import Identity, InvalidToken, identity_from_claims, new_login_state
 from .db import OFFBOARDABLE, Conflict, NotFound
 
@@ -19,6 +19,7 @@ LOGIN_COOKIE_MAX_AGE = 600
 NOTICES = {  # fixed texts: the query string only selects one, it is never echoed
     "onboarded": "Onboarding requested. The workflow creates the account and the workstation.",
     "offboarded": "Offboarding requested. Access ends within five minutes.",
+    "retried": "Onboarding restarted. The workflow runs again from the start.",
 }
 
 
@@ -124,18 +125,27 @@ async def create_employee(request: Request):
     return redirect(request, "/?notice=onboarded")
 
 
-@router.post("/employees/{employee_id}/offboard")
-async def offboard_employee(request: Request, employee_id: int):
+async def change_status(request: Request, employee_id: int, action, notice: str):
     p, session = session_principal(request)
     form = await request.form()
     check_csrf(session, form.get("csrf"))
     try:
-        offboard(request.app.state.repo, p, employee_id)
+        action(request.app.state.repo, p, employee_id)
     except NotFound as exc:
         raise HTTPException(404, str(exc)) from None
     except Conflict as exc:
         raise HTTPException(409, str(exc)) from None
-    return redirect(request, "/?notice=offboarded")
+    return redirect(request, f"/?notice={notice}")
+
+
+@router.post("/employees/{employee_id}/offboard")
+async def offboard_employee(request: Request, employee_id: int):
+    return await change_status(request, employee_id, offboard, "offboarded")
+
+
+@router.post("/employees/{employee_id}/retry")
+async def retry_employee(request: Request, employee_id: int):
+    return await change_status(request, employee_id, retry_onboarding, "retried")
 
 
 @router.get("/audit")

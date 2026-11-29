@@ -147,3 +147,26 @@ def test_test_environment_uses_its_own_path_and_cookie(settings, repo, oidc):
     assert "portal_session_test_login" in resp.headers["set-cookie"]
     assert "Path=/test" in resp.headers["set-cookie"]
     assert 'href="/test/static/style.css"' in c.get("/").text
+
+
+def test_hr_retries_failed_onboarding_from_the_list(client, oidc, repo):
+    target = repo.id_of("norole")
+    repo.employees[target]["status"] = "failed"
+    sign_in(client, oidc, "hr")
+    page = client.get("/").text
+    assert f"/employees/{target}/retry" in page
+    csrf = page.split('name="csrf" value="')[1].split('"')[0]
+    resp = client.post(f"/employees/{target}/retry", data={"csrf": csrf})
+    assert resp.headers["location"] == "/?notice=retried"
+    assert repo.employees[target]["status"] == "onboarding"
+
+
+def test_log_lines_are_json():
+    import json
+    import logging
+
+    from portal.logs import JsonFormatter
+
+    record = logging.LogRecord("uvicorn.access", logging.INFO, __file__, 1, "GET %s", ("/healthz",), None)
+    line = json.loads(JsonFormatter().format(record))
+    assert line["level"] == "info" and line["msg"] == "GET /healthz" and line["logger"] == "uvicorn.access"

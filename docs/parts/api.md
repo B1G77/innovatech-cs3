@@ -36,6 +36,7 @@ Every request passes two checks:
 | Read another employee | Yes | 403 | Yes |
 | Onboard | Yes | 403 | Yes |
 | Offboard | Yes | 403 | Yes |
+| Retry a failed onboarding | Yes | 403 | Yes |
 | Read the audit log | 403 | 403 | Yes |
 
 The portal checks the right before it reads the request body or looks up an id. A caller without the right gets 403 and learns nothing about the input rules or about which ids exist.
@@ -51,6 +52,7 @@ Every call needs `Authorization: Bearer <access token>` from realm `innovatech`.
 | `GET /api/employees/{id}` | hr-admin, it-admin, or own id | 200: one employee | 401, 403, 404 |
 | `POST /api/employees` | hr-admin, it-admin | 201: the new employee, status `onboarding` | 401, 403, 409 (e-mail exists), 422 (invalid body) |
 | `POST /api/employees/{id}/offboard` | hr-admin, it-admin | 200: the employee, status `offboarding` | 401, 403, 404, 409 (status is not `active` or `failed`) |
+| `POST /api/employees/{id}/retry` | hr-admin, it-admin | 200: the employee, status `onboarding` again | 401, 403, 404, 409 (status is not `failed`) |
 | `GET /api/audit?limit=200` | it-admin | 200: newest audit rows first (1 to 1000) | 401, 403 |
 
 All calls answer 503 when the database does not respond.
@@ -69,10 +71,12 @@ Each accepted request also writes one `audit_log` row in the same transaction:
 
 | Action | Actor | Detail |
 |---|---|---|
-| `onboard.requested` | E-mail of the HR or IT user | `{"role", "department"}` |
+| `onboard.requested` | E-mail of the HR or IT user | `{"role", "department"}`, or `{"previous_status": "failed"}` for a retry |
 | `offboard.requested` | E-mail of the HR or IT user | `{"previous_status"}` |
 
 The detail holds no name or e-mail address of the employee; the employee row already has them (data minimisation).
+
+Every status write also sets `updated_at` to the current time. The lifecycle poller names each workflow run `onboard-<id>-<updated_at>` or `offboard-<id>-<updated_at>`, so a retry gets a new name, and Step Functions accepts it.
 
 ### Example
 
@@ -90,9 +94,9 @@ Client `verify` exists for scripted checks only. It allows the password grant, a
 | Endpoint | Port | Reachable from | Purpose |
 |---|---|---|---|
 | `/healthz` | 8000 | Everyone, no sign-in | Liveness and readiness. It checks the process only, so a database outage does not restart healthy pods |
-| `/metrics` | 9100 | Namespace `observability` only | Prometheus |
+| `/metrics` | 9100 | Prometheus pods in namespace `observability` only | Prometheus |
 
-No Ingress routes port 9100, so the metrics never reach the internet. The metrics:
+No Ingress routes port 9100, so the metrics never reach the internet. The Service port is named `metrics`. The metrics:
 
 | Metric | Type | Labels |
 |---|---|---|
@@ -101,13 +105,17 @@ No Ingress routes port 9100, so the metrics never reach the internet. The metric
 | `portal_onboard_requests_total` | Counter | none |
 | `portal_offboard_requests_total` | Counter | none |
 
+## Logs
+
+The portal writes one JSON object per line to stdout, with the keys `time`, `level`, `logger` and `msg` (uvicorn's server and access logs included). Fluent Bit parses the lines and masks e-mail addresses before it sends them to CloudWatch (see `logging.md`). Access log lines hold the path and the status, never a token.
+
 ## Kubernetes
 
 `k8s/portal/base` holds the Deployment, Service, PodDisruptionBudget and NetworkPolicies; the overlays `hr-portal` and `hr-test` add the namespace and the Ingress (`hr-test` strips `/test` with a Traefik middleware).
 
 - Two replicas, one per zone (topology spread), and a PodDisruptionBudget of one, so a node drain or a zone loss leaves one replica serving.
 - Pod Security `restricted`: user 10001, read-only root file system, all capabilities dropped, no service-account token.
-- NetworkPolicies: in from Traefik on 8000 and from `observability` on 9100; out to Keycloak on 8080 and DNS. Only `hr-portal` has `allow-db-egress` to the data subnets on 5432.
+- NetworkPolicies: in from Traefik on 8000 and from Prometheus on 9100; out to Keycloak on 8080 and DNS. Only `hr-portal` has `allow-db-egress` to the data subnets on 5432.
 - ConfigMap `portal-config` (`PUBLIC_URL`, `BASE_PATH`, `PG*` without the password) and Secret `portal-secrets` (`OIDC_CLIENT_SECRET`, `SESSION_KEY`, `PGPASSWORD` in production only) come from the deploy step. The session key survives redeploys, so a redeploy signs nobody out.
 
 ## Build and test

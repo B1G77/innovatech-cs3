@@ -57,9 +57,11 @@ class Repository:
         lifecycle poller picks the row up and does the rest."""
         with self._connect() as conn:
             try:
+                # updated_at is set explicitly (not left to the column default), as for every
+                # status write: the lifecycle poller names its workflow runs after it.
                 row = conn.execute(
-                    "INSERT INTO employees (name, email, department, role, status)"
-                    f" VALUES (%s, %s, %s, %s, 'onboarding') RETURNING {EMPLOYEE_COLUMNS}",
+                    "INSERT INTO employees (name, email, department, role, status, updated_at)"
+                    f" VALUES (%s, %s, %s, %s, 'onboarding', now()) RETURNING {EMPLOYEE_COLUMNS}",
                     (name, email, department, role),
                 ).fetchone()
             except psycopg.errors.UniqueViolation as exc:
@@ -69,20 +71,29 @@ class Repository:
             return row
 
     def request_offboard(self, employee_id: int, actor: str) -> dict:
+        return self._change_status(employee_id, OFFBOARDABLE, "offboarding", "offboard.requested", actor)
+
+    def request_retry(self, employee_id: int, actor: str) -> dict:
+        """A failed onboarding goes back to the poller, which starts a new workflow run."""
+        return self._change_status(employee_id, ("failed",), "onboarding", "onboard.requested", actor)
+
+    def _change_status(self, employee_id: int, allowed_from: tuple, new_status: str, action: str, actor: str) -> dict:
         with self._connect() as conn:
             current = conn.execute(
                 "SELECT status FROM employees WHERE id = %s FOR UPDATE", (employee_id,)
             ).fetchone()
             if current is None:
                 raise NotFound("no such employee")
-            if current["status"] not in OFFBOARDABLE:
+            if current["status"] not in allowed_from:
                 raise Conflict(f"status is {current['status']}")
+            # A new updated_at on every status write: the lifecycle poller puts it in the Step
+            # Functions execution name, so a retry gets a fresh name instead of a refused one.
             row = conn.execute(
-                "UPDATE employees SET status = 'offboarding', updated_at = now()"
+                "UPDATE employees SET status = %s, updated_at = now()"
                 f" WHERE id = %s RETURNING {EMPLOYEE_COLUMNS}",
-                (employee_id,),
+                (new_status, employee_id),
             ).fetchone()
-            self._audit(conn, actor, "offboard.requested", employee_id, {"previous_status": current["status"]})
+            self._audit(conn, actor, action, employee_id, {"previous_status": current["status"]})
             return row
 
     def list_audit(self, limit: int = 200) -> list[dict]:

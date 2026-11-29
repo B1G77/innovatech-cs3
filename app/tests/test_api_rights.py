@@ -124,3 +124,32 @@ def test_offboard_twice_is_409_and_unknown_is_404(client, repo):
 def test_database_down_is_503(client, repo):
     repo.down = True
     assert client.get("/api/me", headers=auth("hr")).status_code == 503
+
+
+@pytest.mark.parametrize("account,expected", [
+    ("hr", ALLOWED), ("developer", BLOCKED), ("finance", BLOCKED), ("it", ALLOWED)])
+def test_retry_failed_onboarding(client, repo, account, expected):
+    target = repo.id_of("norole")
+    repo.employees[target]["status"] = "failed"
+    before = repo.employees[target]["updated_at"]
+    resp = client.post(f"/api/employees/{target}/retry", headers=auth(account))
+    assert outcome(resp.status_code) == expected
+    if expected == ALLOWED:
+        assert repo.employees[target]["status"] == "onboarding"
+        # The lifecycle poller names its workflow run after updated_at, so it must move.
+        assert repo.employees[target]["updated_at"] > before
+        assert repo.audit[-1]["action"] == "onboard.requested"
+    else:
+        assert repo.employees[target]["status"] == "failed"
+
+
+def test_retry_needs_failed_status(client, repo):
+    assert client.post(f"/api/employees/{repo.id_of('finance')}/retry", headers=auth("hr")).status_code == 409
+    assert client.post("/api/employees/999/retry", headers=auth("hr")).status_code == 404
+
+
+def test_offboard_moves_updated_at(client, repo):
+    target = repo.id_of("finance")
+    before = repo.employees[target]["updated_at"]
+    client.post(f"/api/employees/{target}/offboard", headers=auth("hr"))
+    assert repo.employees[target]["updated_at"] > before

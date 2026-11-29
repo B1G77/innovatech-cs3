@@ -76,15 +76,22 @@ class FakeRepo:
         return row
 
     def request_offboard(self, employee_id, actor):
+        return self._change_status(employee_id, OFFBOARDABLE, "offboarding", "offboard.requested", actor)
+
+    def request_retry(self, employee_id, actor):
+        return self._change_status(employee_id, ("failed",), "onboarding", "onboard.requested", actor)
+
+    def _change_status(self, employee_id, allowed_from, new_status, action, actor):
         self._check()
         row = self.employees.get(employee_id)
         if row is None:
             raise NotFound("no such employee")
-        if row["status"] not in OFFBOARDABLE:
+        if row["status"] not in allowed_from:
             raise Conflict(f"status is {row['status']}")
-        row["status"] = "offboarding"
+        previous = row["status"]
+        row["status"], row["updated_at"] = new_status, datetime.now(timezone.utc)
         self.audit.append({"id": len(self.audit) + 1, "at": datetime.now(timezone.utc), "actor": actor,
-                           "action": "offboard.requested", "employee_id": employee_id, "detail": None})
+                           "action": action, "employee_id": employee_id, "detail": {"previous_status": previous}})
         return row
 
     def list_audit(self, limit=200):
