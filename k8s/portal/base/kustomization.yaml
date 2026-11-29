@@ -1,0 +1,6 @@
+# The portal, the same for both environments. The overlays hr-portal (production) and hr-test
+# (acceptance) set the namespace and the Ingress. scripts/deploy.d/30-portal.sh replaces
+# PORTAL_IMAGE with the ECR image and creates ConfigMap portal-config and Secret portal-secrets.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources: [deployment.yaml, network-policies.yaml]

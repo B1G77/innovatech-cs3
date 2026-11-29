@@ -1,0 +1,7 @@
+# Keycloak's namespace. Pod Security "baseline" (contracts): the Keycloak image builds its
+# optimised server at start-up and writes into its own install directory.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: identity
+  labels: {pod-security.kubernetes.io/enforce: baseline, pod-security.kubernetes.io/warn: restricted}

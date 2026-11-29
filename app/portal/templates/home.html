@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% block title %}Employees{% endblock %}
+{% block content %}
+{% if notice %}<p class="notice">{{ notice }}</p>{% endif %}
+
+<section class="card">
+  <h2>My record</h2>
+  <dl class="record">
+    <dt>Name</dt><dd>{{ p.employee.name }}</dd>
+    <dt>E-mail</dt><dd>{{ p.employee.email }}</dd>
+    <dt>Department</dt><dd>{{ p.employee.department }}</dd>
+    <dt>Role</dt><dd>{{ p.employee.role }}</dd>
+    <dt>Status</dt><dd><span class="badge badge-{{ p.employee.status }}">{{ p.employee.status }}</span></dd>
+  </dl>
+</section>
+
+{% if employees is not none %}
+<section class="card">
+  <div class="card-head">
+    <h2>Employees <span class="muted">({{ employees|length }})</span></h2>
+    {% if can_change %}<a class="btn btn-primary" href="{{ base }}/employees/new">Onboard employee</a>{% endif %}
+  </div>
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>ID</th><th>Name</th><th>E-mail</th><th>Department</th><th>Role</th><th>Status</th><th></th></tr></thead>
+    <tbody>
+    {% for e in employees %}
+      <tr>
+        <td class="num">{{ e.id }}</td>
+        <td>{{ e.name }}</td>
+        <td>{{ e.email }}</td>
+        <td>{{ e.department }}</td>
+        <td>{{ e.role }}</td>
+        <td><span class="badge badge-{{ e.status }}">{{ e.status }}</span></td>
+        <td class="actions">
+          {% if can_change and e.status == "failed" %}
+          <form method="post" action="{{ base }}/employees/{{ e.id }}/retry" class="inline">
+            <input type="hidden" name="csrf" value="{{ csrf }}">
+            <button class="btn btn-ghost" type="submit">Retry onboarding</button>
+          </form>
+          {% endif %}
+          {% if can_change and e.status in offboardable and e.id != p.own_id %}
+          <form method="post" action="{{ base }}/employees/{{ e.id }}/offboard" class="inline">
+            <input type="hidden" name="csrf" value="{{ csrf }}">
+            <button class="btn btn-danger" type="submit">Offboard</button>
+          </form>
+          {% endif %}
+        </td>
+      </tr>
+    {% else %}
+      <tr><td colspan="7" class="muted">No employees yet.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</section>
+{% endif %}
+{% endblock %}

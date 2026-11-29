@@ -1,0 +1,40 @@
+# Opens the paths Keycloak needs on top of default-deny + DNS (k8s/default-policies.yaml).
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: keycloak-ingress, namespace: identity}
+spec:
+  podSelector: {matchLabels: {app.kubernetes.io/name: keycloak}}
+  policyTypes: [Ingress]
+  ingress:
+    # Browsers and the lifecycle Lambdas, through Traefik.
+    - from:
+        - namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: kube-system}}
+          podSelector: {matchLabels: {app.kubernetes.io/name: traefik}}
+      ports: [{protocol: TCP, port: 8080}]
+    # Back-channel calls (token, JWKS, logout) from the portal in both environments.
+    - from:
+        - namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: hr-portal}}
+          podSelector: {matchLabels: {app.kubernetes.io/name: portal}}
+        - namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: hr-test}}
+          podSelector: {matchLabels: {app.kubernetes.io/name: portal}}
+        # Grafana (token, userinfo) and Guacamole (JWKS).
+        - namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: observability}}
+          podSelector: {matchLabels: {app.kubernetes.io/name: grafana}}
+        - namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: desktop}}
+          podSelector: {matchLabels: {app.kubernetes.io/name: guacamole}}
+      ports: [{protocol: TCP, port: 8080}]
+    # Prometheus scrapes the metrics on the management port.
+    - from:
+        - namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: observability}}
+          podSelector: {matchLabels: {app.kubernetes.io/name: prometheus}}
+      ports: [{protocol: TCP, port: 9000}]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: keycloak-db-egress, namespace: identity}
+spec:
+  podSelector: {matchLabels: {app.kubernetes.io/name: keycloak}}
+  policyTypes: [Egress]
+  egress:
+    - to: [{ipBlock: {cidr: 10.50.20.0/23}}] # the two data subnets (database keycloak on RDS)
+      ports: [{protocol: TCP, port: 5432}]

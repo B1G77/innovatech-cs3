@@ -1,0 +1,25 @@
+# /auth on Traefik. The ALB answers 403 itself for /auth/admin* and /auth/realms/master*, so
+# the admin console is reachable only through kubectl port-forward.
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata: {name: https-proto, namespace: identity}
+spec:
+  headers:
+    # Viewers always reach CloudFront over HTTPS, but CloudFront -> ALB -> Traefik is plain HTTP.
+    # Without this header Keycloak sees "http" and refuses external logins ("HTTPS required").
+    customRequestHeaders: {X-Forwarded-Proto: https}
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: keycloak
+  namespace: identity
+  annotations:
+    traefik.ingress.kubernetes.io/router.middlewares: identity-https-proto@kubernetescrd
+spec:
+  rules:
+    - http:
+        paths:
+          - path: /auth
+            pathType: Prefix
+            backend: {service: {name: keycloak, port: {name: http}}}
