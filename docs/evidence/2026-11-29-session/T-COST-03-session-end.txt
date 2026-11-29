@@ -1,0 +1,13 @@
+T-COST-03 End-of-session costs, 30 November 2026 (UTC).
+scripts/destroy.sh started 23:04:17, ended 23:05:52 (exit 0):
+Lifecycle schedules disabled.
+Destroy complete! Resources: 24 destroyed.
+Nothing left running (instances, NAT gateways); database stopping. Network and data kept.
+
+Checks afterwards (AWS CLI):
+  CS3 EC2 instances pending/running/stopping/stopped: none
+  NAT gateways pending/available: none
+  Load balancers: none;  Elastic IPs: none
+  Lifecycle EventBridge rules: poller DISABLED, anonymise DISABLED
+  CloudFront origin: origin.invalid (new hook scripts/destroy.d/70-cloudfront.sh, run by hand this time; /healthz 502)
+  RDS innovatech-cs3: stopped at 23:10:14

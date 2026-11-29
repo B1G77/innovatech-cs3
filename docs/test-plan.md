@@ -128,7 +128,7 @@ Onboarding time (NFR-11) and loss of access (NFR-12) are measured in T-LC-07 and
 |---|---|---|---|---|---|---|
 | T-COST-01 | FR-19, NFR-15 | Budget and notices | Inspect `innovatech-cs3-monthly`, its SNS subscription and the month's spend; compare with `terraform/ops/alerts.tf`. | USD 50 monthly budget with notices at 50, 80 and 100 % actual plus 100 % forecast. Subscription confirmed; spend within budget. | blocked: SNS e-mail subscription not yet confirmed | budget with 4 notices: `docs/evidence/2026-11-29-session/`verify-run2.txt |
 | T-COST-02 | FR-19 | Report by service and environment | Group the month's Cost Explorer charges by service. Estimate the `hr-portal` and `hr-test` shares of node cost from Grafana CPU and memory over the same period. | Service charges add up to the account total. Namespace figures are labelled as estimates with their sample period; shared costs are shown separately. | not run | |
-| T-COST-03 | NFR-15 | End-of-session costs | Run `scripts/destroy.sh`. Check CS3 EC2 instances, the NAT gateway, the ALB and the RDS state. | No nodes, NAT gateway or ALB remain; RDS reaches `stopped`. | not run | |
+| T-COST-03 | NFR-15 | End-of-session costs | Run `scripts/destroy.sh`. Check CS3 EC2 instances, the NAT gateway, the ALB and the RDS state. | No nodes, NAT gateway or ALB remain; RDS reaches `stopped`. | pass: no nodes, NAT gateway, ALB or Elastic IP left; RDS `stopped` 6 minutes after the destroy started. Gap found and fixed: CloudFront kept the deleted ALB as origin, now reset by `scripts/destroy.d/70-cloudfront.sh` | `docs/evidence/2026-11-29-session/T-COST-03-session-end.txt` |
 
 ## 3. Defects and retest log
 
