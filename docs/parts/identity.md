@@ -37,7 +37,7 @@ Every account uses TOTP. The realm's default required actions for a new user are
 | Client | Type | Flow | Used by |
 |---|---|---|---|
 | `hr-portal` | Confidential | Authorisation code + PKCE (S256) | The portal (BFF). Redirect URIs `<public_url>/callback` and `<public_url>/test/callback`. An audience mapper adds `hr-portal` to its access tokens |
-| `grafana` | Confidential | Authorisation code + PKCE | Grafana. Redirect URI `<public_url>/grafana/login/generic_oauth`. Claim `groups` (short names such as `it-admin`) in the ID token, access token and userinfo; Grafana makes `it-admin` an Admin and refuses everyone else |
+| `grafana` | Confidential | Authorisation code + PKCE | Grafana. Redirect URI `<public_url>/grafana/login/generic_oauth`. Claims `roles` (realm roles) and `groups` (short group names) in the ID token, access token and userinfo; Grafana makes role `it-admin` an Admin and refuses everyone else |
 | `guacamole` | Public | Implicit | The Guacamole OpenID extension, which supports only this flow. Redirect URI `<public_url>/desktop/`. Claim `groups` in the ID token |
 | `lifecycle` | Confidential | Client credentials only | The onboarding and offboarding Lambdas. Its service account has `manage-users` and `view-users` in `realm-management` |
 | `verify` | Public | Password grant only | `scripts/verify.d/30-accounts.sh`. It still requires the TOTP code, and it adds audience `hr-portal` so the portal accepts its tokens |
