@@ -34,9 +34,10 @@ The one commercial licence in the design is VMware vSphere. Fontys provides it f
 | CloudWatch Logs | Application, Kubernetes, node, audit and flow logs | Per GB ingested + per GB-month stored | $0.63/GB ingested; $0.0324 per GB-month | Persistent |
 | ECR | Portal container image | Per GB-month | $0.10 per GB-month | Persistent |
 | S3 | Terraform state, Ansible bundle | Per GB-month + requests | $0.0245 per GB-month | Persistent |
+| SNS | Alert e-mails from Budgets and CloudWatch alarms | Per notification | First 1,000 e-mails per month free, then $2 per 100,000 | Persistent, idle = $0 |
 | AWS Budgets, Cost Explorer | Budget alerts, cost reports | Two budgets free; Cost Explorer UI free | $0 | Persistent |
 
-**What a working session costs.** Three nodes, the NAT gateway and the ALB come to about $0.15 per hour plus traffic. The database adds about $0.02 per hour while it runs. The persistent parts (VPN, secrets, logs, storage) cost about $1.50 per day, and the VPN is most of that. The final cost report replaces these estimates with the real numbers from Cost Explorer.
+**What a working session costs.** Three nodes with their disks ($0.13), the NAT gateway ($0.052) and the ALB ($0.027) come to about $0.21 per hour plus traffic. The database adds about $0.02 per hour while it runs. The persistent parts cost about $1.30 per day: the VPN $1.20, and secrets, logs and storage the rest ($0.10 per day measured in Cost Explorer before the VPN existed). `docs/cost-report.md` has the measured numbers.
 
 **What would change in production.** The cluster and the database would run 24/7, the database in Multi-AZ, with a NAT gateway per zone. A one-year Savings Plan or Reserved Instances would then cut the EC2 and RDS hours by roughly a third.
 

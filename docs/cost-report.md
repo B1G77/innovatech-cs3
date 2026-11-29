@@ -43,7 +43,7 @@ The 18 November total of 10.91 USD mixes both cases: at least 5.82 of it is CS2 
 | RDS | 1.28 | CS3 database |
 | EC2 compute | 0.84 | CS3 sessions |
 | Elastic Load Balancing | 0.24 | CS3 sessions |
-| Secrets Manager, CloudWatch, SSM, Step Functions, Cost Explorer, GuardDuty, S3 | 0.48 | CS3 persistent services |
+| Secrets Manager, CloudWatch, Cost Explorer API, GuardDuty, SSM, Step Functions, S3, KMS | 0.48 | CS3 persistent services; GuardDuty (0.06) runs at account level, outside the CS3 code |
 
 **Budget result.** The account passed USD 50 in the first ten days of November, before CS3 had a single resource. CS2's Route 53 Resolver endpoints (31.32 USD) and OpenSearch domain (10.84 USD) made up most of it. CS3 itself stays far below the budget: its persistent parts cost about 0.10 USD per day, and every expensive part exists only per session. `docs/parts/monitoring.md` states that the account total equals the case's cost; that holds from December, but not for November **[to correct]**.
 
