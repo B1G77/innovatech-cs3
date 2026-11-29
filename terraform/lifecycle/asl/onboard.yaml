@@ -1,0 +1,298 @@
+# Onboarding (Architecture Design §8). Input: {"employee_id": 42, "dry_run_office": false}
+# Rendered by Terraform (templatefile + yamldecode) into Amazon States Language JSON.
+# Every task catches all errors and goes to RecordFailure with the name of the failed step, so the
+# row ends as "failed", the audit log and the alert name the step, and the graph shows it in red.
+# Long waits are Wait states, not sleeping Lambdas: each loop is visible in the execution history.
+# The execution input and history hold the employee id only; Lambdas read name and e-mail from the database.
+Comment: Onboard one employee - identity, workstation, baseline gate, desktop access
+TimeoutSeconds: 7200
+StartAt: Start
+States:
+  Start:
+    Type: Task
+    Resource: arn:aws:states:::lambda:invoke
+    Parameters:
+      FunctionName: ${record}
+      Payload:
+        employee_id.$: $.employee_id
+        action: onboard.started
+        expect_status: onboarding
+        detail:
+          execution.$: $$.Execution.Id
+          dry_run_office.$: $.dry_run_office
+    ResultSelector:
+      role.$: $.Payload.role
+    ResultPath: $.employee
+    Retry: &retry
+      - ErrorEquals: [Lambda.ServiceException, Lambda.AWSLambdaException, Lambda.SdkClientException, Lambda.TooManyRequestsException, TransientError]
+        IntervalSeconds: 5
+        MaxAttempts: 4
+        BackoffRate: 2
+    Catch:
+      - ErrorEquals: [States.ALL]
+        ResultPath: $.error
+        Assign: { failed_step: Start }
+        Next: RecordFailure
+    Next: CreateIdentity
+
+  CreateIdentity:
+    Type: Task
+    Resource: arn:aws:states:::lambda:invoke
+    Parameters:
+      FunctionName: ${keycloak}
+      Payload: { action: create, employee_id.$: $.employee_id }
+    ResultSelector: { user_created.$: $.Payload.user_created }
+    ResultPath: $.identity
+    Retry: *retry
+    Catch:
+      - ErrorEquals: [States.ALL]
+        ResultPath: $.error
+        Assign: { failed_step: CreateIdentity }
+        Next: RecordFailure
+    Next: OfficeSteps
+
+  # Test mode: until the office (mgmt01, fw01) and Guacamole exist, skip straight to the end.
+  OfficeSteps:
+    Type: Choice
+    Choices:
+      - Variable: $.dry_run_office
+        BooleanEquals: true
+        Next: Activate
+    Default: CreateWorkstation
+
+  CreateWorkstation:
+    Type: Task
+    Resource: arn:aws:states:::lambda:invoke
+    Parameters:
+      FunctionName: ${office}
+      Payload: { action: workstation_create, employee_id.$: $.employee_id, role.$: $.employee.role }
+    ResultSelector: { command_id.$: $.Payload.command_id, instance_id.$: $.Payload.instance_id }
+    ResultPath: $.command
+    Retry: *retry
+    Catch:
+      - ErrorEquals: [States.ALL]
+        ResultPath: $.error
+        Assign: { failed_step: CreateWorkstation }
+        Next: RecordFailure
+    Next: WaitWorkstation
+
+  WaitWorkstation:
+    Type: Wait
+    Seconds: 60
+    Next: CheckWorkstation
+
+  CheckWorkstation:
+    Type: Task
+    Resource: arn:aws:states:::lambda:invoke
+    Parameters:
+      FunctionName: ${office}
+      Payload: { action: poll, command_id.$: $.command.command_id, instance_id.$: $.command.instance_id }
+    ResultSelector: { done.$: $.Payload.done, result.$: $.Payload.result }
+    ResultPath: $.poll
+    Retry: *retry
+    Catch:
+      - ErrorEquals: [States.ALL]
+        ResultPath: $.error
+        Assign: { failed_step: CreateWorkstation }
+        Next: RecordFailure
+    Next: WorkstationReady
+
+  WorkstationReady:
+    Type: Choice
+    Choices:
+      - Variable: $.poll.done
+        BooleanEquals: true
+        Next: KeepWorkstation
+    Default: WaitWorkstation
+
+  # workstation.sh prints {"vm", "ip", "managed_instance_id"}; keep it for the next steps.
+  KeepWorkstation:
+    Type: Pass
+    InputPath: $.poll.result
+    ResultPath: $.workstation
+    Next: StartBaselineChecks
+
+  StartBaselineChecks:
+    Type: Pass
+    Result: { attempt: 0, done: false }
+    ResultPath: $.baseline
+    Next: WaitBaseline
+
+  # Device-posture gate (§6.2): the VM stays in quarantine until every SSM association succeeded.
+  WaitBaseline:
+    Type: Wait
+    Seconds: 60
+    Next: CheckBaseline
+
+  CheckBaseline:
+    Type: Task
+    Resource: arn:aws:states:::lambda:invoke
+    Parameters:
+      FunctionName: ${office}
+      Payload:
+        action: baseline
+        managed_instance_id.$: $.workstation.managed_instance_id
+        attempt.$: $.baseline.attempt
+        max_attempts: ${baseline_max_minutes}
+    ResultSelector: { done.$: $.Payload.done, attempt.$: $.Payload.attempt }
+    ResultPath: $.baseline
+    Retry: *retry
+    Catch:
+      - ErrorEquals: [States.ALL]
+        ResultPath: $.error
+        Assign: { failed_step: CheckBaseline }
+        Next: RecordFailure
+    Next: BaselineDone
+
+  BaselineDone:
+    Type: Choice
+    Choices:
+      - Variable: $.baseline.done
+        BooleanEquals: true
+        Next: ReleaseQuarantine
+    Default: WaitBaseline
+
+  ReleaseQuarantine:
+    Type: Task
+    Resource: arn:aws:states:::lambda:invoke
+    Parameters:
+      FunctionName: ${office}
+      Payload: { action: quarantine_release, ip.$: $.workstation.ip }
+    ResultSelector: { command_id.$: $.Payload.command_id, instance_id.$: $.Payload.instance_id }
+    ResultPath: $.command
+    Retry: *retry
+    Catch:
+      - ErrorEquals: [States.ALL]
+        ResultPath: $.error
+        Assign: { failed_step: ReleaseQuarantine }
+        Next: RecordFailure
+    Next: WaitRelease
+
+  WaitRelease:
+    Type: Wait
+    Seconds: 10
+    Next: CheckRelease
+
+  CheckRelease:
+    Type: Task
+    Resource: arn:aws:states:::lambda:invoke
+    Parameters:
+      FunctionName: ${office}
+      Payload: { action: poll, command_id.$: $.command.command_id, instance_id.$: $.command.instance_id }
+    ResultSelector: { done.$: $.Payload.done }
+    ResultPath: $.poll
+    Retry: *retry
+    Catch:
+      - ErrorEquals: [States.ALL]
+        ResultPath: $.error
+        Assign: { failed_step: ReleaseQuarantine }
+        Next: RecordFailure
+    Next: ReleaseDone
+
+  ReleaseDone:
+    Type: Choice
+    Choices:
+      - Variable: $.poll.done
+        BooleanEquals: true
+        Next: CreateDesktopAccess
+    Default: WaitRelease
+
+  CreateDesktopAccess:
+    Type: Task
+    Resource: arn:aws:states:::lambda:invoke
+    Parameters:
+      FunctionName: ${guacamole}
+      Payload: { action: create, employee_id.$: $.employee_id }
+    ResultPath: null
+    Retry: *retry
+    Catch:
+      - ErrorEquals: [States.ALL]
+        ResultPath: $.error
+        Assign: { failed_step: CreateDesktopAccess }
+        Next: RecordFailure
+    Next: Activate
+
+  Activate:
+    Type: Task
+    Resource: arn:aws:states:::lambda:invoke
+    Parameters:
+      FunctionName: ${record}
+      Payload:
+        employee_id.$: $.employee_id
+        status: active
+        action: onboard.completed
+        detail:
+          execution.$: $$.Execution.Id
+          dry_run_office.$: $.dry_run_office
+    ResultPath: null
+    Retry: *retry
+    Catch:
+      - ErrorEquals: [States.ALL]
+        ResultPath: $.error
+        Assign: { failed_step: Activate }
+        Next: RecordFailure
+    Next: NotifyFinished
+
+  # The employee is active at this point; a failed e-mail must not turn that into a failure.
+  NotifyFinished:
+    Type: Task
+    Resource: arn:aws:states:::sns:publish
+    Parameters:
+      TopicArn: ${topic}
+      Subject: Onboarding finished
+      Message.$: States.Format('Onboarding finished for employee {}.', $.employee_id)
+    ResultPath: null
+    Retry: &sns_retry
+      - ErrorEquals: [States.ALL]
+        IntervalSeconds: 5
+        MaxAttempts: 3
+        BackoffRate: 2
+    Catch:
+      - ErrorEquals: [States.ALL]
+        ResultPath: null
+        Next: Done
+    Next: Done
+
+  Done:
+    Type: Succeed
+
+  RecordFailure:
+    Type: Task
+    Resource: arn:aws:states:::lambda:invoke
+    Parameters:
+      FunctionName: ${record}
+      Payload:
+        employee_id.$: $.employee_id
+        status: failed
+        action: onboard.failed
+        detail:
+          execution.$: $$.Execution.Id
+          step.$: $failed_step
+          error.$: $.error.Error
+    ResultPath: null
+    Retry: *retry
+    Catch:
+      - ErrorEquals: [States.ALL]
+        ResultPath: null
+        Next: NotifyFailure
+    Next: NotifyFailure
+
+  NotifyFailure:
+    Type: Task
+    Resource: arn:aws:states:::sns:publish
+    Parameters:
+      TopicArn: ${topic}
+      Subject: Onboarding failed
+      Message.$: States.Format('Onboarding failed for employee {} at step {}. See the execution graph in Step Functions.', $.employee_id, $failed_step)
+    ResultPath: null
+    Retry: *sns_retry
+    Catch:
+      - ErrorEquals: [States.ALL]
+        ResultPath: null
+        Next: Failed
+    Next: Failed
+
+  Failed:
+    Type: Fail
+    Error: OnboardingFailed
+    Cause: A step failed; the state before RecordFailure in the graph is the one that failed.
