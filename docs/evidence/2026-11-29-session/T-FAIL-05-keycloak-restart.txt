@@ -1,0 +1,20 @@
+T-FAIL-05 Recover Keycloak sign-in, 29 November 2026, through CloudFront.
+k8s/identity/keycloak.yaml: replicas: 1 (see D-10). Pod keycloak-777f55457b-gb52g deleted at 22:45:31 UTC.
+Probe (1 s interval): Keycloak discovery document, portal GET /api/me with a token issued before the
+restart, portal GET /api/employees without a token; one password + TOTP sign-in per 30 s TOTP window
+(codes are single-use, so faster sign-ins would count as failures). Only state changes are printed.
+
+t=   0.1s keycloak discovery     200
+t=   0.2s portal /api/me (old token) 200
+t=   0.3s portal /api/employees no token 401
+t=   2.1s keycloak discovery     503
+t=  30.5s sign-in password+TOTP  503
+t=  52.9s keycloak discovery     200
+t=  62.0s sign-in password+TOTP  200
+
+Probe ran 330 s; no further state changes after t=62 s.
+Result: sign-in unavailable for about 51 s (discovery 503 from t=2 s to t=53 s); the portal kept
+accepting the existing token (cached signing keys) and kept refusing requests without a token (401)
+throughout. New pod keycloak-777f55457b-rmm9k Ready.
+After recovery all four accounts signed in through the browser flow with their usual roles
+(T-PORT-browser.txt, 22:5x UTC).

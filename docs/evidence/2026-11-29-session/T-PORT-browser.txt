@@ -1,0 +1,34 @@
+T-PORT-01, T-PORT-03, T-PORT-04 through the real browser flow, 29 November 2026, 22:52-22:56 UTC.
+Helper: one fresh cookie jar per user; GET /login -> Keycloak password form -> OTP form -> /callback
+-> portal session cookie. Invented test data only (employee "Port Test 2354", port-2354@innovatech.test).
+The T-PORT-04 lines check the HTTP status (422) only, not the error text on the page.
+
+PASS  test-hr: password alone stops at the OTP form
+PASS  test-hr: signed in, / shows the own record: status 200
+PASS  test-hr: employee list shown
+PASS  test-developer: password alone stops at the OTP form
+PASS  test-developer: signed in, / shows the own record: status 200
+PASS  test-developer: employee list not shown
+PASS  test-finance: password alone stops at the OTP form
+PASS  test-finance: signed in, / shows the own record: status 200
+PASS  test-finance: employee list not shown
+PASS  test-it: password alone stops at the OTP form
+PASS  test-it: signed in, / shows the own record: status 200
+PASS  test-it: employee list shown
+PASS  HR opens /employees/new: status 200
+PASS  T-PORT-03 POST without csrf -> 400: status 400
+PASS  T-PORT-03 POST with a wrong csrf -> 400: status 400
+PASS  T-PORT-03 no employee created by the refused posts
+PASS  T-PORT-04 blank name -> 422 with the error shown: status 422
+PASS  T-PORT-04 malformed e-mail -> 422 with the error shown: status 422
+PASS  T-PORT-04 blank department -> 422 with the error shown: status 422
+PASS  T-PORT-04 unknown role -> 422 with the error shown: status 422
+PASS  T-PORT-03 POST with the valid csrf -> employee created: status 200, notice=onboarded
+PASS  T-PORT-04 existing address -> 409, no second row: status 409
+PASS  test-hr: after logout / no longer shows the record: status 200
+PASS  test-developer: after logout / no longer shows the record: status 200
+PASS  test-finance: after logout / no longer shows the record: status 200
+PASS  test-it: after logout / no longer shows the record: status 200
+
+The created employee (id 8) went through the dry-run onboarding workflow:
+audit_log = onboard.requested, onboard.started, onboard.completed; status active at 22:55:14 UTC.
