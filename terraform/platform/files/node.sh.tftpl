@@ -20,9 +20,26 @@ PY
 export INSTALL_K3S_VERSION="${k3s_version}" K3S_TOKEN_FILE=/etc/rancher/k3s/cluster-token
 
 %{ if role == "server" ~}
+# Kubernetes audit log (P3-05): who did what through the API, at metadata level (no request bodies,
+# so no secrets in the log). Fluent Bit ships /var/log/k3s-audit.log to CloudWatch.
+cat > /etc/rancher/k3s/audit-policy.yaml <<'AUDIT'
+apiVersion: audit.k8s.io/v1
+kind: Policy
+omitStages: [RequestReceived]
+rules:
+  - level: None
+    nonResourceURLs: [/healthz*, /livez*, /readyz*, /version]
+  - level: None
+    users: [system:kube-proxy]
+  - level: Metadata
+AUDIT
 curl -sfL --retry 5 --retry-all-errors https://get.k3s.io | sh -s - server \
   --node-ip "${server_ip}" --node-taint "CriticalAddonsOnly=true:NoExecute" \
-  --node-label "topology.kubernetes.io/zone=${zone}" --write-kubeconfig-mode 600 --secrets-encryption
+  --node-label "topology.kubernetes.io/zone=${zone}" --write-kubeconfig-mode 600 --secrets-encryption \
+  --kube-apiserver-arg=audit-log-path=/var/log/k3s-audit.log \
+  --kube-apiserver-arg=audit-policy-file=/etc/rancher/k3s/audit-policy.yaml \
+  --kube-apiserver-arg=audit-log-maxage=7 --kube-apiserver-arg=audit-log-maxsize=100 \
+  --kube-apiserver-arg=audit-log-maxbackup=3
 %{ else ~}
 for _ in $(seq 1 120); do
   curl -sk --max-time 3 "https://${server_ip}:6443/ping" >/dev/null && break

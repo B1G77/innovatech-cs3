@@ -7,6 +7,12 @@ cd "$(dirname "$0")/.."
 export AWS_PROFILE=${AWS_PROFILE:-Goncalo} AWS_DEFAULT_REGION=${AWS_DEFAULT_REGION:-eu-central-1} AWS_PAGER=""
 DB=innovatech-cs3
 
+# What must happen before the cluster goes (scripts/destroy.d), e.g. pause the lifecycle poller.
+for part in scripts/destroy.d/*.sh; do
+  [ -e "$part" ] || continue
+  bash "$part" || echo "WARNING: $part failed; continuing" >&2
+done
+
 pkill -f "AWS-StartPortForwardingSession.*6443" || true  # the API tunnel opened by scripts/kubeconfig.sh
 # Init only when needed: a registry outage must not stop a session from ending.
 [ -d terraform/platform/.terraform/providers ] || terraform -chdir=terraform/platform init -input=false >/dev/null

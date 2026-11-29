@@ -1,0 +1,21 @@
+#!/usr/sbin/nft -f
+# Managed by Ansible (innovatech). Second layer behind fw01: workstations on the same VLAN do not
+# pass fw01, so this host itself refuses traffic from other workstations (no lateral movement).
+flush ruleset
+table inet filter {
+  chain input {
+    type filter hook input priority 0; policy drop;
+    iif lo accept
+    ct state established,related accept
+    ct state invalid drop
+    # Remote desktop only from Guacamole in the cluster
+    ip saddr { {{ rdp_sources | join(', ') }} } tcp dport 3389 accept
+    # SSH for support only from the office servers
+    ip saddr { {{ admin_sources | join(', ') }} } tcp dport 22 accept
+    icmp type { echo-request, destination-unreachable, time-exceeded } accept
+    counter log prefix "WS-DROP " drop
+  }
+  chain forward {
+    type filter hook forward priority 0; policy drop;
+  }
+}

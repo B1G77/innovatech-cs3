@@ -1,0 +1,16 @@
+# Applications per employee role (P3-03, Architecture Design 5.3). A workstation gets exactly the
+# packages of its role; the packages of the other roles are removed if they are present.
+role_apt:
+  hr: [libreoffice-writer]
+  developer: [git, docker.io]
+  finance: [libreoffice-calc, gnucash]
+  it-admin: [htop, nmap, remmina, tcpdump]
+# Snaps: Thunderbird is a snap on Ubuntu 24.04; VS Code needs classic confinement.
+role_snap:
+  hr: [{name: thunderbird, classic: false}]
+  developer: [{name: code, classic: true}]
+  finance: []
+  it-admin: []
+
+rdp_sources: [10.50.10.0/23]   # guacd in the k3s cluster (app subnets), through the VPN
+admin_sources: [10.10.20.0/24] # office servers (mgmt01) for support over SSH

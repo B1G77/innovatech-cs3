@@ -3,7 +3,7 @@
 # replacing any old registration, and tags it. State Manager then applies the baseline by its Role
 # tag, and the lifecycle workflow reaches it through Run Command. Taken over from Case Study 2.
 #
-#   scripts/office/register.sh <vm> <role> <address>      role: firewall | server | workstation
+#   scripts/office/register.sh <vm> <role> <address>      role: firewall | server | mgmt | workstation
 #
 # Runs from the Mac (SSH to fw01 on the netlab WAN; LAN hosts through fw01). The activation code is
 # created here, travels to the VM over SSH stdin and is never on a command line or in a file.
@@ -14,8 +14,9 @@ FW=192.168.121.10
 name=$1 role=$2 addr=$3
 case $role in
   firewall) iam_role=innovatech-onprem-firewall-role ;;
+  mgmt) iam_role=innovatech-onprem-mgmt-role ;;
   server | workstation) iam_role=innovatech-onprem-host-role ;;
-  *) echo "role must be firewall, server or workstation" >&2; exit 2 ;;
+  *) echo "role must be firewall, server, mgmt or workstation" >&2; exit 2 ;;
 esac
 jump=(); [ "$addr" = "$FW" ] || jump=(-J "student@$FW")
 ssh=(ssh -o BatchMode=yes -o StrictHostKeyChecking=accept-new "${jump[@]}" "student@$addr")
@@ -41,4 +42,6 @@ id=$("${ssh[@]}" "sudo cat /var/lib/amazon/ssm/registration" |
   python3 -c "import json,sys; print(json.load(sys.stdin)['ManagedInstanceID'])")
 aws ssm add-tags-to-resource --resource-type ManagedInstance --resource-id "$id" \
   --tags Key=Name,Value="$name" Key=Role,Value="$role" Key=Site,Value=office Key=Case,Value=cs3
+# The workflow finds fw01 and mgmt01 by these parameters (contracts: /innovatech/onprem/<vm>-id).
+aws ssm put-parameter --name "/innovatech/onprem/$name-id" --type String --value "$id" --overwrite >/dev/null
 echo "[$name] $id registered, Role=$role"

@@ -48,4 +48,27 @@ kubectl -n hr-portal delete job db-migrate --ignore-not-found
 kubectl apply -f k8s/db-migrate.yaml
 kubectl -n hr-portal wait --for=condition=complete job/db-migrate --timeout=300s
 kubectl -n hr-portal logs job/db-migrate
+# The CloudFront distribution (persistent, terraform/ops) points at this session's ALB. The update is
+# applied only when it changes nothing but the distribution's origin.
+if [ -d terraform/ops ] && terraform -chdir=terraform/platform output -raw alb_dns >/dev/null 2>&1; then
+  [ -d terraform/ops/.terraform/providers ] || terraform -chdir=terraform/ops init -input=false >/dev/null
+  plan=$(mktemp)
+  terraform -chdir=terraform/ops plan -input=false -no-color -out="$plan.tfplan" \
+    -var "alb_dns=$(terraform -chdir=terraform/platform output -raw alb_dns)" | tee "$plan" | grep -E '^Plan:|No changes' || true
+  if grep -q 'No changes' "$plan"; then :
+  elif grep -q '^Plan: 0 to add, 1 to change, 0 to destroy' "$plan" && grep -q 'aws_cloudfront_distribution' "$plan"; then
+    terraform -chdir=terraform/ops apply -input=false "$plan.tfplan"
+  else
+    echo "terraform/ops wants more than the CloudFront origin change: review it by hand" >&2; exit 1
+  fi
+  rm -f "$plan" "$plan.tfplan"
+fi
+
+# The parts of each component (scripts/deploy.d/NN-<part>.sh), in order: identity, portal,
+# observability, desktop, lifecycle. Each one is idempotent.
+for part in scripts/deploy.d/*.sh; do
+  [ -e "$part" ] || continue
+  echo "== $part"
+  bash "$part"
+done
 echo "Cluster ready. export KUBECONFIG=$KUBECONFIG. Check: scripts/verify.sh. End: scripts/destroy.sh."

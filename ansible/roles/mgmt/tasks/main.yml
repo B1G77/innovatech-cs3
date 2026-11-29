@@ -1,3 +1,37 @@
-- name: Placeholder
-  ansible.builtin.debug:
-    msg: "mgmt role: filled in later"
+# mgmt01: builds and retires employee workstations through vCenter on request of the onboarding
+# workflow (Systems Manager Run Command: /opt/innovatech/workstation.sh create|destroy).
+- name: Tools for the workstation builder
+  ansible.builtin.apt:
+    name: [python3-boto3, jq, curl]
+    state: present
+
+- name: govc release (pinned, checked against the published checksum)
+  ansible.builtin.get_url:
+    url: https://github.com/vmware/govmomi/releases/download/v0.56.2/govc_Linux_x86_64.tar.gz
+    dest: /opt/innovatech-govc.tar.gz
+    checksum: sha256:12889f30e42e868487041f6628e9789606c80e13a194fb37c099abffc92d5a59
+    mode: "0644"
+  register: govc_download
+
+- name: Install govc
+  ansible.builtin.unarchive:
+    src: /opt/innovatech-govc.tar.gz
+    dest: /usr/local/bin
+    remote_src: true
+    include: [govc]
+  when: govc_download is changed
+
+- name: Command directory
+  ansible.builtin.file:
+    path: /opt/innovatech
+    state: directory
+    mode: "0755"
+
+- name: Workstation builder
+  ansible.builtin.copy:
+    src: "{{ item.src }}"
+    dest: "/opt/innovatech/{{ item.src }}"
+    mode: "{{ item.mode }}"
+  loop:
+    - { src: workstation.sh, mode: "0755" }
+    - { src: workstation.py, mode: "0644" }

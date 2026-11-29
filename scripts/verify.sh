@@ -42,4 +42,12 @@ check "RDS: gp2, encrypted, private, deletion protection" bash -c '[ "$(aws rds 
 check "no node has a public IP" bash -c '[ -z "$(aws ec2 describe-instances --filters Name=tag:Case,Values=cs3 Name=instance-state-name,Values=running --query "Reservations[].Instances[].PublicIpAddress" --output text)" ]'
 check "no password value in the code (tracked and untracked files)" bash -c '[ -n "$(git ls-files --cached --others --exclude-standard -- terraform k8s db scripts)" ] && ! git grep --untracked -n -i -E "password *[:=] *[^ ]" -- terraform k8s db scripts | grep -v -E "manage_master_user_password|PGPASSWORD=\{|PGPASSWORD=\\\$"'
 check "destroy.sh never destroys the network or data roots" bash -c '! grep -q -E "terraform/(network|data)" scripts/destroy.sh'
+
+# The checks of each component (scripts/verify.d/NN-<part>.sh), which use check() above.
+for part in scripts/verify.d/*.sh; do
+  [ -e "$part" ] || continue
+  # shellcheck disable=SC1090
+  . "$part"
+done
+
 exit $fails

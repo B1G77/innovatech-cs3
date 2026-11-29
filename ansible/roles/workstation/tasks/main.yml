@@ -1,3 +1,112 @@
-- name: Placeholder
-  ansible.builtin.debug:
-    msg: "workstation role: filled in later"
+# Employee workstation baseline (P3-02) and application policy (P3-03). Runs from State Manager every
+# 30 minutes; the onboarding workflow lifts the quarantine on fw01 only after this has succeeded.
+- name: Employee of this workstation (written by mgmt01 at creation; absent on the CS2 machines)
+  ansible.builtin.slurp:
+    src: /etc/innovatech/employee.json
+  register: employee_raw
+  failed_when: false
+
+- name: Employee facts
+  ansible.builtin.set_fact:
+    employee: "{{ (employee_raw.content | b64decode | from_json) if employee_raw.content is defined else {} }}"
+
+- name: Security baseline packages
+  ansible.builtin.apt:
+    name: [nftables, unattended-upgrades, auditd, xrdp, apparmor]
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Automatic security updates
+  ansible.builtin.copy:
+    dest: /etc/apt/apt.conf.d/20auto-upgrades
+    mode: "0644"
+    content: |
+      APT::Periodic::Update-Package-Lists "1";
+      APT::Periodic::Unattended-Upgrade "1";
+
+- name: Local firewall
+  ansible.builtin.template:
+    src: nftables.conf.j2
+    dest: /etc/nftables.conf
+    mode: "0644"
+    validate: nft -c -f %s
+  notify: Reload workstation firewall
+
+- name: Security services running
+  ansible.builtin.systemd:
+    name: "{{ item }}"
+    enabled: true
+    state: started
+  loop: [nftables, auditd, apparmor, xrdp]
+
+- name: Remote desktop only with TLS
+  ansible.builtin.lineinfile:
+    path: /etc/xrdp/xrdp.ini
+    regexp: "^security_layer="
+    line: security_layer=tls
+  notify: Restart xrdp
+
+- name: No guest sessions and no automatic login
+  ansible.builtin.copy:
+    dest: /etc/gdm3/custom.conf
+    mode: "0644"
+    content: |
+      # Managed by Ansible (innovatech)
+      [daemon]
+      AutomaticLoginEnable=false
+      TimedLoginEnable=false
+  failed_when: false
+
+- name: The template login is locked (only the employee account logs in)
+  ansible.builtin.user:
+    name: student
+    password_lock: true
+  when: employee.username is defined
+
+- name: Applications of this role
+  ansible.builtin.apt:
+    name: "{{ role_apt[app_role] }}"
+    state: present
+  when: role_apt[app_role] | length > 0
+
+- name: Applications of the other roles are removed
+  ansible.builtin.apt:
+    name: "{{ role_apt | dict2items | rejectattr('key', 'equalto', app_role) | map(attribute='value') | flatten | difference(role_apt[app_role]) }}"
+    state: absent
+    purge: true
+
+- name: Snap applications of this role
+  ansible.builtin.command: snap install {{ item.name }}{{ ' --classic' if item.classic else '' }}
+  args:
+    creates: "/snap/bin/{{ item.name }}"
+  loop: "{{ role_snap[app_role] }}"
+
+- name: Snap applications of the other roles are removed
+  ansible.builtin.command: snap remove {{ item }}
+  args:
+    removes: "/snap/bin/{{ item }}"
+  loop: "{{ role_snap | dict2items | rejectattr('key', 'equalto', app_role) | map(attribute='value') | flatten | map(attribute='name') | difference(role_snap[app_role] | map(attribute='name')) }}"
+
+- name: Administrator rights only for IT admins
+  ansible.builtin.user:
+    name: "{{ employee.username }}"
+    groups: "{{ ['sudo'] if app_role == 'it-admin' else [] }}"
+    append: false
+  when: employee.username is defined
+
+- name: Docker access for developers (docker group)
+  ansible.builtin.user:
+    name: "{{ employee.username }}"
+    groups: [docker]
+    append: true
+  when: employee.username is defined and app_role == 'developer'
+
+- name: Compliance record (evidence for the device-posture gate)
+  ansible.builtin.copy:
+    dest: /etc/innovatech/compliance
+    mode: "0644"
+    content: |
+      app_role={{ app_role }}
+      baseline=ok
+      checked={{ ansible_date_time.iso8601 }}
