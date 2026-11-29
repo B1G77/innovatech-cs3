@@ -30,9 +30,8 @@ spec:
   egress:
     - to: [{podSelector: {matchLabels: {app.kubernetes.io/name: guacd}}}]
       ports: [{protocol: TCP, port: 4822}]
-    - to: # signing keys for the OpenID tokens
+    - to: # signing keys for the OpenID tokens; identity runs Keycloak only
         - namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: identity}}
-          podSelector: {matchLabels: {app.kubernetes.io/name: keycloak}}
       ports: [{protocol: TCP, port: 8080}]
 ---
 # Database access for the web pod and the init Job (label db-access=true), as in hr-portal.

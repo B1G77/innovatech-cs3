@@ -42,7 +42,10 @@ spec:
     - to:
         - namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: hr-portal}}
         - namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: hr-test}}
-      ports: [{protocol: TCP, port: 8000}] # portal /metrics
+      ports: [{protocol: TCP, port: 9100}] # portal /metrics (own port, not the web port)
+    - to:
+        - namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: identity}}
+      ports: [{protocol: TCP, port: 9000}] # Keycloak management port
     - to:
         - namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: kube-system}}
           podSelector: {matchLabels: {k8s-app: kube-dns}}
@@ -61,7 +64,6 @@ spec:
           podSelector: {matchLabels: {app.kubernetes.io/name: traefik}}
       ports: [{protocol: TCP, port: 3000}]
   egress:
-    - to: # Keycloak token and user-info endpoints for the login
+    - to: # Keycloak token and user-info endpoints for the login; identity runs Keycloak only
         - namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: identity}}
-          podSelector: {matchLabels: {app.kubernetes.io/name: keycloak}}
       ports: [{protocol: TCP, port: 8080}]

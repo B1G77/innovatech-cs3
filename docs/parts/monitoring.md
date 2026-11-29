@@ -23,7 +23,8 @@ Prometheus scrapes every 30 seconds and keeps 2 days of data (at most 3 GB) on a
 | kubelet and cAdvisor | CPU and memory per container |
 | kube-state-metrics | pod phases, restarts, deployment and DaemonSet status, node conditions |
 | API server, CoreDNS | request rates and errors of the control plane and DNS |
-| the portal (`/metrics`, ServiceMonitor `portal`) | `portal_requests_total{path,status}`, `portal_request_seconds` (histogram), `portal_onboard_requests_total`, `portal_offboard_requests_total` |
+| Keycloak (management port 9000, ServiceMonitor `keycloak`) | logins, sessions, JVM memory |
+| the portal (`/metrics` on its own port 9100, ServiceMonitor `portal`) | `portal_requests_total{path,status}`, `portal_request_seconds` (histogram), `portal_onboard_requests_total`, `portal_offboard_requests_total` |
 
 k3s runs the controller manager, scheduler, proxy and etcd inside one process and does not expose their metrics, so the values file turns those scrape jobs and their rules off. Otherwise they would raise "target down" alerts that mean nothing.
 
@@ -48,7 +49,7 @@ Grafana runs at `<public_url>/grafana`. The chart's standard Kubernetes dashboar
 
 | Panel | KPI | Good value |
 |---|---|---|
-| Portal pods up | pods answering on `/metrics` | 2 or more (NFR-07) |
+| Portal pods up | pods answering on `/metrics` (port 9100) | 2 or more (NFR-07) |
 | Requests per second | traffic | n/a |
 | Error rate | share of 5xx answers | below 1 % |
 | Latency p95 | 95th percentile response time | below 0.5 s |
@@ -57,9 +58,9 @@ Grafana runs at `<public_url>/grafana`. The chart's standard Kubernetes dashboar
 
 ### Who may log in
 
-Grafana has no login form. The "Sign in" button and every visit without a session go to Keycloak (client `grafana`, authorization code with PKCE), so the Keycloak password policy and TOTP apply. Grafana reads the `groups` claim from the token:
+Grafana has no login form. The "Sign in" button and every visit without a session go to Keycloak (client `grafana`, authorization code with PKCE), so the Keycloak password policy and TOTP apply. Grafana reads the `roles` claim (realm roles) from the token:
 
-- member of `it-admin`: Grafana role Admin;
+- realm role `it-admin`: Grafana role Admin;
 - anyone else: login refused (`role_attribute_strict`), not given a Viewer account.
 
 The chart creates a random password for the built-in `admin` account in Secret `kps-grafana`. With the login form off, that account works only through `kubectl port-forward`, as a break-glass entry when Keycloak is down.

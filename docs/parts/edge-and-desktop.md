@@ -40,7 +40,7 @@ The ALB answers 403 itself, before anything reaches the cluster, for:
 |---|---|
 | `/auth/admin*` | Keycloak admin console |
 | `/auth/realms/master*` | Keycloak's master realm, which holds the Keycloak administrator |
-| `/metrics*`, `/test/metrics*` | Prometheus metrics of the portal in production and acceptance |
+| `/metrics*`, `/test/metrics*` | Metrics endpoints. The portal serves its metrics on a separate port that Traefik does not route; the rule stops any application that adds `/metrics` to its web port from publishing it |
 
 Admins reach these through the internal address `http://10.50.10.10` over the VPN or a Session Manager port forward. The rule is an outer layer: the Keycloak admin console still needs the Keycloak administrator's login.
 

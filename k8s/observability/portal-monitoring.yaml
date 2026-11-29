@@ -1,6 +1,7 @@
 # What Prometheus scrapes beyond the chart's defaults, and the alerts the case asks for (FR-18).
 # The ServiceMonitor stays in this namespace and selects the portal Services in hr-portal and
-# hr-test; their NetworkPolicy admits Prometheus on port 8000 (Bruno's manifests).
+# hr-test; their NetworkPolicy admits Prometheus on the metrics port 9100 (Bruno's manifests).
+# The metrics port is separate from the web port 8000, so Traefik never routes /metrics.
 apiVersion: monitoring.coreos.com/v1
 kind: ServiceMonitor
 metadata:
@@ -13,7 +14,24 @@ spec:
   selector:
     matchLabels: {app.kubernetes.io/name: portal}
   endpoints:
-    - port: http
+    - port: metrics
+      path: /metrics
+      interval: 30s
+---
+# Keycloak's management port (9000): logins, sessions, JVM. Not public; the identity namespace
+# admits Prometheus on it.
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: keycloak
+  namespace: observability
+spec:
+  namespaceSelector:
+    matchNames: [identity]
+  selector:
+    matchLabels: {app.kubernetes.io/name: keycloak}
+  endpoints:
+    - port: management
       path: /metrics
       interval: 30s
 ---
