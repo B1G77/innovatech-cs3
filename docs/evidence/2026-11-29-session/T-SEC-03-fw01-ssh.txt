@@ -1,0 +1,21 @@
+T-SEC-03 SSH to fw01, 29 November 2026. TCP connect to port 22 only (no login attempted).
+
+fw01 interfaces: ens160 WAN 192.168.121.10/24 (netlab segment), ens192 10.10.10.1/24 (workstations),
+ens224 10.10.20.1/24 (servers/management), xfrm1/xfrm2 = AWS Site-to-Site VPN tunnels.
+
+Live nftables rules on fw01 (match ansible/roles/office_firewall/templates/nftables.conf.j2):
+14:		iifname "ens160" ip saddr 192.168.223.0/24 tcp dport 22 accept
+15:		iifname != "ens160" ip saddr 10.10.20.0/24 tcp dport 22 accept
+
+Source                                   Target              Result
+Mac on the lab VPN (192.168.223.23)      192.168.121.10:22   OPEN
+mgmt01 (10.10.20.20, management VLAN)    10.10.10.1:22       OPEN
+mgmt01                                   10.10.20.1:22       OPEN
+mgmt01                                   192.168.121.10:22   OPEN   (enters on ens224, not WAN)
+ws01 (10.10.10.11, workstation VLAN)     10.10.10.1:22       closed/filtered
+ws01                                     10.10.20.1:22       closed/filtered
+ws01                                     192.168.121.10:22   closed/filtered
+k3s node 10.50.10.151 (AWS, over VPN)    10.10.10.1:22       closed/filtered
+k3s node 10.50.10.151                    10.10.20.1:22       closed/filtered
+
+Not tested: a netlab host outside 192.168.223.0/24 on the WAN segment (none available to me).

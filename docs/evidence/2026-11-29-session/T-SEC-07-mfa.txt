@@ -1,0 +1,28 @@
+T-SEC-07 Privileged sign-in, 29 November 2026, through CloudFront (d3opkld0ql7lp7.cloudfront.net)
+Helper: direct grant on client `verify` (same authentication as the browser flow: password, then OTP).
+Only HTTP status and Keycloak's error text are recorded; no tokens or passwords.
+
+Realm (k8s/identity/realm-innovatech.json):
+  otpPolicy: totp, HmacSHA1, 6 digits, 30 s, code not reusable
+  default required actions: CONFIGURE_TOTP, UPDATE_PASSWORD (every new account must enrol a second factor)
+  brute force: protected, failureFactor 10, wait increment 60 s, max wait 900 s, no permanent lockout
+
+Run 1 (attempts within one second of each other):
+test-hr  password, no TOTP      -> 400 Invalid user credentials
+test-hr  password, wrong TOTP   -> 400 Invalid user credentials
+test-hr  password + TOTP        -> 400 Invalid user credentials
+test-it  password, no TOTP      -> 400 Invalid user credentials
+test-it  password, wrong TOTP   -> 400 Invalid user credentials
+test-it  password + TOTP        -> 400 Invalid user credentials
+Observation: two failures within Keycloak's quick-login window (1 s) lock the account for 60 s,
+so the valid code was refused too. This is the brute-force protection working, not a defect.
+
+Run 2 (after 75 s, attempts 2 s apart):
+test-hr  password, no TOTP      -> 400 Invalid user credentials
+test-hr  password, wrong TOTP   -> 400 Invalid user credentials
+test-hr  password + TOTP        -> 200 token issued
+test-it  password, no TOTP      -> 400 Invalid user credentials
+test-it  password, wrong TOTP   -> 400 Invalid user credentials
+test-it  password + TOTP        -> 200 token issued
+
+/audit after MFA (account matrix, verify-run3.txt): test-hr BLOCKED, test-it ALLOWED.
