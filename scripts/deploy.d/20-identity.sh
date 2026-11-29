@@ -8,7 +8,7 @@ cd "$(dirname "$0")/../.."
 export AWS_PROFILE=${AWS_PROFILE:-Goncalo} AWS_DEFAULT_REGION=${AWS_DEFAULT_REGION:-eu-central-1} AWS_PAGER=""
 export KUBECONFIG=${KUBECONFIG:-$HOME/.kube/innovatech-cs3}
 
-public_url=$(terraform -chdir=terraform/ops output -raw public_url)
+public_url=${PUBLIC_URL:-$(terraform -chdir=terraform/ops output -raw public_url)}  # PUBLIC_URL overrides, for tests
 endpoint=$(terraform -chdir=terraform/data output -raw db_endpoint)
 identity=$(aws secretsmanager get-secret-value --secret-id innovatech-cs3/identity --query SecretString --output text)
 

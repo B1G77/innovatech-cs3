@@ -96,7 +96,7 @@ for row in rows:
 PY
 )
 
-accounts_url=$(terraform -chdir=terraform/ops output -raw public_url 2>/dev/null || true)
+accounts_url=${PUBLIC_URL:-$(terraform -chdir=terraform/ops output -raw public_url 2>/dev/null || true)}
 accounts_out=$(aws secretsmanager get-secret-value --secret-id innovatech-cs3/identity --query SecretString \
   --output text 2>/dev/null | python3 -c "$accounts_py" "$accounts_url" 2>/dev/null || true)
 
