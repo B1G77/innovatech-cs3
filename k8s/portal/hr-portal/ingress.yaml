@@ -1,0 +1,12 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: portal
+spec:
+  rules:
+    - http:
+        paths:
+          # Traefik prefers the longest prefix, so /auth, /desktop, /grafana and /test win.
+          - path: /
+            pathType: Prefix
+            backend: {service: {name: portal, port: {name: http}}}

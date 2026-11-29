@@ -1,0 +1,234 @@
+{
+  "realm": "innovatech",
+  "displayName": "Innovatech",
+  "enabled": true,
+  "sslRequired": "external",
+  "registrationAllowed": false,
+  "registrationEmailAsUsername": true,
+  "loginWithEmailAllowed": true,
+  "duplicateEmailsAllowed": false,
+  "resetPasswordAllowed": false,
+  "editUsernameAllowed": false,
+  "rememberMe": false,
+  "bruteForceProtected": true,
+  "permanentLockout": false,
+  "failureFactor": 10,
+  "waitIncrementSeconds": 60,
+  "maxFailureWaitSeconds": 900,
+  "accessTokenLifespan": 300,
+  "ssoSessionIdleTimeout": 1800,
+  "ssoSessionMaxLifespan": 36000,
+  "passwordPolicy": "length(12) and notUsername and notEmail",
+  "otpPolicyType": "totp",
+  "otpPolicyAlgorithm": "HmacSHA1",
+  "otpPolicyDigits": 6,
+  "otpPolicyPeriod": 30,
+  "otpPolicyLookAheadWindow": 1,
+  "otpPolicyCodeReusable": false,
+  "eventsEnabled": true,
+  "eventsExpiration": 604800,
+  "adminEventsEnabled": true,
+  "adminEventsDetailsEnabled": false,
+  "roles": {
+    "realm": [
+      {"name": "hr-admin", "description": "HR portal: list all employees, onboard, offboard"},
+      {"name": "employee", "description": "HR portal: read own record"},
+      {"name": "it-admin", "description": "HR portal: everything plus the audit log; Grafana admin"}
+    ]
+  },
+  "groups": [
+    {"name": "hr", "realmRoles": ["hr-admin", "employee"]},
+    {"name": "developer", "realmRoles": ["employee"]},
+    {"name": "finance", "realmRoles": ["employee"]},
+    {"name": "it-admin", "realmRoles": ["it-admin", "employee"]}
+  ],
+  "requiredActions": [
+    {"alias": "CONFIGURE_TOTP", "name": "Configure OTP", "providerId": "CONFIGURE_TOTP", "enabled": true, "defaultAction": true, "priority": 10, "config": {}},
+    {"alias": "UPDATE_PASSWORD", "name": "Update Password", "providerId": "UPDATE_PASSWORD", "enabled": true, "defaultAction": true, "priority": 30, "config": {}},
+    {"alias": "UPDATE_PROFILE", "name": "Update Profile", "providerId": "UPDATE_PROFILE", "enabled": true, "defaultAction": false, "priority": 40, "config": {}},
+    {"alias": "VERIFY_EMAIL", "name": "Verify Email", "providerId": "VERIFY_EMAIL", "enabled": true, "defaultAction": false, "priority": 50, "config": {}},
+    {"alias": "delete_credential", "name": "Delete Credential", "providerId": "delete_credential", "enabled": true, "defaultAction": false, "priority": 100, "config": {}},
+    {"alias": "update_user_locale", "name": "Update User Locale", "providerId": "update_user_locale", "enabled": true, "defaultAction": false, "priority": 1000, "config": {}}
+  ],
+  "clients": [
+    {
+      "clientId": "hr-portal",
+      "name": "HR portal",
+      "description": "Backend-for-frontend login of the portal (code flow + PKCE)",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "${HR_PORTAL_CLIENT_SECRET}",
+      "standardFlowEnabled": true,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false,
+      "redirectUris": ["${PUBLIC_URL}/callback", "${PUBLIC_URL}/test/callback"],
+      "webOrigins": [],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "${PUBLIC_URL}/##${PUBLIC_URL}/test/"
+      },
+      "protocolMappers": [
+        {
+          "name": "audience hr-portal",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {"included.client.audience": "hr-portal", "access.token.claim": "true", "id.token.claim": "false", "introspection.token.claim": "true"}
+        }
+      ]
+    },
+    {
+      "clientId": "verify",
+      "name": "scripts/verify.sh",
+      "description": "Direct grant (password + TOTP) for the account-matrix checks only",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": true,
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": true,
+      "serviceAccountsEnabled": false,
+      "redirectUris": [],
+      "webOrigins": [],
+      "protocolMappers": [
+        {
+          "name": "audience hr-portal",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {"included.client.audience": "hr-portal", "access.token.claim": "true", "id.token.claim": "false", "introspection.token.claim": "true"}
+        }
+      ]
+    },
+    {
+      "clientId": "grafana",
+      "name": "Grafana",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "${GRAFANA_CLIENT_SECRET}",
+      "standardFlowEnabled": true,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false,
+      "redirectUris": ["${PUBLIC_URL}/grafana/login/generic_oauth"],
+      "webOrigins": [],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "${PUBLIC_URL}/grafana/login"
+      },
+      "protocolMappers": [
+        {
+          "name": "realm roles as roles",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-realm-role-mapper",
+          "config": {"claim.name": "roles", "multivalued": "true", "jsonType.label": "String", "id.token.claim": "true", "access.token.claim": "true", "userinfo.token.claim": "true"}
+        }
+      ]
+    },
+    {
+      "clientId": "guacamole",
+      "name": "Guacamole desktops",
+      "description": "Public client with the implicit flow, as the Guacamole OpenID extension requires",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": true,
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false,
+      "redirectUris": ["${PUBLIC_URL}/desktop/"],
+      "webOrigins": [],
+      "protocolMappers": [
+        {
+          "name": "groups",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-group-membership-mapper",
+          "config": {"claim.name": "groups", "full.path": "false", "id.token.claim": "true", "access.token.claim": "false", "userinfo.token.claim": "true"}
+        }
+      ]
+    },
+    {
+      "clientId": "lifecycle",
+      "name": "Lifecycle workflow",
+      "description": "Service account of the onboarding and offboarding Lambdas",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "${LIFECYCLE_CLIENT_SECRET}",
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": true,
+      "redirectUris": [],
+      "webOrigins": []
+    }
+  ],
+  "users": [
+    {
+      "username": "service-account-lifecycle",
+      "enabled": true,
+      "serviceAccountClientId": "lifecycle",
+      "clientRoles": {"realm-management": ["manage-users", "view-users"]}
+    },
+    {
+      "username": "test-hr@innovatech.test",
+      "email": "test-hr@innovatech.test",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Test",
+      "lastName": "HR",
+      "groups": ["/hr"],
+      "requiredActions": [],
+      "credentials": [
+        {"type": "password", "value": "${TEST_HR_PASSWORD}", "temporary": false},
+        {"type": "otp", "userLabel": "seeded for scripts/verify.sh", "secretData": "{\"value\":\"${TEST_HR_TOTP}\"}", "credentialData": "{\"subType\":\"totp\",\"digits\":6,\"counter\":0,\"period\":30,\"algorithm\":\"HmacSHA1\"}"}
+      ]
+    },
+    {
+      "username": "test-developer@innovatech.test",
+      "email": "test-developer@innovatech.test",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Test",
+      "lastName": "Developer",
+      "groups": ["/developer"],
+      "requiredActions": [],
+      "credentials": [
+        {"type": "password", "value": "${TEST_DEVELOPER_PASSWORD}", "temporary": false},
+        {"type": "otp", "userLabel": "seeded for scripts/verify.sh", "secretData": "{\"value\":\"${TEST_DEVELOPER_TOTP}\"}", "credentialData": "{\"subType\":\"totp\",\"digits\":6,\"counter\":0,\"period\":30,\"algorithm\":\"HmacSHA1\"}"}
+      ]
+    },
+    {
+      "username": "test-finance@innovatech.test",
+      "email": "test-finance@innovatech.test",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Test",
+      "lastName": "Finance",
+      "groups": ["/finance"],
+      "requiredActions": [],
+      "credentials": [
+        {"type": "password", "value": "${TEST_FINANCE_PASSWORD}", "temporary": false},
+        {"type": "otp", "userLabel": "seeded for scripts/verify.sh", "secretData": "{\"value\":\"${TEST_FINANCE_TOTP}\"}", "credentialData": "{\"subType\":\"totp\",\"digits\":6,\"counter\":0,\"period\":30,\"algorithm\":\"HmacSHA1\"}"}
+      ]
+    },
+    {
+      "username": "test-it@innovatech.test",
+      "email": "test-it@innovatech.test",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Test",
+      "lastName": "IT",
+      "groups": ["/it-admin"],
+      "requiredActions": [],
+      "credentials": [
+        {"type": "password", "value": "${TEST_IT_PASSWORD}", "temporary": false},
+        {"type": "otp", "userLabel": "seeded for scripts/verify.sh", "secretData": "{\"value\":\"${TEST_IT_TOTP}\"}", "credentialData": "{\"subType\":\"totp\",\"digits\":6,\"counter\":0,\"period\":30,\"algorithm\":\"HmacSHA1\"}"}
+      ]
+    }
+  ]
+}

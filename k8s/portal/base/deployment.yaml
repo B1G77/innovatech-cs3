@@ -1,0 +1,81 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: portal
+  labels: {app.kubernetes.io/name: portal}
+spec:
+  replicas: 2
+  selector:
+    matchLabels: {app.kubernetes.io/name: portal}
+  strategy:
+    rollingUpdate: {maxUnavailable: 0, maxSurge: 1}
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: portal
+        db-access: "true" # matched by allow-db-egress, which exists in hr-portal only
+    spec:
+      automountServiceAccountToken: false
+      imagePullSecrets: [{name: ecr-pull}]
+      # One replica per zone, so losing a node or a zone leaves the portal up (design for failure).
+      # Honor: a cordoned node does not count, so a drain can still move the pod.
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: topology.kubernetes.io/zone
+          whenUnsatisfiable: DoNotSchedule
+          nodeTaintsPolicy: Honor
+          labelSelector:
+            matchLabels: {app.kubernetes.io/name: portal}
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: portal
+          image: PORTAL_IMAGE
+          envFrom:
+            - configMapRef: {name: portal-config}
+            - secretRef: {name: portal-secrets}
+          ports:
+            - {name: http, containerPort: 8000}
+            - {name: metrics, containerPort: 9100}
+          readinessProbe:
+            httpGet: {path: /healthz, port: http}
+            periodSeconds: 10
+          livenessProbe:
+            httpGet: {path: /healthz, port: http}
+            periodSeconds: 20
+            failureThreshold: 3
+          resources:
+            requests: {cpu: 50m, memory: 96Mi}
+            limits: {memory: 256Mi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+          volumeMounts:
+            - {name: tmp, mountPath: /tmp} # form parsing may spool to a temporary file
+      volumes:
+        - name: tmp
+          emptyDir: {sizeLimit: 16Mi}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: portal
+  labels: {app.kubernetes.io/name: portal}
+spec:
+  selector: {app.kubernetes.io/name: portal}
+  ports:
+    - {name: http, port: 8000, targetPort: http}
+    - {name: metrics, port: 9100, targetPort: metrics} # Prometheus only; no Ingress routes here
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: portal
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels: {app.kubernetes.io/name: portal}

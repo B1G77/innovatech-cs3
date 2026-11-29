@@ -1,0 +1,76 @@
+# Database roles for the identity part, run by scripts/deploy.d/20-identity.sh after db-migrate.
+# Runs in hr-portal because that namespace holds the master credentials (Secret db-credentials)
+# and the allow-db-egress policy. The two passwords come from Secret identity-db, which the
+# deploy step builds from Secrets Manager. Every statement is idempotent.
+apiVersion: v1
+kind: ConfigMap
+metadata: {name: identity-db-sql, namespace: hr-portal}
+data:
+  identity-db.sql: |
+    -- hr_app: the portal and the lifecycle Lambdas. No DELETE anywhere: audit_log is append-only.
+    -- format(%L) quotes the password; psql variables are not expanded inside DO blocks.
+    SELECT format('CREATE ROLE hr_app LOGIN PASSWORD %L', :'hr_pw')
+      WHERE NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'hr_app') \gexec
+    SELECT format('ALTER ROLE hr_app LOGIN PASSWORD %L', :'hr_pw') \gexec
+    REVOKE CONNECT ON DATABASE :"DBNAME" FROM PUBLIC;
+    GRANT CONNECT ON DATABASE :"DBNAME" TO hr_app;
+    GRANT USAGE ON SCHEMA public TO hr_app;
+    GRANT SELECT, INSERT, UPDATE ON employees TO hr_app;
+    GRANT SELECT, INSERT ON audit_log TO hr_app;
+    GRANT USAGE ON SEQUENCE employees_id_seq, audit_log_id_seq TO hr_app;
+
+    -- keycloak: owns its own database and nothing else.
+    SELECT format('CREATE ROLE keycloak LOGIN PASSWORD %L', :'kc_pw')
+      WHERE NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'keycloak') \gexec
+    SELECT format('ALTER ROLE keycloak LOGIN PASSWORD %L', :'kc_pw') \gexec
+    -- PostgreSQL 16+: the creator must be able to SET ROLE keycloak to make it the owner.
+    GRANT keycloak TO CURRENT_USER;
+    SELECT 'CREATE DATABASE keycloak OWNER keycloak'
+      WHERE NOT EXISTS (SELECT 1 FROM pg_database WHERE datname = 'keycloak') \gexec
+    REVOKE ALL ON DATABASE keycloak FROM PUBLIC;
+
+    -- One active employee row per invented test account (§5.4), so the portal lets them in.
+    -- DO NOTHING: a redeploy never resets a row someone changed on purpose.
+    INSERT INTO employees (name, email, department, role, status) VALUES
+      ('Test HR', 'test-hr@innovatech.test', 'Human Resources', 'hr', 'active'),
+      ('Test Developer', 'test-developer@innovatech.test', 'Engineering', 'developer', 'active'),
+      ('Test Finance', 'test-finance@innovatech.test', 'Finance', 'finance', 'active'),
+      ('Test IT', 'test-it@innovatech.test', 'IT', 'it-admin', 'active')
+    ON CONFLICT (email) DO NOTHING;
+---
+apiVersion: batch/v1
+kind: Job
+metadata: {name: identity-db-init, namespace: hr-portal}
+spec:
+  backoffLimit: 3
+  template:
+    metadata:
+      labels: {app.kubernetes.io/name: identity-db-init, db-access: "true"}
+    spec:
+      restartPolicy: Never
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 999
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: psql
+          image: postgres:18.6
+          command:
+            - sh
+            - -c
+            - exec psql -v ON_ERROR_STOP=1 -v hr_pw="$HR_APP_DB_PASSWORD" -v kc_pw="$KEYCLOAK_DB_PASSWORD" -f /sql/identity-db.sql
+          envFrom:
+            - secretRef: {name: db-credentials} # master user, PG* variables
+            - secretRef: {name: identity-db} # HR_APP_DB_PASSWORD, KEYCLOAK_DB_PASSWORD
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+          resources:
+            requests: {cpu: 50m, memory: 64Mi}
+            limits: {memory: 128Mi}
+          volumeMounts: [{name: sql, mountPath: /sql}]
+      volumes:
+        - name: sql
+          configMap: {name: identity-db-sql}
