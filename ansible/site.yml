@@ -1,0 +1,31 @@
+# One playbook for every office node, taken over from Case Study 2.
+# Run by SSM State Manager on each node (terraform/office/ssm.tf):
+#   ansible-playbook -c local -i localhost, site.yml -e node_role=<role> [-e app_role=<role>]
+# node_role: firewall | server | mgmt | workstation. app_role (workstations only): the employee's
+# role, which picks the applications (hr | developer | finance | it-admin).
+- name: Innovatech office node baseline
+  hosts: localhost
+  connection: local
+  become: true
+  gather_facts: true
+
+  vars:
+    aws_region: eu-central-1
+    reboot_if_needed: true
+
+  pre_tasks:
+    - name: Refuse unknown roles
+      ansible.builtin.assert:
+        that:
+          - node_role in ['firewall', 'server', 'mgmt', 'workstation']
+          - node_role != 'workstation' or (app_role | default('')) in ['hr', 'developer', 'finance', 'it-admin']
+        fail_msg: "node_role must be firewall, server, mgmt or workstation (with app_role hr, developer, finance or it-admin)"
+
+  roles:
+    - role: common
+    - role: office_firewall
+      when: node_role == 'firewall'
+    - role: mgmt
+      when: node_role == 'mgmt'
+    - role: workstation
+      when: node_role == 'workstation'

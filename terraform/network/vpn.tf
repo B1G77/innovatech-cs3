@@ -119,16 +119,19 @@ resource "aws_iam_role_policy_attachment" "office_ssm" {
   policy_arn = "arn:aws:iam::aws:policy/AmazonSSMManagedInstanceCore"
 }
 
-# Only fw01 may read the VPN settings and keys.
+# Only fw01 may read the VPN settings and keys, plus the office host list for its DNS.
 resource "aws_iam_role_policy" "firewall_vpn" {
   name = "read-vpn-settings"
   role = aws_iam_role.office["firewall"].id
   policy = jsonencode({
     Version = "2012-10-17"
     Statement = [{
-      Effect   = "Allow"
-      Action   = ["ssm:GetParameter"]
-      Resource = "arn:aws:ssm:eu-central-1:${data.aws_caller_identity.current.account_id}:parameter/innovatech/onprem/vpn-*"
+      Effect = "Allow"
+      Action = ["ssm:GetParameter"]
+      Resource = [
+        "arn:aws:ssm:eu-central-1:${data.aws_caller_identity.current.account_id}:parameter/innovatech/onprem/vpn-*",
+        "arn:aws:ssm:eu-central-1:${data.aws_caller_identity.current.account_id}:parameter/innovatech/onprem/hosts",
+      ]
     }]
   })
 }

@@ -1,0 +1,33 @@
+# Managed by Ansible (innovatech). DNS for the office.
+server:
+  interface: 127.0.0.1
+  interface: {{ fw_ip }}
+  access-control: 127.0.0.0/8 allow
+  access-control: 10.0.0.0/8 allow
+  domain-insecure: "corp.innovatech.lan"
+  domain-insecure: "cloud.innovatech.internal"
+  local-zone: "corp.innovatech.lan." static
+  local-data: "fw01.corp.innovatech.lan. 300 IN A {{ fw_ip }}"
+{% for name, ip in (office_hosts | combine(extra_hosts)).items() %}
+  local-data: "{{ name }}.corp.innovatech.lan. 300 IN A {{ ip }}"
+{% endfor %}
+  log-queries: no
+  # No DNSSEC validation here: the netlab resolver and Route 53 answer for us, and validating
+  # twice through a forwarder returned SERVFAIL (found in testing).
+  module-config: "iterator"
+
+{% if cloud_resolvers %}
+# Cloud names are answered by a Route 53 resolver in the VPC (Case Study 2; CS3 has none).
+forward-zone:
+  name: "cloud.innovatech.internal."
+{% for ip in cloud_resolvers %}
+  forward-addr: {{ ip }}
+{% endfor %}
+{% endif %}
+
+# Everything else: the netlab resolver (stands in for the ISP).
+forward-zone:
+  name: "."
+{% for ip in upstream_dns %}
+  forward-addr: {{ ip }}
+{% endfor %}
