@@ -1,0 +1,147 @@
+# Browser desktop (FR-07): Guacamole web at /desktop, guacd as its RDP proxy to the office
+# workstations. Login is Keycloak (OpenID, username = e-mail claim); the database login exists only
+# for the lifecycle Lambdas' admin account. Connections and grants live in database guacamole on RDS.
+# Values that depend on the session come from objects made by scripts/deploy.d/50-desktop.sh:
+#   Secret guacamole-db       POSTGRESQL_HOSTNAME, POSTGRESQL_PASSWORD
+#   ConfigMap guacamole-sso   OPENID_AUTHORIZATION_ENDPOINT, OPENID_ISSUER, OPENID_REDIRECT_URI
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: guacd
+  namespace: desktop
+  labels: {app.kubernetes.io/name: guacd}
+spec:
+  replicas: 1 # a desktop session is bound to one guacd; a restart ends it, the user reconnects
+  selector:
+    matchLabels: {app.kubernetes.io/name: guacd}
+  template:
+    metadata:
+      labels: {app.kubernetes.io/name: guacd}
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000 # guacd in the image; numeric so the kubelet can check it
+        runAsGroup: 1000
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: guacd
+          image: guacamole/guacd:1.6.0
+          env:
+            - {name: GUACD_LOG_LEVEL, value: info}
+          ports: [{name: guacd, containerPort: 4822}]
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+          resources:
+            requests: {cpu: 50m, memory: 64Mi}
+            limits: {memory: 512Mi} # each RDP session costs about 50-100 MB
+          readinessProbe:
+            tcpSocket: {port: 4822}
+            periodSeconds: 10
+          volumeMounts:
+            - {name: tmp, mountPath: /tmp}
+            - {name: home, mountPath: /home/guacd} # FreeRDP keeps its certificate cache here
+      volumes:
+        - {name: tmp, emptyDir: {}}
+        - {name: home, emptyDir: {}}
+---
+apiVersion: v1
+kind: Service
+metadata: {name: guacd, namespace: desktop}
+spec:
+  selector: {app.kubernetes.io/name: guacd}
+  ports: [{name: guacd, port: 4822, targetPort: guacd}]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: guacamole
+  namespace: desktop
+  labels: {app.kubernetes.io/name: guacamole}
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app.kubernetes.io/name: guacamole}
+  template:
+    metadata:
+      labels: {app.kubernetes.io/name: guacamole, db-access: "true"}
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1001 # guacamole in the image
+        runAsGroup: 1001
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: guacamole
+          image: guacamole/guacamole:1.6.0
+          envFrom:
+            - secretRef: {name: guacamole-db}
+            - configMapRef: {name: guacamole-sso}
+          env:
+            - {name: WEBAPP_CONTEXT, value: desktop} # served at /desktop, the path Traefik routes
+            - {name: GUACD_HOSTNAME, value: guacd}
+            - {name: GUACD_PORT, value: "4822"}
+            # Database authentication: connections, users and grants (written by the Lambdas).
+            - {name: POSTGRESQL_DATABASE, value: guacamole}
+            - {name: POSTGRESQL_USERNAME, value: guacamole}
+            - {name: POSTGRESQL_SSL_MODE, value: require} # RDS enforces TLS
+            # Keycloak single sign-on. Browsers go straight to Keycloak; the REST API still accepts
+            # the database login of the Lambdas' admin account.
+            - {name: EXTENSION_PRIORITY, value: openid}
+            - {name: OPENID_CLIENT_ID, value: guacamole}
+            - {name: OPENID_SCOPE, value: openid email profile}
+            - {name: OPENID_USERNAME_CLAIM_TYPE, value: email} # matches the user the Lambdas create
+            - {name: OPENID_GROUPS_CLAIM_TYPE, value: groups}
+            # Signing keys fetched inside the cluster; the issuer in the token stays the public URL.
+            - name: OPENID_JWKS_ENDPOINT
+              value: http://keycloak.identity.svc.cluster.local:8080/auth/realms/innovatech/protocol/openid-connect/certs
+            # Off: behind CloudFront every browser shares a few edge addresses, so an address ban
+            # after failed logins would lock out everyone. Browser logins happen at Keycloak, which
+            # has its own brute-force detection; the one password login is a 32-character random value.
+            - {name: BAN_ENABLED, value: "false"}
+          ports: [{name: http, containerPort: 8080}]
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true # Tomcat and GUACAMOLE_HOME are generated under /tmp
+            capabilities: {drop: [ALL]}
+          resources:
+            requests: {cpu: 100m, memory: 384Mi}
+            limits: {memory: 768Mi}
+          readinessProbe:
+            httpGet: {path: /desktop/, port: http}
+            initialDelaySeconds: 20
+            periodSeconds: 10
+          livenessProbe:
+            httpGet: {path: /desktop/, port: http}
+            initialDelaySeconds: 90
+            periodSeconds: 30
+          volumeMounts:
+            - {name: tmp, mountPath: /tmp}
+      volumes:
+        - {name: tmp, emptyDir: {}}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: guacamole
+  namespace: desktop
+  labels: {app.kubernetes.io/name: guacamole}
+spec:
+  selector: {app.kubernetes.io/name: guacamole}
+  ports: [{name: http, port: 8080, targetPort: http}]
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata: {name: guacamole, namespace: desktop}
+spec:
+  ingressClassName: traefik
+  rules:
+    - http:
+        paths:
+          - path: /desktop
+            pathType: Prefix
+            backend:
+              service: {name: guacamole, port: {number: 8080}}

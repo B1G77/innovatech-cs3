@@ -1,0 +1,46 @@
+# Paths opened on top of default-deny + DNS (k8s/default-policies.yaml) in desktop.
+# 10.10.10.0/24 is the office workstation segment behind the VPN and fw01; fw01 only lets a
+# workstation be reached after its baseline succeeded (Architecture Design §6.2).
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: guacd, namespace: desktop}
+spec:
+  podSelector:
+    matchLabels: {app.kubernetes.io/name: guacd}
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from: [{podSelector: {matchLabels: {app.kubernetes.io/name: guacamole}}}]
+      ports: [{protocol: TCP, port: 4822}]
+  egress:
+    - to: [{ipBlock: {cidr: 10.10.10.0/24}}]
+      ports: [{protocol: TCP, port: 3389}] # RDP to the workstations, nothing else
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: guacamole-web, namespace: desktop}
+spec:
+  podSelector:
+    matchLabels: {app.kubernetes.io/name: guacamole}
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from: # Traefik: browsers through CloudFront and the ALB, the Lambdas through 10.50.10.10
+        - namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: kube-system}}
+          podSelector: {matchLabels: {app.kubernetes.io/name: traefik}}
+      ports: [{protocol: TCP, port: 8080}]
+  egress:
+    - to: [{podSelector: {matchLabels: {app.kubernetes.io/name: guacd}}}]
+      ports: [{protocol: TCP, port: 4822}]
+    - to: # signing keys for the OpenID tokens; identity runs Keycloak only
+        - namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: identity}}
+      ports: [{protocol: TCP, port: 8080}]
+---
+# Database access for the web pod and the init Job (label db-access=true), as in hr-portal.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: allow-db-egress, namespace: desktop}
+spec:
+  podSelector: {matchLabels: {db-access: "true"}}
+  policyTypes: [Egress]
+  egress:
+    - to: [{ipBlock: {cidr: 10.50.20.0/23}}] # the two data subnets
+      ports: [{protocol: TCP, port: 5432}]

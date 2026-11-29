@@ -1,0 +1,38 @@
+{
+ "uid": "innovatech-portal",
+ "title": "Innovatech: HR portal",
+ "description": "Traffic, errors, latency and lifecycle requests of the HR portal in hr-portal (FR-18).",
+ "tags": [
+  "innovatech",
+  "portal"
+ ],
+ "timezone": "browser",
+ "schemaVersion": 39,
+ "version": 1,
+ "editable": false,
+ "refresh": "30s",
+ "time": {
+  "from": "now-3h",
+  "to": "now"
+ },
+ "templating": {
+  "list": []
+ },
+ "annotations": {
+  "list": []
+ },
+ "panels": [
+  {"id":1,"title":"Portal pods up","type":"stat","datasource":{"type":"prometheus","uid":"prometheus"},"description":"Expected: 2 or more (NFR-07).","gridPos":{"x":0,"y":0,"w":4,"h":4},"targets":[{"refId":"A","expr":"sum(up{job=\"portal\",namespace=\"hr-portal\"}) or vector(0)","legendFormat":"","datasource":{"type":"prometheus","uid":"prometheus"}}],"fieldConfig":{"defaults":{"thresholds":{"mode":"absolute","steps":[{"color":"red","value":null},{"color":"orange","value":1},{"color":"green","value":2}]},"color":{"mode":"thresholds"}},"overrides":[]},"options":{}},
+  {"id":2,"title":"Requests per second","type":"stat","datasource":{"type":"prometheus","uid":"prometheus"},"description":"","gridPos":{"x":4,"y":0,"w":4,"h":4},"targets":[{"refId":"A","expr":"sum(rate(portal_requests_total{namespace=\"hr-portal\"}[5m])) or vector(0)","legendFormat":"","datasource":{"type":"prometheus","uid":"prometheus"}}],"fieldConfig":{"defaults":{"unit":"reqps"},"overrides":[]},"options":{}},
+  {"id":3,"title":"Error rate (5xx)","type":"stat","datasource":{"type":"prometheus","uid":"prometheus"},"description":"","gridPos":{"x":8,"y":0,"w":4,"h":4},"targets":[{"refId":"A","expr":"(sum(rate(portal_requests_total{namespace=\"hr-portal\",status=~\"5..\"}[5m])) or vector(0)) / clamp_min(sum(rate(portal_requests_total{namespace=\"hr-portal\"}[5m])), 1e-9)","legendFormat":"","datasource":{"type":"prometheus","uid":"prometheus"}}],"fieldConfig":{"defaults":{"unit":"percentunit","thresholds":{"mode":"absolute","steps":[{"color":"green","value":null},{"color":"orange","value":0.01},{"color":"red","value":0.05}]},"color":{"mode":"thresholds"}},"overrides":[]},"options":{}},
+  {"id":4,"title":"Latency p95","type":"stat","datasource":{"type":"prometheus","uid":"prometheus"},"description":"","gridPos":{"x":12,"y":0,"w":4,"h":4},"targets":[{"refId":"A","expr":"histogram_quantile(0.95, sum by (le) (rate(portal_request_seconds_bucket{namespace=\"hr-portal\"}[5m])))","legendFormat":"","datasource":{"type":"prometheus","uid":"prometheus"}}],"fieldConfig":{"defaults":{"unit":"s","thresholds":{"mode":"absolute","steps":[{"color":"green","value":null},{"color":"orange","value":0.5},{"color":"red","value":1}]},"color":{"mode":"thresholds"}},"overrides":[]},"options":{}},
+  {"id":5,"title":"Onboardings (24 h)","type":"stat","datasource":{"type":"prometheus","uid":"prometheus"},"description":"Onboarding requests submitted by HR.","gridPos":{"x":16,"y":0,"w":4,"h":4},"targets":[{"refId":"A","expr":"sum(increase(portal_onboard_requests_total{namespace=\"hr-portal\"}[24h])) or vector(0)","legendFormat":"","datasource":{"type":"prometheus","uid":"prometheus"}}],"fieldConfig":{"defaults":{},"overrides":[]},"options":{}},
+  {"id":6,"title":"Offboardings (24 h)","type":"stat","datasource":{"type":"prometheus","uid":"prometheus"},"description":"","gridPos":{"x":20,"y":0,"w":4,"h":4},"targets":[{"refId":"A","expr":"sum(increase(portal_offboard_requests_total{namespace=\"hr-portal\"}[24h])) or vector(0)","legendFormat":"","datasource":{"type":"prometheus","uid":"prometheus"}}],"fieldConfig":{"defaults":{},"overrides":[]},"options":{}},
+  {"id":7,"title":"Requests per status","type":"timeseries","datasource":{"type":"prometheus","uid":"prometheus"},"description":"","gridPos":{"x":0,"y":4,"w":12,"h":8},"targets":[{"refId":"A","expr":"sum by (status) (rate(portal_requests_total{namespace=\"hr-portal\"}[5m]))","legendFormat":"{{status}}","datasource":{"type":"prometheus","uid":"prometheus"}}],"fieldConfig":{"defaults":{"unit":"reqps"},"overrides":[]},"options":{"legend":{"displayMode":"list","placement":"bottom"},"tooltip":{"mode":"multi"}}},
+  {"id":8,"title":"Latency p50 / p95 / p99","type":"timeseries","datasource":{"type":"prometheus","uid":"prometheus"},"description":"","gridPos":{"x":12,"y":4,"w":12,"h":8},"targets":[{"refId":"A","expr":"histogram_quantile(0.5, sum by (le) (rate(portal_request_seconds_bucket{namespace=\"hr-portal\"}[5m])))","legendFormat":"p50","datasource":{"type":"prometheus","uid":"prometheus"}},{"refId":"B","expr":"histogram_quantile(0.95, sum by (le) (rate(portal_request_seconds_bucket{namespace=\"hr-portal\"}[5m])))","legendFormat":"p95","datasource":{"type":"prometheus","uid":"prometheus"}},{"refId":"C","expr":"histogram_quantile(0.99, sum by (le) (rate(portal_request_seconds_bucket{namespace=\"hr-portal\"}[5m])))","legendFormat":"p99","datasource":{"type":"prometheus","uid":"prometheus"}}],"fieldConfig":{"defaults":{"unit":"s"},"overrides":[]},"options":{"legend":{"displayMode":"list","placement":"bottom"},"tooltip":{"mode":"multi"}}},
+  {"id":9,"title":"Requests per path","type":"timeseries","datasource":{"type":"prometheus","uid":"prometheus"},"description":"","gridPos":{"x":0,"y":12,"w":12,"h":8},"targets":[{"refId":"A","expr":"sum by (path) (rate(portal_requests_total{namespace=\"hr-portal\"}[5m]))","legendFormat":"{{path}}","datasource":{"type":"prometheus","uid":"prometheus"}}],"fieldConfig":{"defaults":{"unit":"reqps"},"overrides":[]},"options":{"legend":{"displayMode":"list","placement":"bottom"},"tooltip":{"mode":"multi"}}},
+  {"id":10,"title":"403 answers per path","type":"timeseries","datasource":{"type":"prometheus","uid":"prometheus"},"description":"Refused requests: the role checks of FR-14 at work, or someone probing.","gridPos":{"x":12,"y":12,"w":12,"h":8},"targets":[{"refId":"A","expr":"sum by (path) (rate(portal_requests_total{namespace=\"hr-portal\",status=\"403\"}[5m]))","legendFormat":"{{path}}","datasource":{"type":"prometheus","uid":"prometheus"}}],"fieldConfig":{"defaults":{"unit":"reqps"},"overrides":[]},"options":{"legend":{"displayMode":"list","placement":"bottom"},"tooltip":{"mode":"multi"}}},
+  {"id":11,"title":"Lifecycle requests per hour","type":"timeseries","datasource":{"type":"prometheus","uid":"prometheus"},"description":"","gridPos":{"x":0,"y":20,"w":12,"h":8},"targets":[{"refId":"A","expr":"sum(increase(portal_onboard_requests_total{namespace=\"hr-portal\"}[1h]))","legendFormat":"onboard","datasource":{"type":"prometheus","uid":"prometheus"}},{"refId":"B","expr":"sum(increase(portal_offboard_requests_total{namespace=\"hr-portal\"}[1h]))","legendFormat":"offboard","datasource":{"type":"prometheus","uid":"prometheus"}}],"fieldConfig":{"defaults":{},"overrides":[]},"options":{"legend":{"displayMode":"list","placement":"bottom"},"tooltip":{"mode":"multi"}}},
+  {"id":12,"title":"Portal memory per pod","type":"timeseries","datasource":{"type":"prometheus","uid":"prometheus"},"description":"","gridPos":{"x":12,"y":20,"w":12,"h":8},"targets":[{"refId":"A","expr":"sum by (pod) (container_memory_working_set_bytes{namespace=\"hr-portal\",container!=\"\"})","legendFormat":"{{pod}}","datasource":{"type":"prometheus","uid":"prometheus"}}],"fieldConfig":{"defaults":{"unit":"bytes"},"overrides":[]},"options":{"legend":{"displayMode":"list","placement":"bottom"},"tooltip":{"mode":"multi"}}}
+ ]
+}

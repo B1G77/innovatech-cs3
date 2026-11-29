@@ -1,0 +1,9 @@
+# Guacamole web and guacd. "baseline" as the contract sets for desktop; the pods themselves meet
+# "restricted", and warn=restricted reports any change that would break that.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: desktop
+  labels:
+    pod-security.kubernetes.io/enforce: baseline
+    pod-security.kubernetes.io/warn: restricted # the pods below already meet restricted
