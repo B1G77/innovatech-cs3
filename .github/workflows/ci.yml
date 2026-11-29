@@ -41,6 +41,8 @@ jobs:
         with:
           terraform_version: 1.16.2
       - run: terraform fmt -check -recursive terraform
+      # terraform/lifecycle hashes the Lambda package, so it must exist before validate.
+      - run: bash lambdas/build.sh
       # No backend: validate needs no AWS access, so pull requests can run it too.
       - name: terraform validate (every root)
         run: |
