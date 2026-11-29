@@ -1,0 +1,79 @@
+# Kubernetes RBAC for people (Architecture Design §5.2). Bound to groups, never to single users,
+# so access changes by issuing a credential with another group, not by editing these bindings.
+# A person's group comes from the Organization (O=) field of their client certificate
+# (docs/parts/iam.md shows how IT issues one). Apply: kubectl apply -f k8s/rbac/rbac.yaml
+#
+#   innovatech:it-admin   cluster-admin everywhere
+#   innovatech:developer  read-only in hr-portal and hr-test; no Secrets
+#   innovatech:auditor    read-only in the whole cluster; no Secrets
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: innovatech-it-admin
+subjects:
+  - kind: Group
+    name: innovatech:it-admin
+    apiGroup: rbac.authorization.k8s.io
+roleRef:
+  kind: ClusterRole
+  name: cluster-admin
+  apiGroup: rbac.authorization.k8s.io
+---
+# The built-in "view" role: reads workloads, services, config maps and events, but not Secrets.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: innovatech-developer
+  namespace: hr-portal
+subjects:
+  - kind: Group
+    name: innovatech:developer
+    apiGroup: rbac.authorization.k8s.io
+roleRef:
+  kind: ClusterRole
+  name: view
+  apiGroup: rbac.authorization.k8s.io
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: innovatech-developer
+  namespace: hr-test
+subjects:
+  - kind: Group
+    name: innovatech:developer
+    apiGroup: rbac.authorization.k8s.io
+roleRef:
+  kind: ClusterRole
+  name: view
+  apiGroup: rbac.authorization.k8s.io
+---
+# Auditors check configuration: what runs, where, with which policies and roles. They read no
+# Secrets and no pod logs (logs may hold personal data; auditors read the masked copy in CloudWatch).
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: innovatech-auditor
+rules:
+  - apiGroups: [""]
+    resources: [namespaces, nodes, pods, services, endpoints, configmaps, serviceaccounts,
+                persistentvolumes, persistentvolumeclaims, events, limitranges, resourcequotas]
+    verbs: [get, list, watch]
+  - apiGroups: [apps, batch, autoscaling, policy, networking.k8s.io, storage.k8s.io,
+                rbac.authorization.k8s.io, discovery.k8s.io, apiextensions.k8s.io, admissionregistration.k8s.io]
+    resources: ["*"]
+    verbs: [get, list, watch]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: innovatech-auditor
+subjects:
+  - kind: Group
+    name: innovatech:auditor
+    apiGroup: rbac.authorization.k8s.io
+roleRef:
+  kind: ClusterRole
+  name: innovatech-auditor
+  apiGroup: rbac.authorization.k8s.io
