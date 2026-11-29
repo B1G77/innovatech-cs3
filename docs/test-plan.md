@@ -140,7 +140,9 @@ Onboarding time (NFR-11) and loss of access (NFR-12) are measured in T-LC-07 and
 | D-04 | Code audit | fw01 accepted SSH from any source | 9413f6a | T-SEC-03 | fixed, retest open |
 | D-05 | Code audit | Portal access log kept OIDC callback query strings | 9413f6a | T-MON-02 | fixed, retest open |
 | D-06 | Code audit | ALB deny rule had four path values (limit three) | 9413f6a | T-SEC-06 | fixed, retest open |
-| D-07 | CI, 29 Nov | Pipeline role trust did not match GitHub's immutable OIDC subject | see Git log | CI image job | fixed, retest open |
+| D-07 | CI, 29 Nov | Pipeline role trust did not match GitHub's immutable OIDC subject | see Git log | CI image job | fixed, retested: image pushed |
+| D-08 | T-LC-01, 29 Nov | `CreateIdentity` got HTTP 401: Keycloak 26.8.2 requires the `kc-admin-api` client scope on Admin API tokens | realm file + live `kcadm.sh` change | T-LC-01 | fixed, retest open |
+| D-09 | verify.sh, 29 Nov | Grafana metrics scraped on `/metrics` instead of its sub-path; verify check needed `wget` inside Prometheus | see Git log | T-MON-03 | fixed, retest open |
 
 ## 4. Summary of results
 
