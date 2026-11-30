@@ -1,0 +1,55 @@
+Hands-off onboarding after the D-10, D-12, D-20 and D-22 changes: employee 26 (Vera Ledger, invented,
+finance), 30 November 2026. Retest of D-17 and D-19 on a new VM. Times UTC (the watcher prints CET).
+
+== Request (test-hr through the portal API)
+request at 03:24:51
+201 {'id': 26, 'name': 'Vera Ledger', 'email': 'vera.fin@innovatech.test', 'department': 'Finance', 'status': 'onboarding', 'role': 'finance', 'created_at': '20
+
+== Workflow (Step Functions, CET = UTC+1; the baseline checks every minute are left out)
+execution onboard-26-1796009092 started 04:24:54
+04:24:54 Task Start
+04:24:57 Task CreateIdentity
+04:25:02 Choice OfficeSteps
+04:25:02 Task CreateWorkstation
+04:25:04 Wait WaitWorkstation
+04:26:04 Task CheckWorkstation
+04:26:05 Choice WorkstationReady
+04:26:05 Pass KeepWorkstation
+04:26:05 Pass StartBaselineChecks
+04:32:07 Task ReleaseQuarantine
+04:32:07 Wait WaitRelease
+04:32:17 Task CheckRelease
+04:32:18 Choice ReleaseDone
+04:32:18 Task CreateDesktopAccess
+04:32:21 Task Activate
+04:32:23 Task NotifyFinished
+04:32:23 Succeed Done
+END SUCCEEDED 04:32:24  
+CheckBaseline ran 6 times (once a minute) before the release.
+
+== Baseline on the new VM ws-26 (SSM node registered 03:25:41 UTC)
+State Manager started ApplyAnsible once (03:25:52 UTC); it ended Success at 03:31:57 UTC.
+Association innovatech-cs3-ansible-ws-finance: Success. No second run started, so the double start of
+D-19 did not recur this time. No apt lock failure (D-17): the first baseline passed at its first run.
+/etc/innovatech/compliance: app_role=finance, baseline=ok
+openssh-server not installed; nothing listening on 22; no nft rule for port 22 (D-20 from the first boot)
+finance applications: gnucash, libreoffice-calc
+The baseline scheduled its update reboot; the VM came back at 03:32:17 UTC.
+
+== First login and desktop (headless browser, invented test account)
+03:33:15 first login started (temporary password from innovatech-cs3/initial-password/26)
+03:33:20 required action CONFIGURE_TOTP done
+03:33:21 required action UPDATE_PASSWORD done
+03:33:22 portal open
+03:33:34 signed in: portal /
+PASS  only the own connection ws-26 is visible
+03:33:37 Guacamole opened the only connection directly
+03:34:02 own desktop ws-26: session open, no error dialog (25 s after /desktop/)
+PASS  own desktop ws-26 opens
+03:34:12 direct link to connection id 1: dialog='The requested connection does not exist. Please check the connection name and try again.\n\nHomeReconnectLogout The requested connection does not exist. Please check the connection name and try again.\n\n'
+PASS  the direct link to another connection opens no session
+
+Result: PASS. Request to active 7 min 32 s (03:24:51 to 03:32:23), request to the first own desktop
+9 min 11 s (03:34:02). D-17 retested: the first baseline of a new VM passed. D-19 retested in part: the
+new ApplyAnsible document ran once and succeeded; the flock path was not exercised because State
+Manager did not start a second run.

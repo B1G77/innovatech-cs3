@@ -5,7 +5,7 @@ author: Gonçalo Garcia Queiroz Barradas
 date: 30 November 2026
 ---
 
-Status: draft of 29 November 2026, written with AI support (amber zone, logged in `docs/ai-usage-log.md`). Figures come from AWS Cost Explorer (unblended cost, account 286439316079, all regions). Cost Explorer runs about one day behind, so the session of 29 November is not complete in these numbers. **[to update]** the tables on 2 December with the final November figures.
+Status: draft of 29 November 2026, updated 30 November, written with AI support (amber zone, logged in `docs/ai-usage-log.md`). Figures come from AWS Cost Explorer (unblended cost, account 286439316079, all regions). Cost Explorer runs about one day behind, so the session of 29 November is not complete in these numbers. **[to update]** the tables on 2 December with the final November figures.
 
 ## 1. How I manage cost
 
@@ -60,7 +60,9 @@ The 18 November total of 10.91 USD mixes both cases: at least 5.82 of it is CS2 
 | Everything else between sessions: 5 secrets (plus one first-login password per new employee), stopped RDS storage, CloudWatch, ECR, S3 | per secret-month, per GB-month | 0.10 USD/day, measured 19 to 28 November |
 | **Between sessions** | | **about 1.30 USD per day**, 92 % of it the VPN |
 
-**[to update]** with the measured cost of the 29 November session once Cost Explorer shows it.
+**Measured, 29 November.** Cost Explorer showed 1.59 USD for 29 November on the morning of 30 November, still marked as an estimate: Virtual Private Cloud 1.26 (the Site-to-Site VPN all day plus the NAT gateway), EC2 - Other 0.17 (EBS, NAT data), RDS 0.08, EC2 compute 0.04, Systems Manager 0.02, CloudWatch and Secrets Manager 0.02. The VPN makes up most of the day, as section 3 predicts. 30 November had no figures yet.
+
+**The session of 29 to 30 November.** The cluster, NAT gateway and ALB ran from 23:33 UTC on 29 November to about 03:45 UTC on 30 November: about 4.2 hours, so about 1 USD at 0.23 USD per hour. The session ran the real workstation tests, so the Netlab VMs did the heavy work; Netlab costs Innovatech nothing in this setup. **[to update]** on 2 December with the final Cost Explorer figures for 29 and 30 November.
 
 **Month at this rate.** Twenty four-hour sessions cost about 18 USD; thirty idle days with the VPN cost about 39 USD. That makes about 57 USD per month, **above the 50 USD budget**. Without the VPN the month costs about 21 USD.
 
