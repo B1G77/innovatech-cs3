@@ -94,7 +94,7 @@ NetworkPolicies in `identity` (on top of default-deny and DNS) let in Traefik, t
 
 ## Database roles
 
-`k8s/identity/db-init.yaml` runs as a Job with the RDS master secret at every deploy. Every statement is idempotent.
+`k8s/identity/db-init.yaml` runs as a Job with the RDS master login at every deploy. `scripts/db-master.sh` puts that login in the Secret `hr-portal/db-master` for the run and deletes it after, so no master copy stays in the cluster. Every statement is idempotent.
 
 | Role | Rights |
 |---|---|

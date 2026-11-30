@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Starts a working session: database on, cluster up (platform root), namespaces and network
-# policies, database secret, schema. Check the result with scripts/verify.sh.
+# policies, schema. Check the result with scripts/verify.sh.
 # The persistent roots (terraform/network, terraform/data) are applied by hand, once.
 # Terraform shows its plan and waits for "yes": read it before you answer.
 set -euo pipefail
@@ -36,21 +36,19 @@ for ns in default $(kubectl get -f k8s/namespaces.yaml -o name | cut -d/ -f2); d
   kubectl -n "$ns" apply -f k8s/default-policies.yaml
 done
 
-# Database credentials: read from Secrets Manager and piped into a Kubernetes Secret, never written to disk.
+# Schema: CREATE ... IF NOT EXISTS, so a redeploy leaves existing data alone. The Job runs as the RDS
+# master; its login is in the cluster only while the Job runs (scripts/db-master.sh, defect D-12).
 aws rds wait db-instance-available --db-instance-identifier $DB
-endpoint=$(terraform -chdir=terraform/data output -raw db_endpoint)
-dbname=$(terraform -chdir=terraform/data output -raw db_name)
-secret=$(terraform -chdir=terraform/data output -raw db_secret_arn)
-aws secretsmanager get-secret-value --secret-id "$secret" --query SecretString --output text |
-  python3 -c 'import json,sys; s=json.load(sys.stdin); h,d=sys.argv[1:]; print(f"PGHOST={h}\nPGPORT=5432\nPGDATABASE={d}\nPGUSER={s["username"]}\nPGPASSWORD={s["password"]}\nPGSSLMODE=require")' "$endpoint" "$dbname" |
-  kubectl -n hr-portal create secret generic db-credentials --from-env-file=/dev/stdin --dry-run=client -o yaml | kubectl apply -f -
-
-# Schema: CREATE ... IF NOT EXISTS, so a redeploy leaves existing data alone.
+kubectl -n hr-portal delete secret db-credentials --ignore-not-found  # the long-lived copy before D-12
+scripts/db-master.sh create
+trap 'scripts/db-master.sh delete' EXIT
 kubectl -n hr-portal create configmap db-schema --from-file=schema.sql=db/schema.sql --dry-run=client -o yaml | kubectl apply -f -
 kubectl -n hr-portal delete job db-migrate --ignore-not-found
 kubectl apply -f k8s/db-migrate.yaml
 kubectl -n hr-portal wait --for=condition=complete job/db-migrate --timeout=300s
 kubectl -n hr-portal logs job/db-migrate
+scripts/db-master.sh delete
+trap - EXIT
 # The CloudFront distribution (persistent, terraform/ops) points at this session's ALB. The update is
 # applied only when it changes nothing but the distribution's origin.
 if [ -d terraform/ops ] && terraform -chdir=terraform/platform output -raw alb_dns >/dev/null 2>&1; then

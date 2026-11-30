@@ -2,7 +2,7 @@
 # Identity part of a session: database roles (hr_app, keycloak) and the test employees, then
 # Keycloak with realm innovatech. Secrets go from Secrets Manager (innovatech-cs3/identity,
 # terraform/identity) straight into Kubernetes Secrets through pipes, never to disk.
-# Runs after scripts/deploy.sh has built the cluster, the namespaces, db-credentials and the schema.
+# Runs after scripts/deploy.sh has built the cluster, the namespaces and the schema.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 export AWS_PROFILE=${AWS_PROFILE:-Goncalo} AWS_DEFAULT_REGION=${AWS_DEFAULT_REGION:-eu-central-1} AWS_PAGER=""
@@ -45,10 +45,14 @@ kubectl -n identity apply -f k8s/default-policies.yaml
 echo "Database roles hr_app and keycloak, database keycloak, test employees..."
 printf '%s' "$identity" | secret_from_env hr-portal identity-db \
   HR_APP_DB_PASSWORD hr_app_db_password KEYCLOAK_DB_PASSWORD keycloak_db_password
+scripts/db-master.sh create  # the RDS master login, only while the Job runs
+trap 'scripts/db-master.sh delete' EXIT
 kubectl -n hr-portal delete job identity-db-init --ignore-not-found
 kubectl apply -f k8s/identity/db-init.yaml
 kubectl -n hr-portal wait --for=condition=complete job/identity-db-init --timeout=300s
 kubectl -n hr-portal logs job/identity-db-init | sort | uniq -c
+scripts/db-master.sh delete
+trap - EXIT
 
 echo "Keycloak..."
 printf '%s' "$identity" | secret_from_env identity keycloak-secrets \

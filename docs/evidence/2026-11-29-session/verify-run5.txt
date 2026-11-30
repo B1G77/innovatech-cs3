@@ -1,0 +1,91 @@
+PASS  3 nodes Ready
+PASS  agents in two zones
+PASS  server runs no workloads (taint)
+PASS  schema job completed
+PASS  default-deny in every namespace except the kube-* ones
+PASS  hr-portal reaches the database
+PASS  hr-test cannot reach the database
+PASS  RDS master login not left in the cluster (D-12)
+PASS  portal signs in to the database as hr_app
+PASS  RDS: gp2, encrypted, private, deletion protection
+PASS  no node has a public IP
+PASS  no password value in the code (tracked and untracked files)
+PASS  destroy.sh never destroys the network or data roots
+
+Account matrix (Architecture Design 5.4)
+                            test-hr         test-developer  test-finance    test-it         no token        
+sign in (password + TOTP)   ALLOWED         ALLOWED         ALLOWED         ALLOWED         -               
+GET /api/me (own record)    ALLOWED         ALLOWED         ALLOWED         ALLOWED         -               
+GET /api/employees (all)    ALLOWED         BLOCKED         BLOCKED         ALLOWED         BLOCKED         
+GET another employee        ALLOWED         BLOCKED         BLOCKED         ALLOWED         -               
+POST onboard (empty form)   ALLOWED         BLOCKED         BLOCKED         ALLOWED         -               
+POST offboard (unknown id)  ALLOWED         BLOCKED         BLOCKED         ALLOWED         -               
+GET /api/audit              BLOCKED         BLOCKED         BLOCKED         ALLOWED         -               
+
+PASS  account matrix: all four test accounts and all targets ran
+PASS  test-hr: sign in (password + TOTP) is ALLOWED
+PASS  test-hr: GET /api/me (own record) is ALLOWED
+PASS  test-hr: GET /api/employees (all) is ALLOWED
+PASS  test-hr: GET another employee is ALLOWED
+PASS  test-hr: POST onboard (empty form) is ALLOWED
+PASS  test-hr: POST offboard (unknown id) is ALLOWED
+PASS  test-hr: GET /api/audit is BLOCKED
+PASS  test-developer: sign in (password + TOTP) is ALLOWED
+PASS  test-developer: GET /api/me (own record) is ALLOWED
+PASS  test-developer: GET /api/employees (all) is BLOCKED
+PASS  test-developer: GET another employee is BLOCKED
+PASS  test-developer: POST onboard (empty form) is BLOCKED
+PASS  test-developer: POST offboard (unknown id) is BLOCKED
+PASS  test-developer: GET /api/audit is BLOCKED
+PASS  test-finance: sign in (password + TOTP) is ALLOWED
+PASS  test-finance: GET /api/me (own record) is ALLOWED
+PASS  test-finance: GET /api/employees (all) is BLOCKED
+PASS  test-finance: GET another employee is BLOCKED
+PASS  test-finance: POST onboard (empty form) is BLOCKED
+PASS  test-finance: POST offboard (unknown id) is BLOCKED
+PASS  test-finance: GET /api/audit is BLOCKED
+PASS  test-it: sign in (password + TOTP) is ALLOWED
+PASS  test-it: GET /api/me (own record) is ALLOWED
+PASS  test-it: GET /api/employees (all) is ALLOWED
+PASS  test-it: GET another employee is ALLOWED
+PASS  test-it: POST onboard (empty form) is ALLOWED
+PASS  test-it: POST offboard (unknown id) is ALLOWED
+PASS  test-it: GET /api/audit is ALLOWED
+PASS  no token: GET /api/employees (all) is BLOCKED
+PASS  portal answers through CloudFront (/healthz = 200)
+PASS  HTTP is redirected to HTTPS
+PASS  Keycloak admin console blocked at the edge (/auth/admin = 403)
+PASS  master realm blocked at the edge (/auth/realms/master = 403)
+PASS  metrics blocked at the edge (/metrics = 403)
+PASS  ALB unreachable without CloudFront
+PASS  container logs reach CloudWatch (last 10 min)
+PASS  node journal reaches CloudWatch (last 10 min)
+PASS  k3s audit log reaches CloudWatch (last 10 min)
+PASS  every cs3 log group has a retention period
+PASS  Fluent Bit runs on all 3 nodes
+PASS  e-mail address masked before CloudWatch (probe pod)
+PASS  no plain e-mail address in a 1-hour log sample
+PASS  Grafana answers through CloudFront
+PASS  Grafana login goes to Keycloak
+PASS  Prometheus: every active target up
+PASS  Prometheus: portal target up
+PASS  portal alert rules loaded
+PASS  only Fluent Bit and node-exporter use the host network in observability
+PASS  budget innovatech-cs3-monthly exists with 4 notifications
+PASS  alert topic has a confirmed e-mail subscription
+PASS  Guacamole answers through CloudFront (/desktop/ = 200)
+PASS  guacd running
+PASS  Guacamole web running
+PASS  guacamole database initialised (Job complete)
+PASS  RDS master login not left in namespace desktop
+PASS  guacd may only reach 10.10.10.0/24 on 3389
+PASS  Guacamole REST login with the Lambdas' admin account
+PASS  state machines innovatech-cs3-onboard and -offboard exist
+PASS  lifecycle poller schedule enabled
+PASS  GDPR anonymise schedule enabled
+PASS  lifecycle poller ran in the last 10 minutes without errors
+PASS  RBAC: it-admin may do everything
+PASS  RBAC: developer reads pods in hr-portal
+PASS  RBAC: developer cannot read secrets in hr-portal
+PASS  RBAC: developer cannot change deployments in hr-portal
+PASS  RBAC: auditor lists nodes but reads no secrets

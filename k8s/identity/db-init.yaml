@@ -1,7 +1,7 @@
 # Database roles for the identity part, run by scripts/deploy.d/20-identity.sh after db-migrate.
-# Runs in hr-portal because that namespace holds the master credentials (Secret db-credentials)
-# and the allow-db-egress policy. The two passwords come from Secret identity-db, which the
-# deploy step builds from Secrets Manager. Every statement is idempotent.
+# Runs in hr-portal because that namespace has the allow-db-egress policy. scripts/db-master.sh puts
+# the master login there (Secret db-master) for this run only. The two role passwords come from
+# Secret identity-db, which the deploy step builds from Secrets Manager. Every statement is idempotent.
 apiVersion: v1
 kind: ConfigMap
 metadata: {name: identity-db-sql, namespace: hr-portal}
@@ -61,7 +61,7 @@ spec:
             - -c
             - exec psql -v ON_ERROR_STOP=1 -v hr_pw="$HR_APP_DB_PASSWORD" -v kc_pw="$KEYCLOAK_DB_PASSWORD" -f /sql/identity-db.sql
           envFrom:
-            - secretRef: {name: db-credentials} # master user, PG* variables
+            - secretRef: {name: db-master} # master user, PG* variables (short-lived)
             - secretRef: {name: identity-db} # HR_APP_DB_PASSWORD, KEYCLOAK_DB_PASSWORD
           securityContext:
             allowPrivilegeEscalation: false

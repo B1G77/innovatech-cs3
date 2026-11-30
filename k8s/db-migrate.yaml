@@ -1,6 +1,6 @@
 # Applies db/schema.sql (ConfigMap db-schema, created by scripts/deploy.sh) to the hr database.
-# Credentials come from the Secret db-credentials (PG* variables), which deploy.sh builds from
-# Secrets Manager at deploy time; nothing secret is stored in git.
+# Credentials come from the short-lived Secret db-master (PG* variables), which scripts/db-master.sh
+# builds from Secrets Manager for this run only; nothing secret is stored in git.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata: {name: allow-db-egress, namespace: hr-portal}
@@ -30,7 +30,7 @@ spec:
         - name: psql
           image: postgres:18.6
           command: [psql, -v, ON_ERROR_STOP=1, -f, /schema/schema.sql]
-          envFrom: [{secretRef: {name: db-credentials}}]
+          envFrom: [{secretRef: {name: db-master}}]
           securityContext:
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true

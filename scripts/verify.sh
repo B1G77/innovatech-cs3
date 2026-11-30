@@ -38,6 +38,8 @@ check "schema job completed" bash -c 'kubectl -n hr-portal get job db-migrate -o
 check "default-deny in every namespace except the kube-* ones" bash -c 'for ns in $(kubectl get ns -o name | cut -d/ -f2 | grep -v -E "^kube-"); do kubectl -n "$ns" get networkpolicy default-deny >/dev/null || exit 1; done'
 check "hr-portal reaches the database" [ "$(probe hr-portal)" = ALLOWED ]
 check "hr-test cannot reach the database" [ "$(probe hr-test)" = BLOCKED ]
+check "RDS master login not left in the cluster (D-12)" bash -c '[ -z "$(kubectl get secrets -A --no-headers 2>/dev/null | grep -E " (db-master|db-credentials) ")" ]'
+check "portal signs in to the database as hr_app" bash -c '[ "$(kubectl -n hr-portal get configmap portal-config -o jsonpath="{.data.PGUSER}")" = hr_app ]'
 check "RDS: gp2, encrypted, private, deletion protection" bash -c '[ "$(aws rds describe-db-instances --db-instance-identifier innovatech-cs3 --query "DBInstances[0].[StorageType,StorageEncrypted,PubliclyAccessible,DeletionProtection]" --output text)" = "$(printf "gp2\tTrue\tFalse\tTrue")" ]'
 check "no node has a public IP" bash -c '[ -z "$(aws ec2 describe-instances --filters Name=tag:Case,Values=cs3 Name=instance-state-name,Values=running --query "Reservations[].Instances[].PublicIpAddress" --output text)" ]'
 check "no password value in the code (tracked and untracked files)" bash -c '[ -n "$(git ls-files --cached --others --exclude-standard -- terraform k8s db scripts)" ] && ! git grep --untracked -n -i -E "password *[:=] *[^ ]" -- terraform k8s db scripts | grep -v -E "manage_master_user_password|PGPASSWORD=\{|PGPASSWORD=\\\$"'

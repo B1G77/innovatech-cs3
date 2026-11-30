@@ -202,7 +202,7 @@ Run commands from the repository root. All `aws` and `kubectl` commands below ar
 
 **When to use.** Check HR data, investigate a stopped database or recover from backup.
 
-**Before you start.** RDS instance `innovatech-cs3`; the recovery time in UTC. `scripts/psql.sh` uses `hr-portal/db-credentials` (master login), needs a live cluster and opens database `hr`.
+**Before you start.** RDS instance `innovatech-cs3`; the recovery time in UTC. `scripts/psql.sh` runs as the master login (short-lived Secret `hr-portal/db-master`, deleted after each run), needs a live cluster and opens database `hr`.
 
 **Steps**
 
@@ -240,7 +240,7 @@ Run commands from the repository root. All `aws` and `kubectl` commands below ar
 
 | Secret | Holds | Created by | Used by |
 |---|---|---|---|
-| RDS-managed `rds!db-…` | Database master login | `terraform/data` (RDS manages it) | `scripts/deploy.sh` (`hr-portal/db-credentials`), `scripts/psql.sh` |
+| RDS-managed `rds!db-…` | Database master login | `terraform/data` (RDS manages it) | `scripts/db-master.sh` puts it in `hr-portal/db-master` only while the schema Job, the role Job (hook 20) or `scripts/psql.sh` runs |
 | `innovatech-cs3/identity` | Keycloak admin, client secrets (hr-portal, grafana, lifecycle), `hr_app` and Keycloak database passwords, test-account passwords and TOTP seeds | `terraform/identity` (`random_password`) | Deploy hooks 20 and 30, lifecycle Lambdas, `verify.d/30-accounts.sh` |
 | `innovatech-cs3/guacamole`, `innovatech-cs3/guacamole-db` | Guacamole admin and database logins | `terraform/ops` | Deploy hook 50, `lifecycle-guacamole` Lambda |
 | `innovatech-cs3/vsphere` | vCenter login for mgmt01 | `terraform/office` creates it empty; `scripts/office/put-vsphere-secret.sh` fills it | `workstation.py` on mgmt01 |
@@ -249,7 +249,7 @@ Run commands from the repository root. All `aws` and `kubectl` commands below ar
 
 **Steps**
 
-1. **Database master.** Use RDS-managed rotation on the secret from `terraform -chdir=terraform/data output -raw db_secret_arn`, then rerun `scripts/deploy.sh` (with `PORTAL_TAG` pinned) so `hr-portal/db-credentials` gets the new value.
+1. **Database master.** Use RDS-managed rotation on the secret from `terraform -chdir=terraform/data output -raw db_secret_arn`, No cluster step follows: each use reads the current value from Secrets Manager. The portal and the lifecycle Lambdas sign in as `hr_app`, so a rotation never affects them.
 2. **Identity and Guacamole values.** Replace the one `random_password` in a reviewed plan, for example `terraform -chdir=terraform/identity apply -replace='random_password.plain["hr_portal_client_secret"]'`. Then rerun the hook that loads it (`scripts/deploy.d/20-identity.sh`, `30-portal.sh` or `50-desktop.sh`). Keycloak reads its realm import only on first start: also change a client secret or user password in the Keycloak admin console, or the two sides no longer match.
 3. **vCenter.** Change the password in vCenter, update `~/.config/claude-secrets/vsphere.env` and run `scripts/office/put-vsphere-secret.sh`.
 4. **Workstation login.** Destroy and recreate is the clean path. For a running VM, set a new password inside the VM over the management channel and write the same value to `innovatech-cs3/workstation/ws-<id>`.
