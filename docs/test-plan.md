@@ -138,7 +138,7 @@ Onboarding time (NFR-11) and loss of access (NFR-12) are measured in T-LC-07 and
 | D-02 | Code audit | Baseline gate accepted any successful association | 9413f6a | T-LC-03 | fixed, retested: the gate held ws-15 and ws-16 while their associations failed |
 | D-03 | Code audit | Two workstations could get the same IP | 9413f6a, c6feb57 | T-LC-02 | fixed, retested: four workstations got .115 to .118 |
 | D-04 | Code audit | fw01 accepted SSH from any source | 9413f6a | T-SEC-03 | fixed, retest open |
-| D-05 | Code audit | Portal access log kept OIDC callback query strings | 9413f6a | T-MON-02 | fixed, retest open |
+| D-05 | Code audit | Portal access log kept OIDC callback query strings | 9413f6a | T-MON-02 | fixed, retested: 35 callback lines in 24 h, none with a query string (`D-05-retest-callback-log.txt`) |
 | D-06 | Code audit | ALB deny rule had four path values (limit three) | 9413f6a | T-SEC-06 | fixed, retest open |
 | D-07 | CI, 29 Nov | Pipeline role trust did not match GitHub's immutable OIDC subject | see Git log | CI image job | fixed, retested: image pushed |
 | D-08 | T-LC-01, 29 Nov | `CreateIdentity` got HTTP 401: Keycloak 26.8.2 requires the `kc-admin-api` client scope on Admin API tokens | realm file + live `kcadm.sh` change | T-LC-01 | fixed, retest open |

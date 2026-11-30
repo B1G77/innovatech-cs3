@@ -1,0 +1,12 @@
+D-05 retest: the portal access log keeps no OIDC callback query string (30 November 2026, UTC)
+
+1. Live portal pods (hr-portal), logs since their restart at 03:17: the only callback line
+   {"time": "2026-11-30T03:23:24.832+00:00", "level": "info", "logger": "uvicorn.access", "msg": "10.42.1.40:42074 - \"GET /callback HTTP/1.1\" 303"}
+   (employee 19 signing in for the T-SEC-05 retest): path only, no code or state parameter.
+
+2. CloudWatch Logs Insights, log group /innovatech-cs3/containers, last 24 hours, 03:28 UTC:
+   filter @message like /GET \/(test\/)?callback/
+   | stats count(*) as total, sum(strcontains(@message, "callback?")) as with_query
+   Result: total 35, with_query 0 (46732 records scanned).
+
+Result: PASS. Callbacks of both portals are logged without their query string.
