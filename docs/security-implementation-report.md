@@ -179,7 +179,7 @@ Secrets live in AWS Secrets Manager. Deploy scripts pipe them into Kubernetes Se
 - CloudWatch Logs: container logs with e-mail addresses masked by Fluent Bit (30 days), k3s API audit log (90 days), VPC flow logs (14 days), Lambda logs (14 days).
 - CloudTrail through the Fontys organisation trail.
 - fw01 and workstation drops log with the prefixes `FW-DROP` and `WS-DROP` in the host journal. They are not shipped to CloudWatch **[to decide]**.
-- Alerts by e-mail through SNS. The subscription still waits for Gonçalo's confirmation **[to confirm]**.
+- Alerts by e-mail through SNS to a confirmed subscriber: CloudWatch alarms, budget notices and the lifecycle notices (T-LC-12, T-MON-04).
 
 ## 7. Security defects found and fixed during testing
 

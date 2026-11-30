@@ -1,0 +1,123 @@
+T-LC-12: HR receives lifecycle e-mail, 30 November 2026. Employee 31 (Lena Notify, invented, it-admin).
+Method: Guacamole scaled to 0 during the first onboarding and the first offboarding, so the desktop step fails
+(as in T-LC-10/11); then Guacamole back and a retry from the portal API. Operator times UTC; workflow times CET.
+
+== Operator log
+# T-LC-12 run, 2026-11-30
+09:16:38 guacamole scaled to 0 (desktop step must fail)
+09:16:38 onboard request:
+201 {'id': 31, 'name': 'Lena Notify', 'email': 'lena.it@innovatech.test', 'department': 'IT', 'status': 'onboarding', 'role': 'it-admin', 'c
+09:26:34 onboarding 1 ended FAILED at CreateDesktopAccess (HTTP 503, 5 attempts); NotifyFailure 09:26:11
+deployment "guacamole" successfully rolled out
+09:27:02 guacamole back (/desktop/ 200); retry request:
+200 {'id': 31, 'name': 'Lena Notify', 'email': 'lena.it@innovatech.test', 'department': 'IT', 'status': 'onboarding', 'r
+09:29:58 onboarding retry SUCCEEDED; NotifyFinished 09:29:46
+09:30:13 guacamole scaled to 0; offboard request:
+200 {'id': 31, 'name': 'Lena Notify', 'email': 'lena.it@innovatech.test', 'department': 'IT', 'status': 'offboarding', '
+09:31:57 offboarding 1 ended FAILED at RemoveDesktopAccess (HTTP 503, 5 attempts); NotifyFailure 09:31:46
+deployment "guacamole" successfully rolled out
+09:32:24 guacamole back; retry request:
+200 {'id': 31, 'name': 'Lena Notify', 'email': 'lena.it@innovatech.test', 'department': 'IT', 'status': 'offboarding', '
+09:33:22 done
+
+== lc12-onb1
+execution onboard-31-1796030199 started 10:17:28
+10:17:28 Task Start
+10:17:31 Task CreateIdentity
+10:17:35 Choice OfficeSteps
+10:17:35 Task CreateWorkstation
+10:17:37 Wait WaitWorkstation
+10:18:37 Task CheckWorkstation
+10:18:37 Choice WorkstationReady
+10:18:37 Pass KeepWorkstation
+10:18:37 Pass StartBaselineChecks
+10:24:39 Task ReleaseQuarantine
+10:24:39 Wait WaitRelease
+10:24:49 Task CheckRelease
+10:24:50 Choice ReleaseDone
+10:24:50 Task CreateDesktopAccess
+10:24:52 TaskFailed TransientError {"errorMessage":"POST /desktop/api/tokens: HTTP 503","errorType":"TransientError" ...
+10:24:58 TaskFailed TransientError {"errorMessage":"POST /desktop/api/tokens: HTTP 503","errorType":"TransientError" ...
+10:25:08 TaskFailed TransientError {"errorMessage":"POST /desktop/api/tokens: HTTP 503","errorType":"TransientError" ...
+10:25:28 TaskFailed TransientError {"errorMessage":"POST /desktop/api/tokens: HTTP 503","errorType":"TransientError" ...
+10:26:09 TaskFailed TransientError {"errorMessage":"POST /desktop/api/tokens: HTTP 503","errorType":"TransientError" ...
+10:26:09 Task RecordFailure
+10:26:11 Task NotifyFailure
+10:26:11 Fail Failed
+10:26:11 ExecutionFailed OnboardingFailed A step failed; the state before RecordFailure in the graph is the one that failed.
+END FAILED 10:26:11 OnboardingFailed A step failed; the state before RecordFailure in the graph is the one that failed.
+
+== lc12-onb2
+execution onboard-31-1796030823 started 10:27:28
+10:27:28 Task Start
+10:27:28 Task CreateIdentity
+10:27:32 Choice OfficeSteps
+10:27:32 Task CreateWorkstation
+10:27:32 Wait WaitWorkstation
+10:28:32 Task CheckWorkstation
+10:28:32 Choice WorkstationReady
+10:28:32 Pass KeepWorkstation
+10:28:32 Pass StartBaselineChecks
+10:29:33 Task ReleaseQuarantine
+10:29:33 Wait WaitRelease
+10:29:43 Task CheckRelease
+10:29:43 Choice ReleaseDone
+10:29:43 Task CreateDesktopAccess
+10:29:45 Task Activate
+10:29:46 Task NotifyFinished
+10:29:46 Succeed Done
+END SUCCEEDED 10:29:46  
+
+== lc12-off1
+execution offboard-31-1796031014 started 10:30:28
+10:30:28 Task Start
+10:30:28 Task DisableIdentity
+10:30:29 Choice OfficeSteps
+10:30:29 Task RemoveDesktopAccess
+10:30:29 TaskFailed TransientError {"errorMessage":"POST /desktop/api/tokens: HTTP 503","errorType":"TransientError" ...
+10:30:35 TaskFailed TransientError {"errorMessage":"POST /desktop/api/tokens: HTTP 503","errorType":"TransientError" ...
+10:30:45 TaskFailed TransientError {"errorMessage":"POST /desktop/api/tokens: HTTP 503","errorType":"TransientError" ...
+10:31:05 TaskFailed TransientError {"errorMessage":"POST /desktop/api/tokens: HTTP 503","errorType":"TransientError" ...
+10:31:45 TaskFailed TransientError {"errorMessage":"POST /desktop/api/tokens: HTTP 503","errorType":"TransientError" ...
+10:31:45 Task RecordFailure
+10:31:46 Task NotifyFailure
+10:31:46 Fail Failed
+10:31:46 ExecutionFailed OffboardingFailed A step failed; the state before RecordFailure in the graph is the one that failed.
+END FAILED 10:31:46 OffboardingFailed A step failed; the state before RecordFailure in the graph is the one that failed.
+
+== lc12-off2
+execution offboard-31-1796031145 started 10:32:28
+10:32:28 Task Start
+10:32:28 Task DisableIdentity
+10:32:29 Choice OfficeSteps
+10:32:29 Task RemoveDesktopAccess
+10:32:31 Task BlockWorkstation
+10:32:31 Choice BlockSent
+10:32:31 Wait WaitBlock
+10:32:41 Task CheckBlock
+10:32:42 Choice BlockDone
+10:32:42 Task DestroyWorkstation
+10:32:42 Wait WaitDestroy
+10:33:12 Task CheckDestroy
+10:33:12 Choice DestroyDone
+10:33:12 Task Finish
+10:33:13 Task NotifyFinished
+10:33:13 Succeed Done
+END SUCCEEDED 10:33:13  
+
+== Notices sent (Step Functions sns:publish to topic innovatech-cs3-alerts, subjects from terraform/lifecycle/asl/)
+10:26:11 CET  "Onboarding failed"    Onboarding failed for employee 31 at step <failed step>. See the execution graph in Step Functions.
+10:29:46 CET  "Onboarding finished"
+10:31:46 CET  "Offboarding failed"
+10:33:13 CET  "Offboarding finished"
+The CloudWatch alarms innovatech-cs3-onboard-failed and -offboard-failed also e-mail the same topic.
+
+== Delivery (CloudWatch AWS/SNS, topic innovatech-cs3-alerts, 09:03 to 09:34 UTC, 5-minute sums)
+NumberOfMessagesPublished      10:03=3 10:08=1 10:13=3 10:23=3 10:28=3  (13)
+NumberOfNotificationsDelivered 10:03=3 10:08=1 10:13=3 10:23=3 10:28=3  (13)
+NumberOfNotificationsFailed    all 0
+(bins printed in CET; they include the deploy-time ALB alarms and the T-MON-04 test alarm)
+
+Result: the four notices were published and delivered to the confirmed e-mail subscriber (SNS delivered = accepted
+by the receiving mail server). Gonçalo checks the inbox for the four subjects and the failed step in both failure
+mails [to confirm].

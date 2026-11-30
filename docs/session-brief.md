@@ -9,17 +9,17 @@ the design spec and the detail is in the week plan.
 
 ## 1. Next step
 
-**State on 30 Nov, 03:45 UTC.** All work is on `main`. The real workstation tests ran: 43 of 49 test cases pass,
-4 pass in part, 0 fail, 2 are blocked (summary in `docs/test-plan.md` §4, evidence in
-`docs/evidence/2026-11-29-session/`). All 22 defects are fixed and retested (D-19 in part). Gonçalo decided
-D-10, D-12 and D-20 on 30 Nov; they are built and tested. Drafts ready for his review:
-`docs/security-implementation-report.md` (five risks marked [to decide]) and `docs/cost-report.md`.
-Cluster destroyed and database stopped at the end of the session; network, data, VPN and the Netlab VMs stay.
+**State on 30 Nov, 09:35 UTC.** All work is on `main`. 45 of 49 test cases pass, 4 pass in part, none fail or are
+blocked (`docs/test-plan.md` §4, evidence in `docs/evidence/2026-11-29-session/`). All 22 defects are fixed and
+retested (D-19 in part). The SNS subscription is confirmed; the e-mail tests ran (inbox content to confirm by Gonçalo).
+Drafts for his review: `docs/security-implementation-report.md` (five risks [to decide]) and `docs/cost-report.md`.
+Platform deployed on 30 Nov 09:14 UTC for the feedback session: run `scripts/destroy.sh` afterwards.
+Demo and explainer guide: https://claude.ai/artifact/MGHbhQzS2R76BtxYVSesUW (private).
 
-**Gonçalo still has to:** confirm the SNS alert e-mail (unblocks T-LC-12, T-COST-01 and the SNS part of
-T-MON-04); write the individual reflection; fill his columns in `docs/ai-usage-log.md`; confirm A1–A7 and the
-first-login approach; decide the [to decide] items in the security report. **Next for the AI:** final cost
-figures on 2 Dec, the presentation (Slides artifact), the final operational documentation.
+**Gonçalo still has to:** write `docs/reflection.md`; fill his columns in `docs/ai-usage-log.md`; confirm A1–A7
+(`docs/analysis-requirements.md` §2) and the first-login approach; decide the security report §8 risks; check the
+inbox for the T-LC-12 and T-MON-04 mails. **Next for the AI:** final cost figures on 2 Dec, the presentation
+(Slides artifact), the combined operational documentation, the Git export.
 
 **Design meeting with Toon (date to confirm). Bring: `docs/review-and-demo.md` (status, demo, how it
 works), the Architecture Design, the AWS-icon network diagram. Then Phase 2 (spec §6 steps 4–8).**

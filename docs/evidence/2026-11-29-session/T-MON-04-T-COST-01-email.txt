@@ -1,0 +1,23 @@
+T-MON-04 (e-mail part) and T-COST-01 after Gonçalo confirmed the SNS e-mail subscription, 30 November 2026 (UTC)
+The subscriber address is not recorded here (personal data).
+
+== Subscription
+Topic innovatech-cs3-alerts: one e-mail subscription, state CONFIRMED (was PendingConfirmation until 30 Nov).
+
+== T-MON-04, e-mail part: CloudWatch test alarm
+09:15:48 aws cloudwatch set-alarm-state --alarm-name innovatech-cs3-alb-unhealthy --state-value ALARM
+         --state-reason "T-MON-04 test by the operator: forced state, no real fault"
+alarm history: 10:15:49 CET "Successfully executed action arn:aws:sns:eu-central-1:286439316079:innovatech-cs3-alerts"
+The alarm returns to OK at its next evaluation (OK action also e-mails).
+Delivery: Gonçalo checks the inbox for "ALARM: innovatech-cs3-alb-unhealthy" at about 10:15 CET [to confirm].
+
+== T-COST-01: budget and notices
+Budget innovatech-cs3-monthly: 50.0 USD, MONTHLY. Actual spend 103.512 USD, forecast 104.064 USD (account level).
+Notices (all state ALARM, all with subscriber = SNS topic innovatech-cs3-alerts):
+  ACTUAL > 50 %, ACTUAL > 80 %, ACTUAL > 100 %, FORECASTED > 100 %
+Matches terraform/ops/alerts.tf. The thresholds were crossed in early November by Case Study 2 (Route 53 Resolver,
+OpenSearch: see docs/cost-report.md section 2), before the subscription was confirmed, so AWS Budgets sends no new
+notice this month. CS3 itself cost less than 5 USD in November (cost report section 2).
+
+Result: T-COST-01 partly pass: budget, notices and confirmed subscription match the design; the account spend is over
+budget because of CS2. T-MON-04 e-mail part: SNS publish succeeded; delivery to confirm by Gonçalo.
