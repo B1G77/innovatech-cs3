@@ -5,17 +5,20 @@ The onboarding workflow in AWS calls it through Systems Manager Run Command (wor
 address and a local account through VMware Tools (no network path from mgmt01 to the new VM is
 needed), registers it with Systems Manager and tags it with the employee's role. State Manager then
 applies the baseline and the role's applications (ansible/roles/workstation); fw01 keeps the VM in
-quarantine until the workflow has seen that baseline succeed.
+quarantine until the workflow has seen that baseline succeed. `destroy` (offboarding) first saves
+the employee's home folder, encrypted, on srv01 (archive_files), then retires the VM.
 
 The last line on stdout is JSON for the workflow. Credentials never appear on a command line.
 """
 
 import datetime
 import fcntl
+import hashlib
 import json
 import os
 import re
 import secrets
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -214,14 +217,107 @@ def finished(employee_id):
     return {"vm": name, "ip": address(employee_id), "managed_instance_id": mi} if online else None
 
 
+ARCHIVE_SETTINGS = "/etc/innovatech/archive.json"  # written by ansible/roles/mgmt
+ARCHIVE_EXCLUDES = (".cache", ".local/share/Trash", "thinclient_drives")  # rebuildable, deleted, or xrdp's mount
+
+
+def archive_files(env, employee_id):
+    """Offboarding: pack the employee's home folder, encrypt it and hand it to srv01.
+
+    tar runs inside the VM as the employee's own account (VMware Tools, no network path needed). The
+    plain archive streams from the VM straight into age, so mgmt01 only ever stores the encrypted file;
+    the private half of the archive key never reaches mgmt01. srv01 accepts it through a write-only
+    rsync account and keeps it read-only for 90 days. Returns the archive name and its SHA-256.
+    An unreadable file fails the step (tar exit 2): no incomplete archive, no destroy.
+    """
+    name = f"ws-{employee_id}"
+    try:
+        login = json.loads(sm.get_secret_value(SecretId=f"innovatech-cs3/workstation/{name}")["SecretString"])
+    except sm.exceptions.ResourceNotFoundException:
+        return {"archive": None, "reason": "no workstation login: the set-up never finished"}
+    cfg = json.load(open(ARCHIVE_SETTINGS))
+    user = login["username"]
+    genv = {**env, "GOVC_GUEST_LOGIN": f"{user}:{login['password']}"}  # never on a command line
+
+    state = govc(env, "object.collect", "-s", vm_path(name), "runtime.powerState", check=False).stdout.strip()
+    if state != "poweredOn":
+        govc(env, "vm.power", "-on", vm_path(name))
+    wait("VMware Tools", lambda: govc(genv, "guest.run", "-vm", vm_path(name), "/bin/true",
+                                      check=False).returncode == 0, timeout=600)
+
+    stamp = datetime.datetime.now(datetime.timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    archive = f"{name}-{stamp}.tar.gz.age"
+    excludes = " ".join(f"--exclude='{user}/{e}'" for e in ARCHIVE_EXCLUDES)
+    gdir = None
+    work = tempfile.mkdtemp(prefix="innovatech-archive-")  # root, 0700; holds only encrypted data
+    try:
+        # A new directory of the employee's own, created by VMware Tools; only it is cleaned up.
+        gdir = govc(genv, "guest.mktemp", "-d", "-vm", vm_path(name), "-t", "innovatech-archive").stdout.strip()
+        # tar exits 1 when a file changed while it was read (a session may still be open): accepted.
+        script = (f"umask 077\ntar --create --gzip --file {gdir}/files.tar.gz --directory /home --one-file-system "
+                  f"--warning=no-file-changed {excludes} {user}\nrc=$?\n[ $rc -le 1 ] || exit $rc\n")
+        with open(f"{work}/pack.sh", "w") as f:
+            f.write(script)
+        govc(genv, "guest.upload", "-f", "-vm", vm_path(name), f"{work}/pack.sh", f"{gdir}/pack.sh")
+        res = govc(genv, "guest.run", "-vm", vm_path(name), "/bin/sh", f"{gdir}/pack.sh", check=False)
+        if res.returncode != 0:
+            raise RuntimeError(f"packing the files of {name} failed: {res.stderr.strip()[-300:]}")
+
+        dl = subprocess.Popen(["govc", "guest.download", "-vm", vm_path(name), f"{gdir}/files.tar.gz", "-"],
+                              env=genv, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+        enc = subprocess.run(["age", "-r", cfg["recipient"], "-o", f"{work}/{archive}"], stdin=dl.stdout,
+                             capture_output=True)
+        dl.stdout.close()
+        dl_err = dl.stderr.read().decode(errors="replace")
+        if dl.wait() != 0 or enc.returncode != 0:
+            raise RuntimeError(f"download or encryption of {name} failed: {(dl_err or enc.stderr.decode())[-300:]}")
+        digest = hashlib.sha256()
+        with open(f"{work}/{archive}", "rb") as f:
+            for chunk in iter(lambda: f.read(1 << 20), b""):
+                digest.update(chunk)
+        sha256 = digest.hexdigest()
+        size = os.path.getsize(f"{work}/{archive}")
+
+        key = sm.get_secret_value(SecretId="innovatech-cs3/archive-upload-key")["SecretString"]
+        fd = os.open(f"{work}/upload.key", os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+        with os.fdopen(fd, "w") as f:
+            f.write(key if key.endswith("\n") else key + "\n")
+        with open(f"{work}/known_hosts", "w") as f:
+            f.write(f"{cfg['server']} {cfg['hostkey']}\n")
+        ssh = (f"ssh -i {work}/upload.key -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes "
+               f"-o UserKnownHostsFile={work}/known_hosts -o ConnectTimeout=20")
+        for attempt in (1, 2, 3):
+            try:
+                up = subprocess.run(["rsync", "-e", ssh, f"{work}/{archive}", f"archive@{cfg['server']}:"],
+                                    capture_output=True, text=True, timeout=600)
+                if up.returncode == 0:
+                    break
+                why = up.stderr.strip()[-200:]
+            except subprocess.TimeoutExpired:
+                why = "no answer within 600 s"
+            log(f"[{name}] upload attempt {attempt} failed: {why}")
+            if attempt == 3:
+                raise RuntimeError(f"upload of {archive} to srv01 failed")
+            time.sleep(20)
+    finally:
+        shutil.rmtree(work, ignore_errors=True)
+        if gdir:
+            govc(genv, "guest.run", "-vm", vm_path(name), "/bin/rm", "-rf", gdir, check=False)
+    log(f"[{name}] work files archived on srv01 as {archive} ({size} bytes)")
+    return {"archive": archive, "sha256": sha256, "bytes": size}
+
+
 def destroy(employee_id):
-    """Offboarding: snapshot, power off and archive the VM; remove its login and managed node.
-    The archived disk is kept for the retention period and removed by `purge`."""
+    """Offboarding: archive the work files on srv01, then snapshot, power off and archive the VM; remove
+    its login and managed node. The powered-off VM is a safety net that `purge` removes after a few days.
+    No archive, no destroy: if the files cannot be saved, the step fails and the VM stays as it is."""
     name = f"ws-{employee_id}"
     env = govc_env()
     stamp = datetime.date.today().strftime("%Y%m%d")
     archived = f"{name}-archived-{stamp}"
+    files = {"archive": None, "reason": "no workstation"}
     if govc(env, "vm.info", vm_path(name)).stdout.strip():
+        files = archive_files(env, employee_id)
         govc(env, "snapshot.create", "-vm", vm_path(name), f"offboarded-{stamp}")
         govc(env, "vm.power", "-off", "-force", vm_path(name), check=False)
         # Only a VM that is really off may lose its active name: the rename frees its address.
@@ -241,7 +337,7 @@ def destroy(employee_id):
         sm.delete_secret(SecretId=f"innovatech-cs3/workstation/{name}", ForceDeleteWithoutRecovery=True)
     except sm.exceptions.ResourceNotFoundException:
         pass
-    return {"vm": name, "archived_as": archived, "managed_instance_id": mi}
+    return {"vm": name, "archived_as": archived, "managed_instance_id": mi, "files": files}
 
 
 def purge(days):

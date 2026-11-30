@@ -56,6 +56,18 @@
     append: true
   notify: Restart xrdp
 
+# Defect D-26: the RDP login did not unlock GNOME's keyring (the desktop login does), so VS Code asked
+# the employee to choose a keyring password. The employee never knows the local password; with these
+# lines the login that Guacamole performs creates and unlocks the keyring with it, as GDM does.
+- name: Remote desktop login unlocks the employee's keyring
+  ansible.builtin.lineinfile:
+    path: /etc/pam.d/xrdp-sesman
+    line: "{{ item.line }}"
+    insertafter: "{{ item.after }}"
+  loop:
+    - { line: "auth optional pam_gnome_keyring.so", after: "^@include common-auth" }
+    - { line: "session optional pam_gnome_keyring.so auto_start", after: "^@include common-session" }
+
 - name: No guest sessions and no automatic login
   ansible.builtin.copy:
     dest: /etc/gdm3/custom.conf
@@ -106,6 +118,19 @@
   ansible.builtin.command: dconf update
   when: dconf_files.changed
   changed_when: true
+
+# GNOME's first-login wizard covered the remote desktop until the employee clicked through it; it
+# only sets the language and privacy options, which this baseline already decides.
+# Written as the employee, not as root: the employee controls their home, and a root file task would
+# follow a symbolic link they plant there (Codex review, 30 Nov).
+- name: No first-login wizard for the employee
+  ansible.builtin.command:
+    argv: [runuser, -u, "{{ employee.username }}", --, sh, -c,
+           'mkdir -p "$HOME/.config" && printf yes > "$HOME/.config/gnome-initial-setup-done"']
+  environment:
+    HOME: "/home/{{ employee.username }}"
+  changed_when: false
+  when: employee.username is defined
 
 - name: The template login is locked (only the employee account logs in)
   ansible.builtin.user:

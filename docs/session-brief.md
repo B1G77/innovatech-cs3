@@ -9,9 +9,11 @@ the design spec and the detail is in the week plan.
 
 ## 1. Next step
 
-**State on 30 Nov, 09:35 UTC.** All work is on `main`. 45 of 49 test cases pass, 4 pass in part, none fail or are
-blocked (`docs/test-plan.md` §4, evidence in `docs/evidence/2026-11-29-session/`). All 23 defects are fixed and
-retested (D-19 in part). The SNS subscription is confirmed; the e-mail tests ran (inbox content to confirm by Gonçalo).
+**State on 30 Nov, 16:10 UTC.** All work is on `main`. 47 of 50 test cases pass, 3 pass in part, none fail or are
+blocked (`docs/test-plan.md` §4, evidence in `docs/evidence/2026-11-29-session/`). All 26 defects are fixed
+(D-19 and D-25 retested in part). Demo employees: Emma 32 (hr), James 33 (developer), Olivia 34 (finance), Liam 35
+(it-admin); Gonçalo onboards any others himself. Offboarding keeps work files on srv01 for 90 days (FR-21, T-LC-15);
+archived VMs are purged after 3 days by mgmt01. The SNS subscription is confirmed; the e-mail tests ran (inbox content to confirm by Gonçalo).
 Drafts for his review: `docs/security-implementation-report.md` (five risks [to decide]) and `docs/cost-report.md`.
 Platform deployed on 30 Nov 09:14 UTC. Gonçalo decided on 30 Nov: keep it running 24/7 until the delivery on 2 Dec; do not run `scripts/destroy.sh` before then.
 Demo and explainer guide: https://claude.ai/artifact/MGHbhQzS2R76BtxYVSesUW (private).
@@ -60,7 +62,7 @@ roles, since CS3 takes over these VMs. CS2 demo guide: `docs/demo-step-by-step.h
 
 ## 3. Decisions so far
 
-Decided by Gonçalo: **no flavor** (D1, 18 Nov; Canvas says one flavor is required, so he asks Toon) ·
+Decided by Gonçalo: **no flavor** (D1, 18 Nov; confirmed 30 Nov) ·
 hybrid AWS sandbox eu-central-1 + Fontys netlab vSphere (D2) · **k3s on EC2** (D4, 18 Nov, EKS denied) ·
 CS3 takes over the CS2 netlab office (D12) · no domain, CloudFront TLS with the CloudFront→ALB HTTP gap
 documented (D13).

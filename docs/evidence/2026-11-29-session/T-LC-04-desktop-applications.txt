@@ -1,0 +1,31 @@
+T-LC-04: use the applications as each employee, in the browser desktop (30 Nov 2026)
+===================================================================================
+
+How: Playwright (headless Chromium) signed in to https://d3opkld0ql7lp7.cloudfront.net/desktop/
+as each demo employee (Keycloak password + TOTP), waited for the Guacamole canvas, opened each
+role application through GNOME Activities search, and searched one application of another role.
+Screens: T-LC-04-screens/tlc04-<employee>-<step>.png (scaled to 900 px).
+
+Employee         Role       Opened in the desktop                       Other role's app searched
+Emma Clarke      hr         LibreOffice Writer, Thunderbird             GnuCash: "No results"
+James Turner     developer  VS Code; Terminal: git 2.43.0, `docker ps`  Calc: only GNOME Calculator,
+                            and Docker 29.1.3 as James, without sudo    no LibreOffice Calc
+Olivia Brooks    finance    LibreOffice Calc, GnuCash                   Visual Studio Code: "No results"
+Liam Walker      it-admin   Remmina, Terminal: Nmap 7.94SVN, tcpdump    Thunderbird: "No results"
+                            4.99.4, groups "ws-35 sudo"; htop
+
+Command-level part (earlier, T-LC-04-05-applications.txt): only IT in sudo, only the developer in
+docker; nmap, tcpdump, git, docker ps answer as each employee.
+
+Defects found and fixed on the way
+- D-24: GNOME's first-login wizard covered the new desktops and took the input. The baseline now
+  writes ~/.config/gnome-initial-setup-done as the employee (runuser). Checked on ws-32..35: the
+  marker exists and belongs to the employee.
+- D-26: VS Code opened "Choose password for new keyring"; James never knows his local password.
+  /etc/pam.d/xrdp-sesman lacked pam_gnome_keyring. Bundle ansible-a614413b adds it. After a new
+  login, VS Code opened without the dialog (tlc04-james-1-vscode.png, 16:58 local).
+- James's Terminal screen of the 16:58 run showed an empty desktop (the terminal opened late); the
+  17:01 rerun shows it. Screens are from the last run per employee: Emma 16:11, Olivia 16:17,
+  Liam 16:19, James 17:00 (local time).
+
+Verdict: PASS

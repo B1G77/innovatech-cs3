@@ -33,5 +33,7 @@
       when: node_role == 'firewall'
     - role: mgmt
       when: node_role == 'mgmt'
+    - role: archive_server
+      when: node_role == 'server'
     - role: workstation
       when: node_role == 'workstation'

@@ -1,0 +1,110 @@
+# srv01: keeps the encrypted work files of offboarded employees for archive_keep_days.
+# mgmt01 may only add files to the drop folder (rrsync write-only, no delete, links munged, from
+# mgmt01 only; -no-lock lets two offboardings upload at the same time under different names).
+# A path unit moves each new archive into the store and makes it immutable (a timer finishes any
+# interrupted run after boot and every 15 minutes); a daily timer deletes
+# archives older than archive_keep_days. srv01 cannot read the files: it has no decryption key.
+- name: rsync (provides rrsync, the restricted receiver)
+  ansible.builtin.apt:
+    name: rsync
+    state: present
+
+- name: Upload account (no password, only the restricted key below)
+  ansible.builtin.user:
+    name: archive
+    system: true
+    home: /srv/archive/incoming
+    create_home: false
+    shell: /bin/sh
+    password: "!"
+
+- name: Archive folders
+  ansible.builtin.file:
+    path: "{{ item.path }}"
+    state: directory
+    owner: "{{ item.owner }}"
+    group: "{{ item.owner }}"
+    mode: "{{ item.mode }}"
+  loop:
+    - { path: /srv/archive, owner: root, mode: "0711" }  # pass-through only: no listing
+    - { path: /srv/archive/store, owner: root, mode: "0700" }
+    - { path: /srv/archive/staging, owner: root, mode: "0700" }
+    - { path: /srv/archive/incoming, owner: archive, mode: "0700" }
+
+- name: The upload key may only write new files into the drop folder, and only from mgmt01
+  ansible.builtin.copy:
+    dest: /etc/ssh/archive_authorized_keys
+    owner: root
+    mode: "0644"
+    content: >
+      restrict,from="{{ mgmt_ip }}",command="/usr/bin/rrsync -wo -no-del -munge -no-lock /srv/archive/incoming"
+      {{ archive_upload_pubkey }}
+
+- name: sshd reads the upload key from a root-owned file
+  ansible.builtin.copy:
+    dest: /etc/ssh/sshd_config.d/20-archive.conf
+    mode: "0644"
+    content: |
+      # Managed by Ansible (innovatech): work-file archive uploads from mgmt01
+      Match User archive
+          AuthorizedKeysFile /etc/ssh/archive_authorized_keys
+          AuthenticationMethods publickey
+  notify: Reload sshd
+
+# A broken sshd configuration fails the run here, before the reload handler, so sshd keeps running.
+- name: sshd accepts the configuration
+  ansible.builtin.command: sshd -t
+  changed_when: false
+
+- name: Store and purge scripts
+  ansible.builtin.template:
+    src: "{{ item }}.j2"
+    dest: "/usr/local/sbin/{{ item }}"
+    mode: "0750"
+  loop: [archive-store, archive-purge]
+
+- name: Systemd units (store on arrival and every 15 minutes, purge daily)
+  ansible.builtin.copy:
+    dest: "/etc/systemd/system/{{ item.name }}"
+    mode: "0644"
+    content: "{{ item.content }}"
+  loop:
+    - name: archive-store.path
+      content: |
+        [Path]
+        PathExistsGlob=/srv/archive/incoming/ws-*.tar.gz.age
+        [Install]
+        WantedBy=multi-user.target
+    - name: archive-store.service
+      content: |
+        [Service]
+        Type=oneshot
+        ExecStart=/usr/local/sbin/archive-store
+    - name: archive-store.timer
+      content: |
+        [Timer]
+        OnBootSec=2min
+        OnUnitActiveSec=15min
+        [Install]
+        WantedBy=timers.target
+    - name: archive-purge.service
+      content: |
+        [Service]
+        Type=oneshot
+        ExecStart=/usr/local/sbin/archive-purge
+    - name: archive-purge.timer
+      content: |
+        [Timer]
+        OnCalendar=daily
+        Persistent=true
+        [Install]
+        WantedBy=timers.target
+  register: archive_units
+
+- name: Start the units
+  ansible.builtin.systemd:
+    name: "{{ item }}"
+    enabled: true
+    state: started
+    daemon_reload: "{{ archive_units.changed }}"
+  loop: [archive-store.path, archive-store.timer, archive-purge.timer]

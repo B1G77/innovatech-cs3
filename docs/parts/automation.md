@@ -59,9 +59,10 @@ A re-run of CreateIdentity issues a new temporary password only while the user s
 | OfficeSteps | Test mode skip, as in onboarding | Choice |
 | RemoveDesktopAccess | Ends the user's open Guacamole sessions, deletes connection `ws-<id>` and the Guacamole user | `guacamole` |
 | BlockWorkstation | Runs `quarantine.sh block <ip>` on fw01. Without a workstation secret no VM exists, so the workflow skips to Finish | `office` |
-| DestroyWorkstation | Runs `workstation.sh destroy <id>` on mgmt01 to snapshot, power off and archive the VM | `office` |
+| DestroyWorkstation | Runs `workstation.sh destroy <id>` on mgmt01: it saves the home folder, encrypted, on srv01 (no archive, no destroy), then snapshots, powers off and archives the VM | `office` |
+| KeepArchive | Copies the archive name, size and SHA-256 into `$.files` for the audit row and the mail | Pass |
 | Finish | Sets status `offboarded`, audit `offboard.completed` | `record` |
-| NotifyFinished | "Offboarding finished for employee 42." | SNS |
+| NotifyFinished | "Offboarding finished for employee 42. Work files: {...}" with the archive name and SHA-256 | SNS |
 
 Access ends at DisableIdentity, at most about one minute after HR submits the request (poller interval plus one Lambda call). Keycloak access tokens live 5 minutes, and the portal checks the employee status on each request, so the 5-minute target of NFR-12 holds. Each step treats "already gone" as done, so you can run an offboarding again after a failure.
 

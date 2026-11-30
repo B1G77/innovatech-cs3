@@ -100,6 +100,7 @@ Priority uses MoSCoW: **M** must, **S** should, **C** could.
 | FR-18 | Dashboards show the health and performance of the platform and the portal; the platform sends alerts on failure | M | P3-11 |
 | FR-19 | Cost reports show costs per service and per environment, with budget alerts | M | P3-11, P3-12 |
 | FR-20 | A licensing overview explains the licence and pay-per-use model of every component | M | P3-08 |
+| FR-21 | Offboarding keeps the employee's work files, encrypted and read-only, for 90 days before the workstation goes; an admin can restore them | S | P3-01 |
 
 ## 6. Non-functional requirements
 
@@ -130,7 +131,7 @@ Every case requirement and core item maps to at least one requirement above; the
 
 | Case requirement | Requirements |
 |---|---|
-| REQ-NCA-P3-01 Automated, auditable provisioning | FR-01, FR-02, FR-03, FR-04, FR-08, FR-09, FR-10, FR-11, NFR-11, NFR-12, NFR-13 |
+| REQ-NCA-P3-01 Automated, auditable provisioning | FR-01, FR-02, FR-03, FR-04, FR-08, FR-09, FR-10, FR-11, FR-21, NFR-11, NFR-12, NFR-13 |
 | REQ-NCA-P3-02 Devices enrolled and baselined before access | FR-04, FR-05, FR-10 |
 | REQ-NCA-P3-03 Application deployment policies | FR-06 |
 | REQ-NCA-P3-04 Database for new applications | FR-02, FR-12, NFR-08, NFR-09 |

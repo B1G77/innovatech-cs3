@@ -66,9 +66,13 @@
   failed_when: false
   when: ansible_os_family == "RedHat"
 
-# A local playbook cannot wait for its own reboot, so it schedules one a minute later.
+# A local playbook cannot wait for its own reboot, so it schedules one a minute later. If a reboot
+# is already under way, systemd refuses a new one; that reboot does the job (defect D-25: the
+# refusal failed the baseline and kept a new workstation in quarantine). Any other refusal fails.
 - name: Schedule reboot to finish the update
-  ansible.builtin.command: shutdown -r +1 "Innovatech update reboot"
+  ansible.builtin.shell: >
+    shutdown -r +1 "Innovatech update reboot" ||
+    [ "$(systemctl is-system-running)" = stopping ]
   when:
     - reboot_if_needed | bool
     - (reboot_flag.stat.exists | default(false)) or (needs_restarting.rc | default(0)) == 1

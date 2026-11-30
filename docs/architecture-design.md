@@ -22,7 +22,7 @@ The solution has two locations. **AWS (eu-central-1)** runs everything that can 
 | Database | Amazon RDS for PostgreSQL 18, gp2, in its own persistent Terraform root |
 | Logs / metrics / cost | Fluent Bit → CloudWatch Logs; Prometheus + Grafana; Budgets + Cost Explorer |
 | Workstations | Ubuntu Desktop 24.04 VMs on vSphere, built by Terraform, configured by Ansible through SSM State Manager; reused from CS2 |
-| Flavor | None: I spend all my time on the core assignment. I still have to confirm this with Toon (the teacher) |
+| Flavor | None, confirmed: I spend all my time on the core assignment |
 
 ## 2. Platform choice
 
@@ -260,7 +260,9 @@ Table `employees` in database `hr` (`db/schema.sql`): `id`, `name`, `email`, `de
 
 **Onboarding** (P3-01, P3-02, P3-03, P3-10): HR (role `hr-admin`) submits the form → the API writes the employee (`onboarding`) and an audit row → the poller starts the **onboard** state machine → Lambda creates the Keycloak user in the group of the role, with "set password + TOTP" required → SSM Run Command on the netlab management VM runs `terraform/office`, which clones `ws-<id>` from the Ubuntu Desktop template with tag `Role=<role>` and registers it with SSM → the VM boots in quarantine; State Manager applies the baseline and the role's applications → the workflow waits for compliance, lifts the quarantine on fw01, creates the Guacamole connection for that user only → `status=active`, audit row, e-mail to HR (SNS). Any failure → `status=failed`, alert, and the execution graph shows the failed step.
 
-**Offboarding:** disable the Keycloak user and end their sessions → end active Guacamole sessions and remove the connection → snapshot, power off and archive the VM → `status=offboarded`, audit row → anonymisation after the retention period.
+**Offboarding:** disable the Keycloak user and end their sessions → end active Guacamole sessions and remove the connection → save the employee's work files on srv01 → snapshot, power off and archive the VM → `status=offboarded`, audit row → anonymisation after the retention period.
+
+**Work files after offboarding:** the company keeps what an employee made after they leave, but not on a desktop that nobody uses. mgmt01 packs the home folder inside the VM with the employee's own account (VMware Tools, no network path), encrypts it with `age` for the archive key and hands it to srv01 over a write-only `rrsync` account. srv01 keeps each archive read-only and immutable for 90 days, with its SHA-256; the workflow writes the name and hash into the audit log and the mail. Only an admin can read the decryption key in Secrets Manager (`scripts/archive-files.sh restore`). The powered-off VM stays for 3 days as a safety net, then a daily timer on mgmt01 deletes it. I chose an archive at offboarding over live home folders on a file server: the snap applications (Thunderbird, VS Code) break on an NFS home, NFS without Kerberos sends files unencrypted, and one file server would become a single point of failure for every login. A second copy outside the office (S3) is future work.
 
 ## 9. Monitoring, logging and cost
 
@@ -295,7 +297,6 @@ Terraform keeps its state in the existing S3 bucket with locking (`cs3/<root>.tf
 | A new pod is unfiltered for about a second after it starts, until kube-router installs its rules (the segmentation test found this on 18 Nov) | The AWS layer still applies (database SG accepts only the nodes, data subnets have no internet route); workloads must not trust the network in that window. To evaluate in Phase 4: a CNI that applies policy before the pod starts (Calico or Cilium) |
 | Before the fix, `deploy.sh` copied the RDS master password into `db-credentials` only at deploy time. RDS rotates the password every 7 days, so `psql.sh` could read a stale copy | Resolved (defect D-12, 30 Nov): the portal and the lifecycle Lambdas sign in as the restricted role `hr_app`. The master login is in the cluster only while the schema Job, the role Job or `scripts/psql.sh` runs (`scripts/db-master.sh` reads the current value from Secrets Manager each time and deletes the Secret after), so a rotation needs no refresh |
 | One NAT gateway | If zone a fails, the portal stays up but loses internet access for updates. One NAT gateway per zone doubles the monthly gateway cost |
-| Flavor not confirmed | I chose no flavor and spend all my time on the core assignment; I still have to confirm this with Toon. I asked about it in the design meeting; the fallback is Flavor A (load test + advisory) |
 
 ## 12. References
 

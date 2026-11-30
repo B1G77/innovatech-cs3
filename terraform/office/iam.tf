@@ -66,6 +66,33 @@ resource "aws_iam_role_policy" "mgmt" {
         Action   = ["ssm:PutParameter", "ssm:DeleteParameter"]
         Resource = "arn:aws:ssm:${local.region}:${local.account}:parameter/innovatech/onprem/ws-*"
       },
+      # Offboarding: sign in to the leaving employee's VM to pack their files (workstation login),
+      # and hand the encrypted archive to srv01 (upload key). Never the archive decryption key.
+      {
+        Sid    = "ArchiveFiles"
+        Effect = "Allow"
+        Action = ["secretsmanager:GetSecretValue"]
+        Resource = [
+          "arn:aws:secretsmanager:${local.region}:${local.account}:secret:innovatech-cs3/workstation/*",
+          aws_secretsmanager_secret.archive_upload.arn,
+        ]
+      },
     ]
   })
+}
+
+# Work files of offboarded employees (Architecture Design §8). Terraform creates the empty secrets;
+# scripts/office/put-archive-keys.sh puts in the values once, so no key enters Git or the state.
+# The upload key lets mgmt01 add files to srv01's drop folder and nothing else. The decryption key
+# is read only by an admin who restores files (scripts/archive-files.sh); no office node may read it.
+resource "aws_secretsmanager_secret" "archive_upload" {
+  name                    = "innovatech-cs3/archive-upload-key"
+  description             = "SSH key with which mgmt01 hands encrypted archives to srv01 (write-only)"
+  recovery_window_in_days = 0
+}
+
+resource "aws_secretsmanager_secret" "archive_decrypt" {
+  name                    = "innovatech-cs3/archive-decrypt-key"
+  description             = "age identity that decrypts the archived work files; admins only"
+  recovery_window_in_days = 7 # losing it makes every archive unreadable
 }

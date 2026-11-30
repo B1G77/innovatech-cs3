@@ -1,8 +1,8 @@
 # mgmt01: builds and retires employee workstations through vCenter on request of the onboarding
 # workflow (Systems Manager Run Command: /opt/innovatech/workstation.sh create|destroy).
-- name: Tools for the workstation builder
+- name: Tools for the workstation builder (age and rsync archive the work files at offboarding)
   ansible.builtin.apt:
-    name: [python3-boto3, jq, curl]
+    name: [python3-boto3, jq, curl, age, rsync]
     state: present
 
 - name: govc release (pinned, checked against the published checksum)
@@ -35,3 +35,45 @@
   loop:
     - { src: workstation.sh, mode: "0755" }
     - { src: workstation.py, mode: "0644" }
+
+# Offboarding archives the employee's home folder on srv01 (workstation.py archive). Only public
+# values: the archive server's address and host key, and the key the archives are encrypted for.
+- name: Settings directory
+  ansible.builtin.file:
+    path: /etc/innovatech
+    state: directory
+    mode: "0755"
+
+- name: Archive settings for the workstation builder
+  ansible.builtin.copy:
+    dest: /etc/innovatech/archive.json
+    mode: "0644"
+    content: "{{ {'server': archive_server_ip, 'hostkey': archive_server_hostkey, 'recipient': archive_age_recipient} | to_nice_json }}\n"
+
+# The powered-off VM of an offboarded employee is a safety net for workstation_keep_days days.
+- name: Daily removal of archived workstations
+  ansible.builtin.copy:
+    dest: "/etc/systemd/system/{{ item.name }}"
+    mode: "0644"
+    content: "{{ item.content }}"
+  loop:
+    - name: workstation-purge.service
+      content: |
+        [Service]
+        Type=oneshot
+        ExecStart=/opt/innovatech/workstation.sh purge {{ workstation_keep_days }}
+    - name: workstation-purge.timer
+      content: |
+        [Timer]
+        OnCalendar=*-*-* 04:00:00
+        Persistent=true
+        [Install]
+        WantedBy=timers.target
+  register: purge_units
+
+- name: Start the removal timer
+  ansible.builtin.systemd:
+    name: workstation-purge.timer
+    enabled: true
+    state: started
+    daemon_reload: "{{ purge_units.changed }}"

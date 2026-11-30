@@ -1,0 +1,50 @@
+#!/bin/sh
+# Managed by Ansible (innovatech). Started by archive-store.path while a finished upload waits in the
+# drop folder, and by archive-store.timer after boot and every 15 minutes, so an interrupted run
+# finishes later. Each upload is first moved into a root-only staging folder, where the upload
+# account can no longer touch it; only a regular file goes on. There it is copied into a new
+# root-owned file (a writer that still holds the old file open cannot change the copy), gets its
+# SHA-256, mode 0400 and the immutable flag, and only then appears in the store. Rejected entries
+# are removed whatever their type. rsync writes to a hidden temporary name, so the pattern only
+# sees finished files. The lock keeps this script and archive-purge from running at the same time.
+set -eu
+exec 9>/run/archive-store.lock
+flock 9
+in=/srv/archive/incoming stage=/srv/archive/staging store=/srv/archive/store
+ok_name() { case "$1" in ws-[0-9]*.tar.gz.age) case "$1" in *[!A-Za-z0-9._-]*) return 1 ;; esac; return 0 ;; esac; return 1; }
+
+for f in "$in"/ws-*.tar.gz.age; do
+  [ -e "$f" ] || [ -L "$f" ] || continue
+  name=$(basename "$f")
+  if ! ok_name "$name" || [ -e "$store/$name" ] || [ -e "$stage/$name" ]; then
+    rm -rf -- "$f"; logger -t archive "rejected an upload: unsafe or existing name"; continue
+  fi
+  mv -- "$f" "$stage/$name"  # a rename moves a link itself, never its target
+done
+
+for f in "$stage"/ws-*.tar.gz.age; do
+  [ -e "$f" ] || [ -L "$f" ] || continue
+  name=$(basename "$f")
+  if [ -L "$f" ] || [ ! -f "$f" ]; then
+    rm -rf -- "$f"; logger -t archive "rejected $name: not a regular file"; continue
+  fi
+  (umask 077; cp -- "$f" "$f.copy") && mv -f -- "$f.copy" "$f"  # new inode, owned by root
+  sha=$(sha256sum -- "$f" | cut -d' ' -f1) || sha=
+  case "$sha" in
+    ????????????????????????????????????????????????????????????????) ;;
+    *) logger -t archive "hash of $name failed; kept in staging for the next run"; continue ;;
+  esac
+  printf '%s  %s\n' "$sha" "$name" > "$f.sha256"
+  chmod 0400 "$f" "$f.sha256"
+  touch -- "$f"  # the purge counts from the day the archive arrived
+  mv -- "$f.sha256" "$store/$name.sha256"
+  mv -- "$f" "$store/$name"
+  logger -t archive "stored $name sha256=$sha"
+done
+
+# Seal the store: every file immutable (a rename needs the flag off, so it comes last; this also
+# finishes a run that stopped between the move and the flag).
+for f in "$store"/*; do
+  [ -f "$f" ] && [ ! -L "$f" ] && chattr +i -- "$f"
+done
+exit 0

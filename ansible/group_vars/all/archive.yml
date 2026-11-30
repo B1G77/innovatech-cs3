@@ -1,0 +1,10 @@
+# Work files of offboarded employees (Architecture Design §8). At offboarding mgmt01 packs the
+# employee's home folder, encrypts it for archive_age_recipient and hands it to srv01, which keeps it
+# read-only for archive_keep_days. Only public keys live here; the private halves are in Secrets
+# Manager (scripts/office/put-archive-keys.sh).
+archive_server_ip: 10.10.20.10
+archive_server_hostkey: ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIK+gWuRPDYjXoupN7cRJ36G5+FPwiLY/GekyBnRy/0qV
+archive_upload_pubkey: ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIA0B3FPSJcTZuSsoi4ZJt66lmIwnygtgi3LETcchZcAO
+archive_age_recipient: age1x8h3k2mw7cy9krwczp4xmj3f0ryxf7wzdvuq8s68kl022jdhq4fsm6hun4
+archive_keep_days: 90      # archived work files on srv01
+workstation_keep_days: 3   # the powered-off VM of an offboarded employee (safety net)

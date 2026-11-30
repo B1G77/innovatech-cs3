@@ -174,7 +174,7 @@ Run commands from the repository root. All `aws` and `kubectl` commands below ar
 1. On `mgmt01`: `sudo /opt/innovatech/workstation.sh create <id> <role>` (roles `hr`, `developer`, `finance`, `it-admin`). The last line is JSON with `vm`, `ip` and `managed_instance_id`. The script refuses an address that another active VM uses.
 2. In State Manager, select `innovatech-cs3-ansible-ws-<role>`; it targets tags `Role=workstation` and `AppRole=<role>`. **Apply association now** reapplies it, and the results show per node. Workstation associations also run every 30 minutes; `firewall`, `server` and `mgmt` run weekly.
 3. On `fw01`: `sudo /opt/innovatech/quarantine.sh list`. Release an IP only when the role's association exists and **all** the node's associations report `Success`: `sudo /opt/innovatech/quarantine.sh release <ip>`. `sudo /opt/innovatech/quarantine.sh block <ip>` revokes clearance and cuts open connections.
-4. Retirement: confirm that desktop access is removed and the IP blocked, then run `sudo /opt/innovatech/workstation.sh destroy <id>` on `mgmt01`. It snapshots the VM, powers it off and renames it to `ws-<id>-archived-YYYYMMDD`, and it refuses to rename a VM that is not off. For approved disposal, `sudo /opt/innovatech/workstation.sh purge <days>` deletes **every** archive older than the cutoff.
+4. Retirement: confirm that desktop access is removed and the IP blocked, then run `sudo /opt/innovatech/workstation.sh destroy <id>` on `mgmt01`. It snapshots the VM, powers it off and renames it to `ws-<id>-archived-YYYYMMDD`, and it refuses to rename a VM that is not off. Before that, it saves the employee's work files on srv01 (R11) and fails if it cannot. The timer `workstation-purge.timer` on `mgmt01` deletes archived VMs after 3 days; `sudo /opt/innovatech/workstation.sh purge <days>` does the same at once for **every** archive older than the cutoff.
 5. Lost office registration: from the Mac with netlab access, run `scripts/office/register.sh <vm> <role> <address>`, for example `scripts/office/register.sh mgmt01 mgmt 10.10.20.20`. It deregisters old nodes of that name. For a workstation you register this way, add the `AppRole` tag by hand.
 
 **Check.** The new SSM ID matches `/innovatech/onprem/<vm>-id`; the baseline result and the `cleared` set agree for the IP. After destroy, the archived VM is off and its registration gone.
@@ -258,3 +258,19 @@ Run commands from the repository root. All `aws` and `kubectl` commands below ar
 **Check.** The consumer works with the new value (portal sign-in, Grafana sign-in, desktop connection, `workstation.sh` run, `/healthz` through CloudFront), and the old value no longer works.
 
 **If it fails.** Roll forward to a new value; do not restore the old one. A secret version that consumers reject is easier to fix than one that leaked. For a test account, rerun `scripts/verify.sh` to confirm the account matrix.
+
+## R11. Restore an offboarded employee's work files
+
+**When to use.** A manager or HR needs a document from an employee who left less than 90 days ago.
+
+**Before you start.** Get the request in writing, with the employee ID and what is needed. You need the admin role: reading `innovatech-cs3/archive-decrypt-key` is logged in CloudTrail.
+
+**Steps**
+
+1. `scripts/archive-files.sh list` shows the archives on srv01 (`ws-<id>-<UTC time>.tar.gz.age`). The offboarding mail and the audit row (`offboard.completed`, field `files`) name the archive and its SHA-256.
+2. `SHA256=<hash from the mail> scripts/archive-files.sh restore <archive> <folder>` fetches it over Session Manager, checks it against the SHA-256 that srv01 recorded at arrival and the one in the mail, decrypts it and unpacks the home folder into `<folder>`.
+3. Hand over only the requested files, then delete `<folder>`.
+
+**Check.** The script prints "SHA-256 matches"; the files open.
+
+**If it fails.** A mismatch means the copy changed in transit or in the store: do not use it, and check `journalctl -t archive` on srv01. If the offboarding step failed because the archive could not be made, the VM is still there and powered on: fix the cause (VMware Tools, a file in the home folder the employee cannot read, the `innovatech-cs3/archive-upload-key` secret, srv01 reachable from mgmt01) and select **Retry failed workflow**.

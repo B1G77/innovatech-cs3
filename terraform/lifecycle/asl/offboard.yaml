@@ -2,10 +2,18 @@
 # Order matters: access goes first (Keycloak, then Guacamole), the machine last. Disabling the
 # Keycloak user is the first real step, so access ends within a minute of the poller seeing the row
 # (NFR-12: within 5 minutes). Each step treats "already gone" as done, so a re-try is safe.
-Comment: Offboard one employee - identity off, desktop access removed, workstation destroyed
+# The employee's work files are archived on srv01 inside DestroyWorkstation, after access is gone and
+# before the VM is retired; $.files carries the archive name and SHA-256 into the audit log and mail.
+Comment: Offboard one employee - identity off, desktop access removed, files archived, workstation destroyed
 TimeoutSeconds: 7200
-StartAt: Start
+StartAt: Defaults
 States:
+  Defaults:
+    Type: Pass
+    Result: { archive: null, reason: no office steps }
+    ResultPath: $.files
+    Next: Start
+
   Start:
     Type: Task
     Resource: arn:aws:states:::lambda:invoke
@@ -127,7 +135,7 @@ States:
         Next: DestroyWorkstation
     Default: WaitBlock
 
-  # workstation.sh destroy takes a snapshot first, then deletes the VM.
+  # workstation.sh destroy archives the work files on srv01, takes a snapshot and powers the VM off.
   DestroyWorkstation:
     Type: Task
     Resource: arn:aws:states:::lambda:invoke
@@ -155,7 +163,7 @@ States:
     Parameters:
       FunctionName: ${office}
       Payload: { action: poll, command_id.$: $.command.command_id, instance_id.$: $.command.instance_id }
-    ResultSelector: { done.$: $.Payload.done }
+    ResultSelector: { done.$: $.Payload.done, result.$: $.Payload.result }
     ResultPath: $.poll
     Retry: *retry
     Catch:
@@ -168,10 +176,22 @@ States:
   DestroyDone:
     Type: Choice
     Choices:
+      - And:
+          - Variable: $.poll.done
+            BooleanEquals: true
+          - Variable: $.poll.result.files
+            IsPresent: true
+        Next: KeepArchive
       - Variable: $.poll.done
         BooleanEquals: true
         Next: Finish
     Default: WaitDestroy
+
+  KeepArchive:
+    Type: Pass
+    InputPath: $.poll.result.files
+    ResultPath: $.files
+    Next: Finish
 
   Finish:
     Type: Task
@@ -185,6 +205,7 @@ States:
         detail:
           execution.$: $$.Execution.Id
           dry_run_office.$: $.dry_run_office
+          files.$: $.files
     ResultPath: null
     Retry: *retry
     Catch:
@@ -200,7 +221,7 @@ States:
     Parameters:
       TopicArn: ${topic}
       Subject: Offboarding finished
-      Message.$: States.Format('Offboarding finished for employee {}.', $.employee_id)
+      Message.$: "States.Format('Offboarding finished for employee {}. Work files: {}', $.employee_id, States.JsonToString($.files))"
     ResultPath: null
     Retry: &sns_retry
       - ErrorEquals: [States.ALL]

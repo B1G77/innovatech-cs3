@@ -1,0 +1,83 @@
+T-LC-15  FR-21, FR-10, FR-11  Work files kept after offboarding
+Date: 30 November 2026, times in CET (UTC+1). Invented persons only (@innovatech.test).
+No secret values below: archive names and SHA-256 sums are not secret.
+
+1. Set-up (terraform/office, ansible/roles/archive_server, ansible/roles/mgmt)
+   terraform/office apply: 2 secrets added (innovatech-cs3/archive-upload-key, innovatech-cs3/archive-decrypt-key),
+   mgmt01 policy + statement ArchiveFiles; bundle replaced, 7 associations updated.
+   terraform/lifecycle apply: offboard state machine, states added Defaults, KeepArchive;
+   changed CheckDestroy, DestroyDone, Finish, NotifyFinished.
+   srv01 after the baseline: user archive (uid 997); /srv/archive 0711 root, store 0700 root,
+   incoming 0700 archive; archive-store.path and archive-purge.timer active;
+   /etc/ssh/archive_authorized_keys: restrict,from="10.10.20.20",command="/usr/bin/rrsync -wo -no-del /srv/archive/incoming"
+
+2. First run: offboarding of employee 15 (ws-15)
+   offboard-15-1796050161 started 15:49:28
+   15:49:28 Pass Defaults / 15:49:30 DisableIdentity / 15:49:32 RemoveDesktopAccess / 15:49:35 BlockWorkstation
+   15:49:47 DestroyWorkstation / 15:50:18 KeepArchive / Finish / NotifyFinished / 15:50:19 SUCCEEDED (51 s)
+   Execution output $.files:
+     {'archive': 'ws-15-20261130T144951Z.tar.gz.age',
+      'sha256': 'd518424b8f175f60d58437dca43224a0fe69f07da248d3bfc10ce6d96d6ad81c', 'bytes': 48989}
+   srv01 journal: stored ws-15-20261130T144951Z.tar.gz.age sha256=d518424b8f17...ad81c   (same value)
+   srv01 store: -r-------- root root 48989 ws-15-20261130T144951Z.tar.gz.age, lsattr ----i---------e-------
+
+3. Known document survives the round trip (employee 26, ws-26)
+   Before the offboarding, as root on ws-26 through SSM:
+     /home/ws-26/Documents/q4-budget-notes.txt
+     sha256 d0b5319d5cb712731c591bc26f2688e5a040e0e6740bc85d9b71c57c1537bd83
+   Offboarding of 26, 18, 19, 20, 21 (with VMs) and 1, 10 (no VM): all 7 SUCCEEDED, 43-45 s with a VM,
+   2-4 s without. srv01 now holds 6 archives (ws-15, 18, 19, 20, 21, 26); 1 and 10 had no workstation.
+   scripts/archive-files.sh restore ws-26-20261130T145344Z.tar.gz.age <folder>:
+     SHA-256 matches the value srv01 recorded at arrival: 0ab57c4164264bfd840fb89aa4dc0c1ea46047589435ce11b4b40828910112b8
+     <folder>/ws-26/Documents/q4-budget-notes.txt
+     sha256 d0b5319d5cb712731c591bc26f2688e5a040e0e6740bc85d9b71c57c1537bd83   (identical)
+
+4. Attacks on the store (30 Nov, 15:59)
+   From mgmt01 with the upload key:
+     1 read an archive back                      rc=12  rsync protocol error (rrsync -wo refuses reads)
+     2 interactive shell                         rc=1   /usr/bin/rrsync error: SSH_ORIGINAL_COMMAND does not run rsync
+     3 forged file with an existing name         rc=0   upload accepted, then srv01 journal:
+                                                        rejected ws-15-20261130T144951Z.tar.gz.age: an archive with that name exists
+     4 --delete in the drop folder               rc=12  refused (-no-del)
+   On srv01 as root:
+     5 rm /srv/archive/store/ws-15-...age        rm: cannot remove ...: Operation not permitted
+                                                 sha256 afterwards still d518424b8f175f60...
+   From ws-32 (employee VLAN):
+     6 tcp 10.10.20.10:22                        ws-32 cannot reach srv01:22 (fw01)
+
+5. Safety net and retention
+   The archived VMs ws-<id>-archived-20261130 are powered off; workstation-purge.timer on mgmt01
+   (daily 04:00, workstation.sh purge 3) removes them after 3 days. archive-purge.timer on srv01 deletes
+   archives older than 90 days (find -mtime +90).
+
+Verdict: PASS. Every offboarding with a workstation left an encrypted, immutable archive on srv01; the
+workflow recorded its name and SHA-256; a restore returned a known document unchanged; each attack failed.
+
+Retest after the Codex review (30 Nov, 16:55 local)
+---------------------------------------------------
+Changes (bundle ansible-a614413b): tar without --ignore-failed-read (an unreadable file fails the
+step), --one-file-system, thinclient_drives excluded; a guest folder from `govc guest.mktemp -d`,
+removed afterwards; the archive streams from the VM into age, so only ciphertext lands on mgmt01;
+rsync retried 3 times, timeouts included. srv01: rrsync -munge -no-lock; uploads go through a
+root-only staging folder and a private copy (new inode); links and folders rejected with rm -rf;
+a lock shared with the purge; archive-store.timer (boot + every 15 min) finishes interrupted runs;
+PathExistsGlob. Offboarding workflow: KeepArchive only when the result has `files`.
+
+The demo employees stay as they are, so I ran archive_files() for ws-32 on mgmt01 without the
+destroy step:
+- ~/Documents/archive-check.txt planted as ws-32, sha256 d96111949e354b61df704b9b6897d51aeed6b8f9bf9af380dfe58ff54f14f998
+- result {"archive": "ws-32-20261130T155531Z.tar.gz.age", "sha256": "60f270293818934b06341a6d2517b747b475d019c1fd57ef638f7149e7592906", "bytes": 4331240}
+- srv01 journal: "stored ws-32-20261130T155531Z.tar.gz.age sha256=60f27029…"; archive and sidecar
+  -r-------- root, lsattr ----i; staging and incoming empty
+- ws-32 /tmp has no innovatech* left; mgmt01 has no /tmp/innovatech-archive-* and /dev/shm is empty
+- SHA256=60f27029… scripts/archive-files.sh restore: "matches the value srv01 recorded" and
+  "also matches the offboarding record"; restored archive-check.txt sha256 d9611194… (same);
+  no .cache in the archive
+- A folder named ws-98-20991231T000000Z.tar.gz.age in the drop folder: "rejected …: not a regular
+  file", archive-store.service Result=success
+- Clean-up: as Emma is still employed, I removed the test archive as root (chattr -i, rm, logged)
+  and the test file; the store holds the 6 offboarding archives again.
+Not repeated: a full offboarding with the new code (it needs one more employee; the demo keeps
+four). The workflow change was checked by plan and ASL parse only; step 8 of the demo exercises it.
+
+Verdict (retest): PASS for the archive code path

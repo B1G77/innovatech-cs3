@@ -1,0 +1,10 @@
+#!/bin/sh
+# Managed by Ansible (innovatech). Daily: deletes archived work files older than {{ archive_keep_days }} days.
+set -eu
+exec 9>/run/archive-store.lock
+flock 9  # archive-store re-seals files; it must not run in between
+find /srv/archive/store -maxdepth 1 -type f -mtime +{{ archive_keep_days }} | while read -r f; do
+  chattr -i "$f"
+  rm -f -- "$f"
+  logger -t archive "purged $(basename "$f") after {{ archive_keep_days }} days"
+done

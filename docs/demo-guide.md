@@ -45,7 +45,7 @@ After one sign-in, the same window opens the portal, the desktop and Grafana wit
 | GitHub Actions | `github.com/B1G77/innovatech-cs3` | | Tests, Terraform checks and the image push |
 | vCenter | `https://vcenter.netlab.fontysict.nl` (VPN) | | The workstation VMs, one per employee |
 
-## 4. The demo (about 15 minutes)
+## 4. The demo (about 20 minutes)
 
 1. **Design.** I show the architecture diagram: AWS with the k3s cluster, the database, Keycloak and Guacamole, and the office in Netlab with fw01, mgmt01 and the workstations.
 2. **Onboard.** As Emma, I press **Onboard employee** and enter `Sophie Hall`, `sophie.hall@innovatech.test`, department `Finance`, role `finance`. The new row shows `onboarding`. I note its id.
@@ -54,8 +54,9 @@ After one sign-in, the same window opens the portal, the desktop and Grafana wit
 5. **Monitoring.** As Liam, I open Grafana. Then I try Grafana as Emma: it refuses her with "IdP did not return a role attribute". That refusal is the rights check working.
 6. **Logs.** In CloudWatch Logs Insights I query `/innovatech-cs3/containers` and show `***@innovatech.test` in place of the e-mail addresses.
 7. **First login.** After 8 to 16 minutes Sophie shows `active`. I run `scripts/demo-login.sh temp <id>`, sign in as `sophie.hall@innovatech.test` in a new private window, scan the QR code with my phone, type the code and set a new password. Her desktop opens at `/desktop/`. My inbox has "Onboarding finished".
-8. **Offboard.** As Emma, I press **Offboard** on Sophie. Within about a minute her desktop disconnects and a new login fails. My inbox has "Offboarding finished".
-9. **Code.** I show `terraform/`, `ansible/` and `k8s/` in the repository, the last GitHub Actions run and the output of `scripts/verify.sh`.
+8. **Offboard.** As Emma, I press **Offboard** on Sophie. Within about a minute her desktop disconnects and a new login fails. My inbox has "Offboarding finished" with the name of her archive.
+9. **Her work is kept.** `scripts/archive-files.sh list` shows Sophie's encrypted archive on srv01, kept for 90 days. `scripts/archive-files.sh restore <archive> /tmp/sophie` checks its SHA-256, decrypts it and unpacks her home folder.
+10. **Code.** I show `terraform/`, `ansible/` and `k8s/` in the repository, the last GitHub Actions run and the output of `scripts/verify.sh`.
 
 ## 5. Where each requirement shows
 
@@ -76,10 +77,11 @@ After one sign-in, the same window opens the portal, the desktop and Grafana wit
 | FR-18: dashboards and alerts | Step 5, deliverable 09 |
 | FR-19, NFR-15: cost and budget alerts | Budgets and Cost Explorer, deliverable 13 |
 | FR-20: licences | Deliverable 14 |
+| FR-21: work files kept after offboarding | Step 9, `scripts/archive-files.sh` |
 | NFR-01, NFR-02, NFR-03: Zero Trust, least privilege, no public addresses | `kubectl get networkpolicy -A` and `scripts/verify.sh`, deliverable 11 |
 | NFR-07, NFR-08, NFR-09: survives failures and restores data | Deliverable 10, tests T-FAIL-01 to T-FAIL-05 |
 | NFR-11: onboarding under 30 minutes | Step 3 (measured: 7 minutes 32 seconds) |
-| NFR-14: everything is code in Git | Step 9 |
+| NFR-14: everything is code in Git | Step 10 |
 
 ## 6. If something goes wrong
 
@@ -87,7 +89,6 @@ After one sign-in, the same window opens the portal, the desktop and Grafana wit
 |---|---|
 | Keycloak says the code is invalid | Run `scripts/demo-login.sh <name>` again for a fresh code |
 | A desktop stays black | Move the mouse and wait a few seconds |
-| A "Welcome" window covers the desktop | Press **Next** until it closes |
 | `kubectl` says "connection refused" | Run `scripts/kubeconfig.sh` again |
 | AWS says the token expired | `aws sso login --profile Goncalo` |
 | The onboarding shows `failed` | The audit log names the failed step; press **Retry failed workflow** |
