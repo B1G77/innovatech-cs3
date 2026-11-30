@@ -1,0 +1,133 @@
+T-LC-10 failed onboarding and retry (employee 21, Uma Ledger, invented, finance) and T-LC-11 failed offboarding
+and retry (employee 16, Frits Finance), in one Guacamole outage, 30 November 2026. Times UTC; watcher lines CET.
+Offboard and retry were pressed on / as test-hr (browser flow, CSRF form); the onboarding request used the API.
+
+finance request at 02:33:04: 201 {'id': 21, 'name': 'Uma Ledger', 'email': 'uma.fin@innovatech.test', 'departm
+
+02:35:07 UTC kubectl -n desktop scale deployment/guacamole --replicas=0
+deployment.apps/guacamole scaled
+deployment "guacamole" successfully rolled out
+guacamole   0/0   0     0     170m
+02:35:12 UTC test-hr pressed offboard for employee 16: HTTP 200, status now offboarding
+== Audit and status after the failures
+----+--------+-------------------------------+--------------------+--------------------------------------------------------------------------------------------
+(6 rows)
+== Keycloak state of employee 16 during the failure
+enabled False
+02:43:16 UTC kubectl -n desktop scale deployment/guacamole --replicas=1
+deployment.apps/guacamole scaled
+deployment "guacamole" successfully rolled out
+02:47:03 UTC test-hr pressed retry for employee 21: HTTP 200, status now onboarding
+02:47:35 UTC test-hr pressed retry for employee 16: HTTP 200, status now offboarding
+
+== Onboarding 21, first execution
+execution onboard-21-1796005987 started 03:33:54
+03:33:54 Task Start
+03:33:57 Task CreateIdentity
+03:34:00 Choice OfficeSteps
+03:34:00 Task CreateWorkstation
+03:35:02 Pass KeepWorkstation
+03:35:02 Pass StartBaselineChecks
+03:41:04 Task ReleaseQuarantine
+03:41:14 Task CheckRelease
+03:41:14 Task CreateDesktopAccess
+03:41:14 TaskFailed TransientError {"errorMessage":"POST /desktop/api/tokens: HTTP 503","errorType":"TransientError","requestId":"f41eb03d-c8b7-4230-a02d-041210ddfddf","s
+03:41:20 TaskFailed TransientError {"errorMessage":"POST /desktop/api/tokens: HTTP 503","errorType":"TransientError","requestId":"db300cd7-f1ce-4f41-82b1-a9ba03bc2ea3","s
+03:41:30 TaskFailed TransientError {"errorMessage":"POST /desktop/api/tokens: HTTP 503","errorType":"TransientError","requestId":"b8976299-9dc2-4e86-bd80-aa0e4414c3a3","s
+03:41:50 TaskFailed TransientError {"errorMessage":"POST /desktop/api/tokens: HTTP 503","errorType":"TransientError","requestId":"0e7aad15-d072-403f-8d71-f319c8e0886c","s
+03:42:30 TaskFailed TransientError {"errorMessage":"POST /desktop/api/tokens: HTTP 503","errorType":"TransientError","requestId":"7060dbbc-9358-4620-b3f3-a44ef3e13765","s
+03:42:30 Task RecordFailure
+03:42:31 Task NotifyFailure
+03:42:31 Fail Failed
+03:42:31 ExecutionFailed OnboardingFailed A step failed; the state before RecordFailure in the graph is the one that failed.
+END FAILED 03:42:31 OnboardingFailed A step failed; the state before RecordFailure in the graph is the one that failed.
+
+== Offboarding 16, first execution
+execution offboard-16-1796006113 started 03:35:54
+03:35:54 Task Start
+03:35:57 Task DisableIdentity
+03:35:59 Choice OfficeSteps
+03:35:59 Task RemoveDesktopAccess
+03:36:02 TaskFailed TransientError {"errorMessage":"POST /desktop/api/tokens: HTTP 503","errorType":"TransientError","requestId":"35279a1f-e307-421a-88ee-9541f9369d29","s
+03:36:10 TaskFailed TransientError {"errorMessage":"POST /desktop/api/tokens: HTTP 503","errorType":"TransientError","requestId":"6258e80d-8991-4182-8e50-3d9ed8c3088a","s
+03:36:21 TaskFailed TransientError {"errorMessage":"POST /desktop/api/tokens: HTTP 503","errorType":"TransientError","requestId":"093e8223-6d11-4b3a-ad3b-fb387ab05f93","s
+03:36:41 TaskFailed TransientError {"errorMessage":"POST /desktop/api/tokens: HTTP 503","errorType":"TransientError","requestId":"a5150c5a-ac0c-48bc-80a3-7a2f6b166df4","s
+03:37:21 TaskFailed TransientError {"errorMessage":"POST /desktop/api/tokens: HTTP 503","errorType":"TransientError","requestId":"f16f1739-92f5-4cd6-9977-008bbfdcec7a","s
+03:37:21 Task RecordFailure
+03:37:21 Task NotifyFailure
+03:37:22 Fail Failed
+03:37:22 ExecutionFailed OffboardingFailed A step failed; the state before RecordFailure in the graph is the one that failed.
+END FAILED 03:37:22 OffboardingFailed A step failed; the state before RecordFailure in the graph is the one that failed.
+
+== Onboarding 21, retry
+execution onboard-21-1796006824 started 03:47:54
+03:47:54 Task Start
+03:47:55 Task CreateIdentity
+03:47:58 Choice OfficeSteps
+03:47:58 Task CreateWorkstation
+03:49:00 Pass KeepWorkstation
+03:49:00 Pass StartBaselineChecks
+03:50:00 Task ReleaseQuarantine
+03:50:10 Task CheckRelease
+03:50:11 Task CreateDesktopAccess
+03:50:11 Task Activate
+03:50:12 Task NotifyFinished
+03:50:12 Succeed Done
+END SUCCEEDED 03:50:12  
+
+== Offboarding 16, retry
+execution offboard-16-1796006856 started 03:47:54
+03:47:54 Task Start
+03:47:55 Task DisableIdentity
+03:47:57 Choice OfficeSteps
+03:47:57 Task RemoveDesktopAccess
+03:47:59 Task BlockWorkstation
+03:48:11 Task CheckBlock
+03:48:11 Task DestroyWorkstation
+03:48:42 Task CheckDestroy
+03:48:42 Task Finish
+03:48:42 Task NotifyFinished
+03:48:42 Succeed Done
+END SUCCEEDED 03:48:42  
+
+== After the retries: audit of 16 and 21 since 02:30 UTC
+ id |   status   |              at               |          actor          |       action       |                                                detail                                                
+----+------------+-------------------------------+-------------------------+--------------------+------------------------------------------------------------------------------------------------------
+ 21 | active     | 2026-11-30 02:33:06.658612+00 | test-hr@innovatech.test | onboard.requested  | {"role": "finance", "department": "Finance"}
+ 21 | active     | 2026-11-30 02:33:57.246963+00 | workflow                | onboard.started    | {"execution": "arn:aws:states:eu-central-1:286439316079:execution:innovatech-cs3-onboard:onboard-21-
+ 16 | offboarded | 2026-11-30 02:35:13.13196+00  | test-hr@innovatech.test | offboard.requested | {"previous_status": "active"}
+ 16 | offboarded | 2026-11-30 02:35:57.148189+00 | workflow                | offboard.started   | {"execution": "arn:aws:states:eu-central-1:286439316079:execution:innovatech-cs3-offboard:offboard-1
+ 16 | offboarded | 2026-11-30 02:37:21.866898+00 | workflow                | offboard.failed    | {"step": "RemoveDesktopAccess", "error": "TransientError", "execution": "arn:aws:states:eu-central-1
+ 21 | active     | 2026-11-30 02:42:31.18196+00  | workflow                | onboard.failed     | {"step": "CreateDesktopAccess", "error": "TransientError", "execution": "arn:aws:states:eu-central-1
+ 21 | active     | 2026-11-30 02:47:03.645598+00 | test-hr@innovatech.test | onboard.requested  | {"previous_status": "failed"}
+ 16 | offboarded | 2026-11-30 02:47:35.924863+00 | test-hr@innovatech.test | offboard.requested | {"previous_status": "failed"}
+ 16 | offboarded | 2026-11-30 02:47:55.025529+00 | workflow                | offboard.started   | {"execution": "arn:aws:states:eu-central-1:286439316079:execution:innovatech-cs3-offboard:offboard-1
+ 21 | active     | 2026-11-30 02:47:55.144036+00 | workflow                | onboard.started    | {"execution": "arn:aws:states:eu-central-1:286439316079:execution:innovatech-cs3-onboard:onboard-21-
+ 16 | offboarded | 2026-11-30 02:48:42.620642+00 | workflow                | offboard.completed | {"execution": "arn:aws:states:eu-central-1:286439316079:execution:innovatech-cs3-offboard:offboard-1
+ 21 | active     | 2026-11-30 02:50:12.225469+00 | workflow                | onboard.completed  | {"execution": "arn:aws:states:eu-central-1:286439316079:execution:innovatech-cs3-onboard:onboard-21-
+(12 rows)
+== fw01 cleared set (02:50:29 UTC)
+table inet filter {
+	set cleared {
+		type ipv4_addr
+		elements = { 10.10.10.115, 10.10.10.118,
+			     10.10.10.119, 10.10.10.120,
+			     10.10.10.121 }
+	}
+}
+	
+== vCenter folder
+== ws-16 under its active name: absent
+== archived VM power state: poweredOff
+== archived VM snapshots:
+[snapshot-23904915 2026-11-30T02:48:12Z]  offboarded-20261130
+[snapshot-23904915 2026-11-30T02:48:12Z]  .
+	
+Guacamole connections:
+  ws-21    id=7 host=10.10.10.121 max=1
+Guacamole users and their connection grants:
+  lifecycle-admin                    ['ws-15', 'ws-18', 'ws-19', 'ws-20', 'ws-21']
+  uma.fin@innovatech.test            ['ws-21']
+Keycloak users (realm innovatech):
+  frits.fin@innovatech.test          enabled=False groups=['finance'] required=[]
+  uma.fin@innovatech.test            enabled=True groups=['finance'] required=['CONFIGURE_TOTP', 'UPDATE_PASSWORD']
