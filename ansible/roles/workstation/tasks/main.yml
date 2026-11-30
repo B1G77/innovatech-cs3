@@ -47,6 +47,15 @@
     line: security_layer=tls
   notify: Restart xrdp
 
+# xrdp runs as user xrdp; its TLS key links to the snakeoil key (root:ssl-cert, 0640). Without the
+# group every TLS login failed with "Cannot read private key file" (defect D-18).
+- name: Remote desktop service may read its TLS key
+  ansible.builtin.user:
+    name: xrdp
+    groups: [ssl-cert]
+    append: true
+  notify: Restart xrdp
+
 - name: No guest sessions and no automatic login
   ansible.builtin.copy:
     dest: /etc/gdm3/custom.conf
