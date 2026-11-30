@@ -18,8 +18,9 @@
 
 - name: Baseline packages
   ansible.builtin.package:
-    # curl and dig: the desktop template lacks them; runbooks and simulations use them.
-    name: "{{ ['chrony', 'jq'] + (['curl', 'bind9-dnsutils'] if ansible_os_family == 'Debian' else []) }}"
+    # curl, dig and the SSH server: the desktop template lacks them; runbooks and simulations use
+    # curl and dig, and IT manages workstations over SSH from the management VLAN.
+    name: "{{ ['chrony', 'jq'] + (['curl', 'bind9-dnsutils', 'openssh-server'] if ansible_os_family == 'Debian' else []) }}"
     state: present
 
 - name: SSH hardening (keys only, no root)
