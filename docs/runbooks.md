@@ -145,7 +145,7 @@ Run commands from the repository root. All `aws` and `kubectl` commands below ar
 **Steps**
 
 1. Find the request and execution ARN in `/audit`, or `scripts/psql.sh "SELECT at,action,detail FROM audit_log WHERE employee_id=<id> ORDER BY id;"`.
-2. In Step Functions open `innovatech-cs3-onboard` or `innovatech-cs3-offboard` and match ID and time. Check `dry_run_office` in the input. Its Terraform default is `true`: identity, status, audit and notices run; workstation and Guacamole steps are skipped. For real office runs set `dry_run_office = false` in `terraform/lifecycle`, review and apply, before the request.
+2. In Step Functions open `innovatech-cs3-onboard` or `innovatech-cs3-offboard` and match ID and time. Check `dry_run_office` in the input. Its Terraform default is `false` (since 30 November 2026): the workflow clones the workstation, runs the baseline and creates the desktop connection. With `dry_run_office = true` in `terraform/lifecycle` only identity, status, audit and notices run; review and apply before the request.
 3. No execution: check the EventBridge rule and Lambda `innovatech-cs3-lifecycle-poller`, the log group `/innovatech-cs3/lambda` and RDS. The poller runs every minute during a session; `scripts/deploy.d/60-lifecycle.sh` enables both schedules.
 4. Running: inspect the current wait and SSM command first. `CheckBaseline` polls every minute, 45 times by default. Failed: read the history before `RecordFailure` and match `failed_step` to the audit `step`. Fix the cause, then select **Retry failed workflow** on the row. The portal repeats the workflow that failed (a failed offboarding stays an offboarding) and sets a new `updated_at`, so the retry gets a new execution name.
 

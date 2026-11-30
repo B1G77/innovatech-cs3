@@ -1,0 +1,230 @@
+T-LC-02, T-LC-03, T-LC-07, T-LC-10 (partly): real onboarding of four invented employees, 30 November 2026.
+dry_run_office=false. Requests by test-hr through the portal API. Watcher step times are CET (UTC+1); other times UTC.
+
+== Requests (UTC)
+developer (15) at 00:02:48 (created_at)
+finance request at 00:14:44: 201 {'id': 16
+hr request at 00:15:16: 201 {'id': 17
+it-admin request at 00:15:47: 201 {'id': 18
+
+== Employee 15, developer: run 1 failed (D-14), retry 1 failed (D-14, AccessDenied), retry 2 succeeded after fix D-14 and D-15
+execution onboard-15-1795996969 started 01:02:56
+01:04:05 TaskFailed WorkflowError {"errorMessage":"office command Failed","errorType":"WorkflowError","requestId":"0065d048-7e7c-44b6-8649-19f07aa86061","stackTrace":["  File \"/var/task/lifecycle/office.py\", line 130, 
+END FAILED 01:04:08 OnboardingFailed A step failed; the state before RecordFailure in the graph is the one that failed.
+execution onboard-15-1795997191 started 01:06:54
+01:07:58 TaskFailed WorkflowError {"errorMessage":"office command Failed","errorType":"WorkflowError","requestId":"11a2dfd2-ac1b-431c-b8dc-0f4373480bf8","stackTrace":["  File \"/var/task/lifecycle/office.py\", line 130, 
+END FAILED 01:07:59 OnboardingFailed A step failed; the state before RecordFailure in the graph is the one that failed.
+execution onboard-15-1795997413 started 01:10:54
+01:10:54 Task Start
+01:10:54 Task CreateIdentity
+01:10:55 Choice OfficeSteps
+01:10:55 Task CreateWorkstation
+01:10:56 Wait WaitWorkstation
+01:11:56 Task CheckWorkstation
+01:11:56 Choice WorkstationReady
+01:11:56 Pass KeepWorkstation
+01:11:56 Pass StartBaselineChecks
+01:11:56 Wait WaitBaseline
+01:12:56 Task CheckBaseline
+01:12:56 Choice BaselineDone
+01:12:56 Task ReleaseQuarantine
+01:12:57 Wait WaitRelease
+01:13:07 Task CheckRelease
+01:13:07 Choice ReleaseDone
+01:13:07 Task CreateDesktopAccess
+01:13:10 Task Activate
+01:13:11 Task NotifyFinished
+01:13:11 Succeed Done
+END SUCCEEDED 01:13:11  
+
+== Employee 15 state after activation
+== HR view (GET /api/employees/15 as test-hr)
+200 {'id': 15, 'department': 'Engineering', 'status': 'active', 'role': 'developer', 'created_at': '2026-11-30T00:02:48.624494Z', 'updated_at': '2026-11-30T00:13:11.117739Z'}
+== fw01 quarantine.sh list (00:13:41)
+table inet filter {
+	set cleared {
+		type ipv4_addr
+		elements = { 10.10.10.115 }
+	}
+}
+
+== ws-15 /etc/innovatech/compliance and the template login
+app_role=developer
+baseline=ok
+checked=2026-11-30T00:11:17Z
+
+student L 2025-12-03 0 99999 7 -1
+inactive
+(ws-15) gid=1001(ws-15) groups=1001(ws-15),126(docker)
+
+== vCenter folder (mgmt01)
+/Netlab-DC/vm/_Courses/MA-NCA1/I544337/ws-15
+/Netlab-DC/vm/_Courses/MA-NCA1/I544337/ws02
+/Netlab-DC/vm/_Courses/MA-NCA1/I544337/attacker
+/Netlab-DC/vm/_Courses/MA-NCA1/I544337/ws01
+/Netlab-DC/vm/_Courses/MA-NCA1/I544337/srv01
+/Netlab-DC/vm/_Courses/MA-NCA1/I544337/mgmt01
+/Netlab-DC/vm/_Courses/MA-NCA1/I544337/fw01
+/Netlab-DC/vm/_Courses/MA-NCA1/I544337/vm
+poweredOn
+
+
+== Employee 16, finance: run 1 failed (D-16, clone on an ESXi host mgmt01 cannot read), retry passed the gate after a manual association re-run (D-17)
+execution onboard-16-1795997685 started 01:14:54
+01:14:55 Task CreateWorkstation
+01:31:01 TaskFailed WorkflowError {"errorMessage":"office command Failed","errorType":"WorkflowError","requestId":"96bef1ed-e156-42fe-94bd-60fe34b0e3a9","stackTrace":["  File \"/var/task/lifecycle/office.py\", line 130, 
+END FAILED 01:31:04 OnboardingFailed A step failed; the state before RecordFailure in the graph is the one that failed.
+execution onboard-16-1795998705 started 01:31:54
+01:31:54 Task Start
+01:31:55 Task CreateIdentity
+01:31:58 Choice OfficeSteps
+01:31:58 Task CreateWorkstation
+01:31:58 Wait WaitWorkstation
+01:32:58 Task CheckWorkstation
+01:32:59 Choice WorkstationReady
+01:32:59 Pass KeepWorkstation
+01:32:59 Pass StartBaselineChecks
+01:33:59 Task CheckBaseline
+01:34:59 Task CheckBaseline
+01:35:59 Task CheckBaseline
+01:36:59 Task CheckBaseline
+01:38:00 Task CheckBaseline
+01:39:00 Task CheckBaseline
+01:40:00 Task CheckBaseline
+01:41:01 Task CheckBaseline
+01:42:01 Task CheckBaseline
+01:43:01 Task CheckBaseline
+01:44:02 Task CheckBaseline
+01:45:02 Task CheckBaseline
+01:46:02 Task CheckBaseline
+01:47:03 Task CheckBaseline
+01:47:03 Task ReleaseQuarantine
+01:47:03 Wait WaitRelease
+01:47:13 Task CheckRelease
+01:47:14 Choice ReleaseDone
+01:47:14 Task CreateDesktopAccess
+01:47:16 Task Activate
+01:47:18 Task NotifyFinished
+01:47:19 Succeed Done
+END SUCCEEDED 01:47:19  
+ws-16 association innovatech-cs3-ansible-ws-finance: execution 7ddbf03d (00:33 UTC) Failed: apt dpkg lock held by first-boot apt-get (D-17);
+re-run 6d87104c (00:46 UTC) Success; CheckBaseline passed at 00:47:03 UTC.
+
+== Employee 16 state after activation
+== HR view (GET /api/employees/16 as test-hr)
+200 {'id': 16, 'name': 'Frits Finance', 'email': 'frits.fin@innovatech.test', 'department': 'Finance', 'status': 'active', 'role': 'finance', 'created_at': '2026-11-30T00:14:45.252227Z', 'updated_at': '2026-11-30T00:47:18.936262Z'}
+== fw01 cleared set (00:53:09 UTC)
+table inet filter {
+	set cleared {
+		type ipv4_addr
+		elements = { 10.10.10.115, 10.10.10.116,
+			     10.10.10.117, 10.10.10.118 }
+	}
+}
+	
+== ws-16 compliance, template login, VM
+app_role=finance
+baseline=ok
+checked=2026-11-30T00:47:20Z
+student L 2025-12-03 0 99999 7 -1
+inactive
+host=ws-16 user=ws-16 role=finance
+id -nG: ws-16
+  libreoffice --calc --version       rc=0 LibreOffice 24.2.7.2 420(Build:2)
+  gnucash --version                  rc=1 Run 'g --help' to see a full list of available command line options.
+managed apt packages present:
+ libreoffice-calc gnucash
+managed snaps present:
+
+	
+
+== Employees 17 (hr) and 18 (it-admin): fault-free
+execution onboard-17-1795997717 started 01:15:54
+01:15:54 Task Start
+01:15:55 Task CreateIdentity
+01:15:55 Choice OfficeSteps
+01:15:55 Task CreateWorkstation
+01:15:56 Wait WaitWorkstation
+01:16:56 Task CheckWorkstation
+01:16:56 Choice WorkstationReady
+01:16:56 Pass KeepWorkstation
+01:16:56 Pass StartBaselineChecks
+01:17:56 Task CheckBaseline
+01:18:56 Task CheckBaseline
+01:19:56 Task CheckBaseline
+01:20:57 Task CheckBaseline
+01:21:57 Task CheckBaseline
+01:22:57 Task CheckBaseline
+01:22:58 Task ReleaseQuarantine
+01:22:58 Wait WaitRelease
+01:23:08 Task CheckRelease
+01:23:08 Choice ReleaseDone
+01:23:08 Task CreateDesktopAccess
+01:23:11 Task Activate
+01:23:13 Task NotifyFinished
+01:23:14 Succeed Done
+END SUCCEEDED 01:23:14  
+
+execution onboard-18-1795997748 started 01:15:54
+01:15:54 Task Start
+01:15:55 Task CreateIdentity
+01:15:58 Choice OfficeSteps
+01:15:58 Task CreateWorkstation
+01:15:58 Wait WaitWorkstation
+01:16:58 Task CheckWorkstation
+01:16:58 Choice WorkstationReady
+01:16:58 Pass KeepWorkstation
+01:16:58 Pass StartBaselineChecks
+01:17:58 Task CheckBaseline
+01:18:59 Task CheckBaseline
+01:19:59 Task CheckBaseline
+01:20:59 Task CheckBaseline
+01:22:00 Task CheckBaseline
+01:23:00 Task CheckBaseline
+01:23:00 Task ReleaseQuarantine
+01:23:01 Wait WaitRelease
+01:23:11 Task CheckRelease
+01:23:11 Choice ReleaseDone
+01:23:11 Task CreateDesktopAccess
+01:23:14 Task Activate
+01:23:14 Task NotifyFinished
+01:23:14 Succeed Done
+END SUCCEEDED 01:23:14  
+
+== fw01 cleared set before any release (T-LC-03)
+table inet filter {
+	set cleared {
+		type ipv4_addr
+	}
+}
+
+
+== T-LC-07 timing (fault-free runs)
+employee 17: request 00:15:16, execution 00:15:54-00:23:14 (7 min 20 s), request to active 7 min 58 s
+employee 18: request 00:15:47, execution 00:15:54-00:23:14 (7 min 20 s), request to active 7 min 27 s
+First desktop connection: not measured (needs the first-login TOTP enrolment, T-LC-06).
+
+== Access state at 00:56 UTC (Guacamole and Keycloak realm innovatech)
+Guacamole connections:
+  ws-15    id=1 host=10.10.10.115 max=1
+  ws-17    id=2 host=10.10.10.117 max=1
+  ws-18    id=3 host=10.10.10.118 max=1
+  ws-16    id=4 host=10.10.10.116 max=1
+Guacamole users and their connection grants:
+  dana.dev@innovatech.test           ['ws-15']
+  frits.fin@innovatech.test          ['ws-16']
+  hanna.hr@innovatech.test           ['ws-17']
+  ivo.it@innovatech.test             ['ws-18']
+  lifecycle-admin                    ['ws-15', 'ws-17', 'ws-18', 'ws-16']
+Keycloak users (realm innovatech):
+  dana.dev@innovatech.test           enabled=True groups=['developer'] required=['CONFIGURE_TOTP', 'UPDATE_PASSWORD']
+  frits.fin@innovatech.test          enabled=True groups=['finance'] required=['CONFIGURE_TOTP', 'UPDATE_PASSWORD']
+  hanna.hr@innovatech.test           enabled=True groups=['hr'] required=['CONFIGURE_TOTP', 'UPDATE_PASSWORD']
+  ivo.it@innovatech.test             enabled=True groups=['it-admin'] required=['CONFIGURE_TOTP', 'UPDATE_PASSWORD']
+  lena.vermeer@innovatech.test       enabled=False groups=['finance'] required=['CONFIGURE_TOTP', 'UPDATE_PASSWORD']
+  metrics-2357@innovatech.test       enabled=True groups=['developer'] required=['CONFIGURE_TOTP', 'UPDATE_PASSWORD']
+  port-2354@innovatech.test          enabled=False groups=['finance'] required=['CONFIGURE_TOTP', 'UPDATE_PASSWORD']
+  test-developer@innovatech.test     enabled=True groups=['developer'] required=[]
+  test-finance@innovatech.test       enabled=True groups=['finance'] required=[]
+  test-hr@innovatech.test            enabled=True groups=['hr'] required=[]
+  test-it@innovatech.test            enabled=True groups=['it-admin'] required=[]

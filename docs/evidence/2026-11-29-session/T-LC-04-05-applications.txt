@@ -1,0 +1,75 @@
+T-LC-04 (command level) and T-LC-05: applications per role, 30 November 2026 (UTC).
+Checks run through SSM as root, each application started as the employee account (sudo -u ws-<id>).
+Snaps cannot start from the SSM cgroup; GUI starts need a desktop session (T-LC-06).
+
+host=ws-18 user=ws-18 role=it-admin
+id -nG: ws-18 sudo
+  htop --version                     rc=0 htop 3.3.0
+  nmap --version                     rc=0 Nmap version 7.94SVN ( https://nmap.org )
+  tcpdump --version                  rc=0 tcpdump version 4.99.4
+  remmina --version                  rc=0 remmina-Message: 01:32:07.770: Remmina does not log all output statements. Turn on more ve
+  sudo -n true                       rc=1 sudo: a password is required
+managed apt packages present:
+ htop nmap remmina tcpdump
+managed snaps present:
+
+
+host=ws-15 user=ws-15 role=developer
+id -nG: ws-15 docker
+  git --version                      rc=0 git version 2.43.0
+  docker ps                          rc=0 CONTAINER ID   IMAGE     COMMAND   CREATED   STATUS    PORTS     NAMES
+  snap run code --version            rc=0 mkdir: cannot create directory ‘’: No such file or directory
+managed apt packages present:
+ git docker.io
+managed snaps present:
+ code
+
+host=ws-17 user=ws-17 role=hr
+id -nG: ws-17
+  libreoffice --writer --version     rc=0 LibreOffice 24.2.7.2 420(Build:2)
+  snap run thunderbird --version     rc=1 /system.slice/snap.amazon-ssm-agent.amazon-ssm-agent.service is not a snap cgroup for tag 
+managed apt packages present:
+ libreoffice-writer
+managed snaps present:
+ thunderbird
+
+
+== ws-16 (finance)
+host=ws-16 user=ws-16 role=finance
+id -nG: ws-16
+  libreoffice --calc --version       rc=0 LibreOffice 24.2.7.2 420(Build:2)
+  gnucash --version                  rc=1 Run 'g --help' to see a full list of available command line options.
+managed apt packages present:
+ libreoffice-calc gnucash
+managed snaps present:
+
+	
+
+== T-LC-05 on ws-16
+== seed (00:53:30 UTC): an unapproved apt package and snap
+apt htop rc=0
+snap thunderbird rc=0
+htop install ok installed
+thunderbird  161.0-1  1346  latest/stable  canonical**  -
+	
+== association innovatech-cs3-ansible-ws-finance started once at 2026-11-30T00:54:01 UTC
+association execution 88cdf987 (01:54:01 CET): Success, command c151bbe8
+TASK [workstation : The template login is locked (only the employee account logs in)] ***
+ok: [localhost]
+TASK [workstation : Applications of the other roles are removed] ***************
+changed: [localhost]
+TASK [workstation : Snap applications of the other roles are removed] **********
+ok: [localhost] => (item=code)
+PLAY RECAP *********************************************************************
+localhost                  : ok=23   changed=4    unreachable=0    failed=0    skipped=35   rescued=0    ignored=0   
+== after (00:55:01 UTC)
+dpkg-query: no packages found matching htop
+error: no matching snaps installed
+app_role=finance
+baseline=ok
+checked=2026-11-30T00:54:03Z
+	
+TASK [workstation : Snap applications of the other roles are removed] **********
+ok: [localhost] => (item=code)
+changed: [localhost] => (item=thunderbird)
+

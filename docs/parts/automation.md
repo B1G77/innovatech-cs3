@@ -109,7 +109,7 @@ Id, department, role and the audit trail stay, so counts and history still work.
 
 ## Test mode
 
-Until mgmt01, fw01 and Guacamole exist, the Terraform variable `dry_run_office` (default `true`) makes the poller start every execution with `"dry_run_office": true`. Both state machines then run Start, the Keycloak step, the status change, the audit rows and the alert, and skip the office and Guacamole steps. Set `dry_run_office = false` and apply `terraform/lifecycle` again once the office parts work. You can also start an execution by hand with either value:
+The Terraform variable `dry_run_office` sets the value the poller passes to every execution. Its default is `false` since 30 November 2026, when mgmt01, fw01 and Guacamole all worked. With `dry_run_office = true` both state machines run Start, the Keycloak step, the status change, the audit rows and the alert, and skip the office and Guacamole steps; apply `terraform/lifecycle` after a change. You can also start an execution by hand with either value:
 
 ```bash
 aws stepfunctions start-execution --name manual-42-$(date +%s) \
