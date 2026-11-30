@@ -9,6 +9,12 @@
   become: true
   gather_facts: true
 
+  # A new machine runs its first-boot apt jobs (unattended-upgrades) while the first baseline
+  # starts; apt's default 60 s lock wait failed that baseline (defect D-17). Wait up to 10 minutes.
+  module_defaults:
+    ansible.builtin.apt:
+      lock_timeout: 600
+
   vars:
     aws_region: eu-central-1
     reboot_if_needed: true
