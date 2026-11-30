@@ -53,7 +53,7 @@ After one sign-in, the same window opens the portal, the desktop and Grafana wit
 4. **Roles.** As James, I show that the portal lists only his own record, and his desktop has VS Code and no finance apps. As Olivia, I open her desktop with GnuCash.
 5. **Monitoring.** As Liam, I open Grafana. Then I try Grafana as Emma: it refuses her with "IdP did not return a role attribute". That refusal is the rights check working.
 6. **Logs.** In CloudWatch Logs Insights I query `/innovatech-cs3/containers` and show `***@innovatech.test` in place of the e-mail addresses.
-7. **First login.** After about 8 minutes Sophie shows `active`. I run `scripts/demo-login.sh temp <id>`, sign in as `sophie.hall@innovatech.test` in a new private window, scan the QR code with my phone, type the code and set a new password. Her desktop opens at `/desktop/`. My inbox has "Onboarding finished".
+7. **First login.** After 8 to 16 minutes Sophie shows `active`. I run `scripts/demo-login.sh temp <id>`, sign in as `sophie.hall@innovatech.test` in a new private window, scan the QR code with my phone, type the code and set a new password. Her desktop opens at `/desktop/`. My inbox has "Onboarding finished".
 8. **Offboard.** As Emma, I press **Offboard** on Sophie. Within about a minute her desktop disconnects and a new login fails. My inbox has "Offboarding finished".
 9. **Code.** I show `terraform/`, `ansible/` and `k8s/` in the repository, the last GitHub Actions run and the output of `scripts/verify.sh`.
 
@@ -91,6 +91,7 @@ After one sign-in, the same window opens the portal, the desktop and Grafana wit
 | `kubectl` says "connection refused" | Run `scripts/kubeconfig.sh` again |
 | AWS says the token expired | `aws sso login --profile Goncalo` |
 | The onboarding shows `failed` | The audit log names the failed step; press **Retry failed workflow** |
+| The workflow waits at `WaitBaseline` for more than 10 minutes | In the AWS console, Systems Manager, State Manager: select `innovatech-cs3-ansible-ws-<role>` and press **Apply association now** |
 
 ## 7. After the demo
 
