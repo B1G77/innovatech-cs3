@@ -40,6 +40,11 @@ table inet filter {
 
   chain forward {
     type filter hook forward priority 0; policy drop;
+    # A blocked workstation loses its cluster connections at once. "conntrack -D" in quarantine.sh is
+    # not enough: loose TCP pickup turns the next packet of an open desktop session into a new
+    # established entry (defect D-21). So these come before the established rule.
+    iifname "xfrm*" oifname "{{ ws_if }}" ip daddr != @cleared counter drop
+    iifname "{{ ws_if }}" oifname "xfrm*" ip saddr != @cleared counter drop
     ct state established,related accept
     tcp flags syn tcp option maxseg size set rt mtu
 

@@ -69,3 +69,33 @@ PASS  the direct link to another connection opens no session
 request 02:01:15, execution 02:01:54 to 02:15:16 (13 min 22 s), request to active 14 min 1 s,
 first login 02:15:30, desktop open 02:16:35: request to first desktop 15 min 20 s (under 30 minutes).
 Without D-19 the gate would have passed after the first baseline run (02:09:08), about 6 minutes sooner.
+
+== Hands-off run C: employee 20 (Tess Talent, invented, hr)
+hr request at 02:17:27: 201 {'id': 20, 'name': 'Tess Talent', 'email': 'tess.hr@innovatech.test', 'department'
+execution onboard-20-1796005053 started 03:17:54
+03:17:54 Task Start
+03:17:54 Task CreateIdentity
+03:17:57 Choice OfficeSteps
+03:17:57 Task CreateWorkstation
+03:18:58 Pass KeepWorkstation
+03:18:58 Pass StartBaselineChecks
+03:25:00 Task ReleaseQuarantine
+03:25:00 Wait WaitRelease
+03:25:10 Task CheckRelease
+03:25:10 Choice ReleaseDone
+03:25:10 Task CreateDesktopAccess
+03:25:14 Task Activate
+03:25:16 Task NotifyFinished
+03:25:16 Succeed Done
+END SUCCEEDED 03:25:16  
+One baseline run (no second run, so D-19 did not occur).
+02:26:05 signed in: portal /
+02:26:10 Guacamole connections visible to the user (REST, own token): ['ws-20']
+PASS  only the own connection ws-20 is visible
+02:26:10 Guacamole opened the only connection directly
+02:26:35 own desktop ws-20: session open, no error dialog (25 s after /desktop/)
+PASS  own desktop ws-20 opens
+02:26:45 direct link to connection id 1: dialog='The requested connection does not exist. Please check the connection name and try again.\n\nHome The requested connection does not exist. Please check the connection name and try again.\n\n'
+PASS  the direct link to another connection opens no session
+Timing: request 02:17:27, execution 02:17:54 to 02:25:16 (7 min 22 s), request to active 7 min 49 s,
+first login 02:25:29, desktop open 02:26:35: request to first desktop 9 min 8 s, without any manual step.

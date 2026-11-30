@@ -1,0 +1,64 @@
+T-SEC-04 workstation quarantine and T-SEC-05 workstation host firewall, 30 November 2026 (UTC).
+
+== T-SEC-04 part 1: reachability from guacd (pod in namespace desktop) during employee 20's baseline
+== 02:19:38 UTC: employee 20 (10.10.10.120) in its baseline, before release
+		elements = { 10.10.10.115, 10.10.10.116,
+			     10.10.10.118, 10.10.10.119 }
+guacd -> 10.10.10.120:3389 no connection
+guacd -> 10.10.10.119:3389 open
+After the baseline, ReleaseQuarantine added 10.10.10.120 (03:25:00 CET) and employee 20's desktop opened at 02:26:35
+(T-LC-07-onboarding-time.txt).
+
+== T-SEC-04 part 2: block with an open session (employee 19, ws-19), before fix D-21
+02:20:37 before block: desktop open
+02:20:40 fw01: quarantine.sh block 10.10.10.119 -> blocked 10.10.10.119
+02:21:40 open session after block: still open after 60 s
+FAIL  block cuts the open session
+02:22:10 reconnect while blocked: no desktop: The Guacamole server is denying access to this connection because you have exhausted the l
+PASS  reconnect fails while blocked
+02:22:13 fw01: quarantine.sh release 10.10.10.119 -> released 10.10.10.119
+02:22:43 reconnect after release: no desktop: The Guacamole server is denying access to this connection because you have exhausted the l
+FAIL  reconnect works after release
+Both reconnect results above are void: the test page still held the single connection slot (max 1).
+Cause of the open session: fw01 accepts ct state established first, and loose TCP pickup
+(net.netfilter.nf_conntrack_tcp_loose = 1) re-creates the entry that conntrack -D removed (defect D-21).
+
+== Fix D-21: two drop rules before the established rule on fw01
+    iifname "xfrm*" oifname "ens192" ip daddr != @cleared counter drop
+    iifname "ens192" oifname "xfrm*" ip saddr != @cleared counter drop
+
+== block test after fix D-21
+02:28:55 before block: desktop open
+02:28:57 fw01: quarantine.sh block 10.10.10.119 -> blocked 10.10.10.119
+02:30:57 open session after block: still open after 120 s
+FAIL  block cuts the open session
+02:31:33 reconnect while blocked: no desktop: The remote desktop server is currently unreachable. If the problem persists, please notify
+PASS  reconnect fails while blocked
+02:31:35 fw01: quarantine.sh release 10.10.10.119 -> released 10.10.10.119
+02:31:53 reconnect after release: desktop open
+PASS  reconnect works after release
+fw01 counters after the test: cluster -> blocked workstation 12 packets (688 bytes) dropped; reverse 0.
+The session froze at once (no packets pass); Guacamole shows the disconnect only when its TCP connection to
+the workstation times out, so the open page showed no error within 120 s.
+
+== T-SEC-05 (ws-19, cleared)
+== ws-19 nftables (ws-19)
+	chain input {
+		type filter hook input priority filter; policy drop;
+		iif "lo" accept
+		ct state established,related accept
+		ct state invalid drop
+		ip saddr 10.50.10.0/23 tcp dport 3389 accept
+		ip saddr 10.10.20.0/24 tcp dport 22 accept
+		icmp type { destination-unreachable, echo-request, time-exceeded } accept
+	# Warning: table ip nat is managed by iptables-nft, do not touch!
+# Warning: table ip filter is managed by iptables-nft, do not touch!
+# Warning: table ip6 nat is managed by iptables-nft, do not touch!
+== from mgmt01 (management VLAN)
+mgmt01 (10.10.20.20) -> 10.10.10.119:22 closed/dropped
+mgmt01 (10.10.20.20) -> 10.10.10.119:3389 closed/dropped
+== from ws-15 (peer on the employee VLAN)
+ws-15 (10.10.10.115) -> 10.10.10.119:22 closed/dropped
+ws-15 (10.10.10.115) -> 10.10.10.119:3389 closed/dropped
+fw01 forward chain: no rule lets 10.10.20.0/24 reach the employee VLAN; such traffic ends at 'FW-DROP internal'.
+RDP from guacd to the cleared ws-19 works (part 1 above and T-LC-06).
