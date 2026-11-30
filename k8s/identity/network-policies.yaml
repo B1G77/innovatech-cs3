@@ -28,6 +28,10 @@ spec:
         - namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: observability}}
           podSelector: {matchLabels: {app.kubernetes.io/name: prometheus}}
       ports: [{protocol: TCP, port: 9000}]
+    # The other Keycloak replica: cache replication and failure detection (JGroups).
+    - from:
+        - podSelector: {matchLabels: {app.kubernetes.io/name: keycloak}}
+      ports: [{protocol: TCP, port: 7800}, {protocol: TCP, port: 57800}]
 ---
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
@@ -38,3 +42,5 @@ spec:
   egress:
     - to: [{ipBlock: {cidr: 10.50.20.0/23}}] # the two data subnets (database keycloak on RDS)
       ports: [{protocol: TCP, port: 5432}]
+    - to: [{podSelector: {matchLabels: {app.kubernetes.io/name: keycloak}}}] # the other replica (JGroups)
+      ports: [{protocol: TCP, port: 7800}, {protocol: TCP, port: 57800}]

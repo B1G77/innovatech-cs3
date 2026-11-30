@@ -8,10 +8,13 @@ metadata:
   namespace: identity
   labels: {app.kubernetes.io/name: keycloak}
 spec:
-  # One replica: the agents have 4 GiB each and Keycloak needs about 700 MiB. User sessions are
-  # stored in the database, so a restart or a reschedule after a node loss logs nobody out.
-  replicas: 1
-  strategy: {type: Recreate} # never two instances with separate local caches
+  # Two replicas, one per zone (defect D-10: with one, a node drain stopped every sign-in and new
+  # portal pods could not load the signing keys). They form one Infinispan cluster and find each
+  # other through the database (jdbc-ping). Each agent has 4 GiB; Keycloak needs about 700 MiB.
+  replicas: 2
+  strategy:
+    type: RollingUpdate
+    rollingUpdate: {maxSurge: 0, maxUnavailable: 1} # no third pod: memory is tight
   selector:
     matchLabels: {app.kubernetes.io/name: keycloak}
   template:
@@ -19,6 +22,9 @@ spec:
       labels: {app.kubernetes.io/name: keycloak}
     spec:
       automountServiceAccountToken: false
+      topologySpreadConstraints:
+        - {maxSkew: 1, topologyKey: topology.kubernetes.io/zone, whenUnsatisfiable: DoNotSchedule,
+           labelSelector: {matchLabels: {app.kubernetes.io/name: keycloak}}, matchLabelKeys: [pod-template-hash]}
       securityContext:
         runAsNonRoot: true
         runAsUser: 1000 # the image's keycloak user
@@ -41,7 +47,8 @@ spec:
             - {name: KC_HOSTNAME_BACKCHANNEL_DYNAMIC, value: "true"}
             - {name: KC_HEALTH_ENABLED, value: "true"}
             - {name: KC_METRICS_ENABLED, value: "true"}
-            - {name: KC_CACHE, value: local} # single instance: no cluster discovery needed
+            - {name: KC_CACHE, value: ispn}
+            - {name: KC_CACHE_STACK, value: jdbc-ping} # members register in the keycloak database
             - {name: KC_BOOTSTRAP_ADMIN_USERNAME, value: admin}
           envFrom:
             - configMapRef: {name: keycloak-config}
@@ -49,6 +56,8 @@ spec:
           ports:
             - {name: http, containerPort: 8080}
             - {name: management, containerPort: 9000}
+            - {name: jgroups, containerPort: 7800}
+            - {name: jgroups-fd, containerPort: 57800}
           startupProbe: # first start: server build plus database migration, up to 5 minutes
             httpGet: {path: /health/started, port: management}
             periodSeconds: 5
@@ -83,3 +92,14 @@ spec:
   ports:
     - {name: http, port: 8080, targetPort: http}
     - {name: management, port: 9000, targetPort: management}
+---
+# A voluntary disruption (node drain, cluster upgrade) keeps one Keycloak running.
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: keycloak
+  namespace: identity
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels: {app.kubernetes.io/name: keycloak}

@@ -22,6 +22,8 @@ browser --HTTPS--> CloudFront --HTTP 80 + X-Origin-Verify--> ALB --HTTP 80--> Tr
 | ALB → Traefik | The node security group admits port 80 only from the ALB and the lifecycle Lambdas. The ALB sends traffic to the two agents, never to the server |
 | Traefik → pods | NetworkPolicy: each application namespace admits only the Traefik pods on its own port |
 
+Traefik is the ingress that k3s installs. `k8s/traefik-config.yaml` (a k3s `HelmChartConfig`, applied by `scripts/deploy.sh`) gives it two replicas in two zones and a disruption budget. With the chart's single replica a node drain stopped every request for up to 19 seconds (defect D-22). Its service uses `externalTrafficPolicy: Cluster`, so port 80 on any node reaches a Traefik pod on any node.
+
 ### CloudFront (persistent, `terraform/ops`)
 
 - Price class 100: European and North American edges. The users sit in the Netherlands.

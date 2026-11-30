@@ -1,0 +1,136 @@
+T-FAIL-02: drain one worker while the portal is in use (30 November 2026, UTC)
+
+Method, the same in all three runs:
+- probe: test-hr signs in once (verify client, password + TOTP), then GET /api/me (portal and database)
+  through CloudFront every 0.25 s for 240 s. Status 0 = request timeout.
+- fresh sign-ins: a new test-hr sign-in (password + TOTP) every 30 s for 240 s.
+- kubectl drain one worker 12 s after the start, uncordon it 60 s later, then rollout restart portal.
+The earlier run that found D-10 (93 x 401 with one Keycloak pod) is in T-FAIL-PERF-SEC.txt.
+
+== Run 1: after D-10 (Keycloak 2 replicas, shared cache, PDB); portal unchanged
+# placement before
+desktop guacamole-79b5b574cd-7jmtt ip-10-50-11-205
+desktop guacamole-db-init-sqzz9 ip-10-50-10-28
+desktop guacd-7c9bb6668f-8p8vf ip-10-50-10-28
+hr-portal db-migrate-lg2f2 ip-10-50-11-205
+hr-portal identity-db-init-jpkvs ip-10-50-11-205
+hr-portal portal-96796665b-c472p ip-10-50-11-205
+hr-portal portal-96796665b-t4cmx ip-10-50-10-28
+identity keycloak-65d86f9c46-df8wq ip-10-50-11-205
+identity keycloak-65d86f9c46-hwjxt ip-10-50-10-28
+# 02:53:45 kubectl drain ip-10-50-11-205
+evicting pod hr-test/portal-595f8b7f95-pxwk9
+evicting pod identity/keycloak-65d86f9c46-df8wq
+evicting pod observability/prometheus-kps-prometheus-0
+evicting pod desktop/guacamole-79b5b574cd-7jmtt
+evicting pod hr-portal/db-migrate-lg2f2
+evicting pod hr-portal/identity-db-init-jpkvs
+evicting pod hr-portal/portal-96796665b-c472p
+evicting pod kube-system/helm-install-traefik-7t4st
+evicting pod kube-system/helm-install-traefik-crd-r7lnp
+evicting pod kube-system/local-path-provisioner-56c6584955-q9kgh
+evicting pod kube-system/helm-install-gateway-api-crd-fvk6b
+node/ip-10-50-11-205 drained
+# 02:53:50 drained
+# 02:54:58 during the drain
+keycloak-65d86f9c46-hwjxt Running ip-10-50-10-28
+keycloak-65d86f9c46-jff5f Pending <none>
+portal-96796665b-kz5dk Running ip-10-50-10-28
+portal-96796665b-t4cmx Running ip-10-50-10-28
+# 02:54:58 kubectl uncordon ip-10-50-11-205
+node/ip-10-50-11-205 uncordoned
+# 02:58:04 after recovery
+keycloak-65d86f9c46-hwjxt Running ip-10-50-10-28
+keycloak-65d86f9c46-jff5f Running ip-10-50-11-205
+portal-96796665b-kz5dk Running ip-10-50-10-28
+portal-96796665b-t4cmx Running ip-10-50-10-28
+# probe (GET /api/me every 0.25 s, 240 s)
+{"requests": 923, "status_counts": {"200": 918, "502": 4, "0": 1}, "first_failure_s": 11.899037837982178, "last_failure_s": 13.925555944442749, "longest_outage_s": 5.02}
+# fresh sign-ins
+02:54:02 fresh sign-in: 200
+02:54:32 fresh sign-in: 200
+02:55:02 fresh sign-in: 200
+02:55:32 fresh sign-in: 200
+02:56:04 fresh sign-in: 200
+02:56:32 fresh sign-in: 200
+02:57:02 fresh sign-in: 200
+02:57:32 fresh sign-in: 200
+02:58:02 fresh sign-in: 200
+Result: no 401 and every sign-in 200 (D-10 fixed). 4 x 502 and 1 timeout in 5 s while the portal
+pod moved, and after recovery both portal pods stayed in one zone. Fix: preStop sleep 5 s on the
+portal, matchLabelKeys [pod-template-hash] in its spread constraint, and a portal rollout restart
+after uncordon (runbook R2 step 4).
+
+== Run 2: after the portal fixes
+# 03:02:19 kubectl drain ip-10-50-10-28
+evicting pod identity/keycloak-df75b5474-9zmtp
+evicting pod hr-portal/portal-7fdb655db5-z8gzq
+evicting pod hr-test/portal-86bd58688b-4z2f2
+node/ip-10-50-10-28 drained
+# 03:02:27 drained
+# 03:03:27 kubectl uncordon, then rollout restart portal (runbook R2 step 4)
+node/ip-10-50-10-28 uncordoned
+deployment "portal" successfully rolled out
+deployment "portal" successfully rolled out
+# 03:06:36 placement after recovery
+hr-portal portal-c5cbb56fd-2pwlk Running ip-10-50-10-28
+hr-portal portal-c5cbb56fd-xsm7b Running ip-10-50-11-205
+hr-test portal-547b4f8f84-j2ht4 Running ip-10-50-11-205
+hr-test portal-547b4f8f84-kdgbm Running ip-10-50-10-28
+identity keycloak-df75b5474-hhtzf Running ip-10-50-10-28
+identity keycloak-df75b5474-t54mt Running ip-10-50-11-205
+# probe (GET /api/me every 0.25 s, 240 s)
+{"requests": 875, "status_counts": {"200": 858, "502": 14, "0": 3}, "first_failure_s": 11.877526044845581, "last_failure_s": 25.471747875213623, "longest_outage_s": 18.62}
+# fresh sign-ins
+03:02:42 fresh sign-in: 504
+03:03:03 fresh sign-in: 200
+03:03:32 fresh sign-in: 200
+03:04:02 fresh sign-in: 200
+03:04:33 fresh sign-in: 200
+03:05:02 fresh sign-in: 200
+03:05:32 fresh sign-in: 200
+03:06:03 fresh sign-in: 200
+03:06:32 fresh sign-in: 200
+Result: 14 x 502, 3 timeouts, 18.6 s outage, one sign-in 504. Cause: Traefik ran one replica; the
+drain evicted it from ip-10-50-10-28 and every request through the ALB failed until it restarted on
+ip-10-50-10-10 (D-22). Fix: k8s/traefik-config.yaml (HelmChartConfig: 2 replicas, zone spread, PDB).
+
+== Run 3: after D-22
+# placement before
+kube-system traefik-699d54bc7-crfhr Running ip-10-50-10-28
+kube-system traefik-699d54bc7-wb4k5 Running ip-10-50-11-205
+# 03:09:45 kubectl drain ip-10-50-10-28
+evicting pod kube-system/traefik-699d54bc7-crfhr
+evicting pod hr-test/portal-547b4f8f84-kdgbm
+evicting pod hr-portal/portal-c5cbb56fd-2pwlk
+evicting pod identity/keycloak-df75b5474-hhtzf
+node/ip-10-50-10-28 drained
+# 03:09:52 drained
+# 03:10:52 kubectl uncordon, then rollout restart portal (runbook R2 step 4)
+node/ip-10-50-10-28 uncordoned
+deployment "portal" successfully rolled out
+deployment "portal" successfully rolled out
+# 03:14:06 placement after recovery
+hr-portal portal-5485b87b89-qchvh Running ip-10-50-11-205
+hr-portal portal-5485b87b89-qx2v2 Running ip-10-50-10-28
+hr-test portal-59495b64ff-q7szk Running ip-10-50-10-28
+hr-test portal-59495b64ff-v6mrd Running ip-10-50-11-205
+identity keycloak-df75b5474-prvc6 Running ip-10-50-10-28
+identity keycloak-df75b5474-t54mt Running ip-10-50-11-205
+kube-system traefik-699d54bc7-jh7b7 Running ip-10-50-10-10
+kube-system traefik-699d54bc7-wb4k5 Running ip-10-50-11-205
+# probe (GET /api/me every 0.25 s, 240 s)
+{"requests": 932, "status_counts": {"200": 932}, "first_failure_s": null, "last_failure_s": null, "longest_outage_s": 0.0}
+# fresh sign-ins
+03:10:02 fresh sign-in: 200
+03:10:32 fresh sign-in: 200
+03:11:02 fresh sign-in: 200
+03:11:32 fresh sign-in: 200
+03:12:04 fresh sign-in: 200
+03:12:32 fresh sign-in: 200
+03:13:02 fresh sign-in: 200
+03:13:32 fresh sign-in: 200
+03:14:02 fresh sign-in: 200
+Result: PASS. 932 of 932 requests 200, longest outage 0 s, 9 of 9 fresh sign-ins 200. After
+recovery the portal (both namespaces) and Keycloak run one pod in each zone; Traefik runs on
+ip-10-50-11-205 and ip-10-50-10-10 (two zones).

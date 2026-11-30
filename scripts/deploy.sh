@@ -27,6 +27,9 @@ for _ in $(seq 1 30); do [ "$(kubectl get nodes --no-headers 2>/dev/null | grep 
   { echo "No 3 Ready nodes: see /var/log/cloud-init-output.log on the nodes (Session Manager)" >&2; exit 1; }
 kubectl get nodes -L topology.kubernetes.io/zone
 
+# The k3s ingress (Traefik): two replicas over two zones instead of the chart's one.
+kubectl apply -f k8s/traefik-config.yaml
+
 # Every namespace except the k3s system ones starts with default-deny + DNS.
 kubectl apply -f k8s/namespaces.yaml
 for ns in default $(kubectl get -f k8s/namespaces.yaml -o name | cut -d/ -f2); do

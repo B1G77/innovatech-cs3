@@ -69,6 +69,16 @@ Run commands from the repository root. All `aws` and `kubectl` commands below ar
 
 3. Restart a Deployment with `kubectl -n <namespace> rollout restart deployment/<name>` and follow it with `kubectl -n <namespace> rollout status deployment/<name>`. Before a replica change, record the current count; the production portal runs `kubectl -n hr-portal scale deploy portal --replicas=2`. Restarting a desktop Deployment ends open desktop connections.
 
+4. To take a worker out for maintenance, drain it, do the work, then put it back and spread the portal again:
+
+   ```bash
+   kubectl drain <node> --ignore-daemonsets --delete-emptydir-data --timeout=180s
+   kubectl uncordon <node>
+   for ns in hr-portal hr-test; do kubectl -n $ns rollout restart deployment/portal; done
+   ```
+
+   The disruption budgets keep one portal, Keycloak and Traefik pod running during the drain. The scheduler does not move running pods back to the returned node, so without the restart both portal pods stay in one zone (T-FAIL-02).
+
 **Check.** The required replicas are Ready and the service answers on its normal URL.
 
 **If it fails.** For a timeout, check `/tmp/innovatech-cs3-tunnel.log`, local port 6443 and SSO expiry, then rerun `scripts/kubeconfig.sh`. For `Forbidden`, check the context and role. For a restarting container, read `kubectl -n <namespace> logs <pod> -c <container> --previous`.

@@ -26,6 +26,9 @@ spec:
           nodeTaintsPolicy: Honor
           labelSelector:
             matchLabels: {app.kubernetes.io/name: portal}
+          # Count only pods of the same revision: during a rollout the old pods otherwise pushed
+          # both new ones into one zone.
+          matchLabelKeys: [pod-template-hash]
       securityContext:
         runAsNonRoot: true
         runAsUser: 10001
@@ -40,6 +43,11 @@ spec:
           ports:
             - {name: http, containerPort: 8000}
             - {name: metrics, containerPort: 9100}
+          # The ingress removes a stopping pod a moment after Kubernetes sends SIGTERM; without this
+          # pause a drain cost about 2 s of 502 answers (T-FAIL-02). The kubelet sleeps, no shell needed.
+          lifecycle:
+            preStop:
+              sleep: {seconds: 5}
           readinessProbe:
             httpGet: {path: /healthz, port: http}
             periodSeconds: 10
