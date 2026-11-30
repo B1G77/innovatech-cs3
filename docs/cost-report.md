@@ -86,7 +86,7 @@ In production the platform runs 24/7. Monthly list prices for eu-central-1, on d
 | CloudWatch, Secrets Manager, ECR, S3, Lambda, Step Functions | a few USD | about 15 USD |
 | **Total** | **about 57 USD per month at 20 working sessions** | **about 265 USD per month; 300 USD with a NAT gateway per zone** |
 
-A one-year Compute Savings Plan or reserved instances lower the EC2 and RDS part by about a third. For about 100 employees that is about 3 USD per employee per month. The commercial alternative in `docs/licensing.md` §4 charges a licence per user per month on top **[to add: current Microsoft 365 and Intune price]**.
+A one-year Compute Savings Plan or reserved instances lower the EC2 and RDS part by about a third. Innovatech is a fictional company with no real headcount (Analysis & Requirements, A1), so this report gives no cost per employee; at this size the platform cost hardly depends on the number of users. The commercial alternative in `docs/licensing.md` §4 charges a licence per user per month on top **[to add: current Microsoft 365 and Intune price]**.
 
 ## 6. Recommendations
 

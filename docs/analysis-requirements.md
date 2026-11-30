@@ -5,8 +5,6 @@ author: Gonçalo Garcia Queiroz Barradas
 date: 18 November 2026
 ---
 
-Status: draft for Phase 1, 18 November 2026. Written with AI support (amber zone, logged in `docs/ai-usage-log.md`): Claude turned Gonçalo's design spec and the Canvas case text into this structure and the requirement tables. **Sections 2 and 3 are assumptions that Gonçalo confirms or changes**, because Canvas leaves the current process to the student ("assumed"). Items marked **[to confirm]** are open.
-
 ## 1. Context and problem
 
 Innovatech Solutions has grown fast after Case Studies 1 and 2 (a hybrid office on Fontys vSphere, cloud services in AWS and a SOAR). The company now has more employees, devices and accounts to manage, and its process for people who join and leave has not kept up (Fontys ICT, 2026a).
@@ -20,17 +18,17 @@ The problem, in the words of the case:
 
 In CS3 I answer this with an automated, auditable employee lifecycle, an HR portal on Kubernetes and a workstation per employee. The platform builds and hardens each workstation without manual steps and installs the applications of the employee's role. Zero Trust applies to all of it (Fontys ICT, 2026b).
 
-## 2. Assumptions [to confirm by Gonçalo]
+## 2. Assumptions
 
 | # | Assumption | Why it matters |
 |---|---|---|
-| A1 | Innovatech has about **120 employees** and grows by about **5 new starters and 2 leavers per month** | Sizes the portal, the database and the cost estimate |
-| A2 | **3 HR staff** start onboarding and offboarding; **2 IT admins** run the platform | Defines the roles in the identity provider |
+| A1 | Innovatech is a **fictional company** for this case study, with no real employees. The solution is built and tested with **four invented people, one per role** | No headcount or growth estimates: the design does not depend on them |
+| A2 | Each role has one test account: **`test-hr@innovatech.test`** starts onboarding and offboarding, **`test-it@innovatech.test`** runs the platform and reads the audit log, **`test-developer@innovatech.test`** and **`test-finance@innovatech.test`** are regular employees | Defines the roles in the identity provider |
 | A3 | Four role profiles: **hr, developer, finance, it-admin**; each role has its own set of applications | Drives the role-based application policy (P3-03) |
 | A4 | Every employee works on a **company-managed Linux desktop** in the office network (Fontys netlab vSphere), reached from a browser | Defines the "digital working environment" of the core assignment |
 | A5 | Today HR keeps employee data in a **spreadsheet**, and IT creates accounts **by hand** in each system | The as-is process in section 3 |
-| A6 | Working hours 08:00–18:00 CET; the portal must be available in those hours, the cluster may be stopped outside them in this project (cost) | Availability targets in section 6 |
-| A7 | Only invented test persons are used (`Test Employee 1`, `test1@innovatech.example`) | GDPR and the Canvas AI policy: no real personal data |
+| A6 | The solution is available **at all times (24/7)**; there are no working hours | Availability targets in section 6 and the 24/7 production cost estimate |
+| A7 | Only invented test persons are used (for example `test-hr@innovatech.test`) | GDPR and the Canvas AI policy: no real personal data |
 
 ## 3. Current process (as-is, assumed)
 
@@ -118,7 +116,7 @@ Priority uses MoSCoW: **M** must, **S** should, **C** could.
 | NFR-07 | Availability | The portal survives the loss of one pod and of one worker node | ≥ 2 replicas over 2 zones; pod-kill and node-drain tests | Design for failure |
 | NFR-08 | Availability | Employee data survives a redeploy of the cluster | Destroy and redeploy test: same rows, same IDs | Phase 1 |
 | NFR-09 | Recoverability | An admin can restore the database | Daily backups, 7 days kept; failover test (Multi-AZ, test only) | P3-04 |
-| NFR-10 | Performance | Portal pages load in < 1 s for 10 concurrent HR users (A2 with margin) | Measured in the test phase | P3-11 |
+| NFR-10 | Performance | Portal pages load in < 1 s for 10 concurrent signed-in users (the four role accounts of A2, with a wide margin) | Measured in the test phase | P3-11 |
 | NFR-11 | Performance | An onboarding (account + workstation + baseline) completes in < 30 minutes | Step Functions execution time | P3-01 |
 | NFR-12 | Offboarding speed | Access is gone within 5 minutes of the offboarding request | Timed test | P3-01 |
 | NFR-13 | Auditability | Every lifecycle run is traceable end to end | Workflow history + audit table + cloud audit log | P3-01 |

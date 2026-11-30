@@ -16,8 +16,8 @@ Drafts for his review: `docs/security-implementation-report.md` (five risks [to 
 Platform deployed on 30 Nov 09:14 UTC for the feedback session: run `scripts/destroy.sh` afterwards.
 Demo and explainer guide: https://claude.ai/artifact/MGHbhQzS2R76BtxYVSesUW (private).
 
-**Gonçalo still has to:** write `docs/reflection.md`; fill his columns in `docs/ai-usage-log.md`; confirm A1–A7
-(`docs/analysis-requirements.md` §2) and the first-login approach; decide the security report §8 risks; check the
+**Gonçalo still has to:** write `docs/reflection.md`; fill his columns in `docs/ai-usage-log.md`; confirm the first-login approach (A1, A2 and A6 were set on 30 Nov: fictional company, four
+people for four roles, available 24/7); decide the security report §8 risks; check the
 inbox for the T-LC-12 and T-MON-04 mails. **Next for the AI:** final cost figures on 2 Dec, the presentation
 (Slides artifact), the combined operational documentation, the Git export.
 
