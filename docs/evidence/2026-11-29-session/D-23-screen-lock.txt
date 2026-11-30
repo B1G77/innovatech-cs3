@@ -1,0 +1,25 @@
+D-23: an idle desktop locked the employee out (found in the demo rehearsal, 30 November 2026, times UTC)
+
+== Found
+10:36:59 vera.fin@innovatech.test (employee 26) opens /desktop/: session open, no error, screen black
+10:38:2x mouse move + Shift: GNOME lock screen "Innovatech employee 26" asks for the local password
+         (D-23-before-lock-screen.png). The employee never knows that password: Guacamole signs in to
+         RDP with the value in innovatech-cs3/workstation/ws-26. GNOME defaults: blank after 300 s, then lock.
+
+== Fix
+ansible/roles/workstation/tasks/main.yml: system dconf defaults with locked keys
+  org/gnome/desktop/screensaver lock-enabled=false
+  org/gnome/desktop/session idle-delay=uint32 0
+  org/gnome/desktop/lockdown disable-lock-screen=true
+Shipped with the office root (targeted apply of aws_s3_object.bundle and aws_ssm_association.ansible,
+10:58 UTC). Associations ws-developer, ws-finance, ws-hr, ws-it-admin: Success 10:58-10:59 UTC.
+On ws-15, ws-18, ws-19, ws-20, ws-26: /etc/dconf/db/local.d/00-innovatech-session has
+lock-enabled=false and idle-delay=uint32 0; the dconf database is compiled. The old (locked)
+sessions were ended with loginctl terminate-user.
+
+== Retest (headless Chromium, invented account vera)
+11:01:56 fresh session: GNOME desktop visible (first-session Welcome window)
+11:08:06 after 6 min 10 s without input (longer than the old 300 s idle delay): desktop still
+         visible, no blank screen, no lock screen (D-23-after-6min-idle.png)
+
+Result: fixed, retested.

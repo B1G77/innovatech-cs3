@@ -10,7 +10,7 @@ the design spec and the detail is in the week plan.
 ## 1. Next step
 
 **State on 30 Nov, 09:35 UTC.** All work is on `main`. 45 of 49 test cases pass, 4 pass in part, none fail or are
-blocked (`docs/test-plan.md` §4, evidence in `docs/evidence/2026-11-29-session/`). All 22 defects are fixed and
+blocked (`docs/test-plan.md` §4, evidence in `docs/evidence/2026-11-29-session/`). All 23 defects are fixed and
 retested (D-19 in part). The SNS subscription is confirmed; the e-mail tests ran (inbox content to confirm by Gonçalo).
 Drafts for his review: `docs/security-implementation-report.md` (five risks [to decide]) and `docs/cost-report.md`.
 Platform deployed on 30 Nov 09:14 UTC for the feedback session: run `scripts/destroy.sh` afterwards.

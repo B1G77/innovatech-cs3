@@ -57,6 +57,7 @@ T-LC-03 showed the gate working: ws-15 and ws-16 stayed in quarantine while thei
 | Remote desktop | xrdp with `security_layer=tls` | `workstation/tasks/main.yml` |
 | Audit and confinement | `auditd` and AppArmor installed and running | same |
 | Logins | No automatic or timed login in GDM; the template account `student` is locked once the employee account exists | same |
+| Screen lock | Off, with locked dconf keys: the employee never knows the local password, because Guacamole signs in to RDP for them. The Keycloak login with MFA and the Guacamole session protect the desktop (D-23) | same |
 | Privileges | Only `it-admin` employees are in `sudo` (with a password); only developers are in `docker` | same |
 | Compliance record | `/etc/innovatech/compliance` holds `app_role`, `baseline=ok` and the time of the run | same |
 | Agent health | A systemd timer restarts the SSM agent if it hibernated while the network was down | `common/tasks/main.yml` |

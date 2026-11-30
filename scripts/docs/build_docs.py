@@ -43,6 +43,7 @@ DELIVERABLES = {
     "ai-usage-log": "Innovatech CS3 - 15 AI Usage Log",
     "reflection": "Innovatech CS3 - 16 Individual Reflection",
     "review-and-demo": "Innovatech CS3 - Review, demo and how it works",
+    "demo-guide": "Innovatech CS3 - Demo guide",
 }
 INLINE = re.compile(r"(\*\*[^*]+\*\*|`[^`]+`|\*[^*]+\*|\[[^\]]+\]\([^)]+\))")
 

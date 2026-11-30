@@ -67,6 +67,46 @@
       TimedLoginEnable=false
   failed_when: false
 
+# Defect D-23: the employee never knows the local password (Guacamole signs in to RDP with it), so a
+# GNOME screen lock after idle locked them out. The session is protected by the Keycloak login (MFA)
+# and the Guacamole session instead. Locked keys: the employee cannot switch the lock back on.
+- name: dconf directories for the system defaults
+  ansible.builtin.file:
+    path: /etc/dconf/db/local.d/locks
+    state: directory
+    mode: "0755"
+
+- name: No local screen lock or screen blanking (system dconf defaults)
+  ansible.builtin.copy:
+    dest: "{{ item.dest }}"
+    mode: "0644"
+    content: "{{ item.content }}"
+  loop:
+    - dest: /etc/dconf/profile/user
+      content: |
+        user-db:user
+        system-db:local
+    - dest: /etc/dconf/db/local.d/00-innovatech-session
+      content: |
+        # Managed by Ansible (innovatech), defect D-23
+        [org/gnome/desktop/screensaver]
+        lock-enabled=false
+        [org/gnome/desktop/session]
+        idle-delay=uint32 0
+        [org/gnome/desktop/lockdown]
+        disable-lock-screen=true
+    - dest: /etc/dconf/db/local.d/locks/00-innovatech-session
+      content: |
+        /org/gnome/desktop/screensaver/lock-enabled
+        /org/gnome/desktop/session/idle-delay
+        /org/gnome/desktop/lockdown/disable-lock-screen
+  register: dconf_files
+
+- name: Compile the dconf defaults
+  ansible.builtin.command: dconf update
+  when: dconf_files.changed
+  changed_when: true
+
 - name: The template login is locked (only the employee account logs in)
   ansible.builtin.user:
     name: student
