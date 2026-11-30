@@ -1,0 +1,71 @@
+T-LC-07 retest and retests of D-16, D-18 and D-19: employee 19 (Rosa Research, invented, developer), 30 November 2026.
+Times UTC; the Step Functions watcher prints CET (UTC+1).
+
+== Requests (test-hr through the portal API)
+developer request at 01:32:41: 201 {'id': 19, 'name': 'Rosa Research', 'email': 'rosa.dev@innovatech.test', 'd
+retry request at 01:56:51: 200 {'id': 19, 'name': 'Rosa Research', 'email': 'rosa.dev@innovatech.test', 'depar
+retry 2 request at 02:01:15: 200 {'id': 19, 'name': 'Rosa Research', 'email': 'rosa.dev@innovatech.test', 'dep
+ws-developer association started once at 02:14:27 UTC
+
+== Run 1 (before the D-16 fix): the clone landed on host-23832168; CreateWorkstation timed out
+execution onboard-19-1796002363 started 02:32:54
+02:49:06 TaskFailed WorkflowError {"errorMessage":"office command Failed","errorType":"WorkflowError","requestId":"b80b96e4-b8be-413b-a489-0
+ws-19 (created 01:33:12 on HostSystem:host-23832168) deleted by hand at 01:56 before the retry.
+
+== Retry 1: first D-16 fix used vm.clone -host; vCenter denied it ('Permission to perform this operation was denied')
+execution onboard-19-1796003813 started 02:56:54
+02:58:03 TaskFailed WorkflowError {"errorMessage":"office command Failed","errorType":"WorkflowError","requestId":"a5c43abd-5f43-4c76-bc0b-7
+END FAILED 02:58:06 OnboardingFailed A step failed; the state before RecordFailure in the graph is the one that failed.
+
+== Retry 2 with the final D-16 fix (check the placed host, clone again)
+mgmt01 log of CreateWorkstation:
+  [ws-19] cloning the desktop template
+  [ws-19] placed on HostSystem:host-23832168, which this account cannot read; cloning again
+  [ws-19] cloning the desktop template
+  [ws-19] first settings, local account and Systems Manager agent
+execution onboard-19-1796004077 started 03:01:54
+03:01:54 Task Start
+03:01:54 Task CreateIdentity
+03:01:55 Choice OfficeSteps
+03:01:55 Task CreateWorkstation
+03:02:56 Pass KeepWorkstation
+03:02:56 Pass StartBaselineChecks
+03:03:56 Task CheckBaseline
+03:04:56 Task CheckBaseline
+03:05:56 Task CheckBaseline
+03:06:57 Task CheckBaseline
+03:07:57 Task CheckBaseline
+03:08:57 Task CheckBaseline
+03:09:57 Task CheckBaseline
+03:10:58 Task CheckBaseline
+03:11:58 Task CheckBaseline
+03:12:58 Task CheckBaseline
+03:13:59 Task CheckBaseline
+03:14:59 Task CheckBaseline
+03:14:59 Task ReleaseQuarantine
+03:14:59 Wait WaitRelease
+03:15:09 Task CheckRelease
+03:15:10 Choice ReleaseDone
+03:15:10 Task CreateDesktopAccess
+03:15:13 Task Activate
+03:15:16 Task NotifyFinished
+03:15:16 Succeed Done
+END SUCCEEDED 03:15:16  
+Baseline: State Manager started two runs at 02:02:57 and 02:03:02; the first succeeded at 02:09:08, the second
+failed at once on the apt lists lock (D-19), so CheckBaseline waited. Fix applied; the association was started
+once by hand at 02:14:27 and passed; ReleaseQuarantine followed at 02:14:59.
+
+== First login and first desktop connection
+02:16:05 signed in: portal /
+02:16:10 Guacamole connections visible to the user (REST, own token): ['ws-19']
+PASS  only the own connection ws-19 is visible
+02:16:10 Guacamole opened the only connection directly
+02:16:35 own desktop ws-19: session open, no error dialog (25 s after /desktop/)
+PASS  own desktop ws-19 opens
+02:16:46 direct link to connection id 1: dialog='The requested connection does not exist. Please check the connection name and try again.\n\nHome The requested connection does not exist. Please check the connection name and try again.\n\n'
+PASS  the direct link to another connection opens no session
+
+== Timing of retry 2
+request 02:01:15, execution 02:01:54 to 02:15:16 (13 min 22 s), request to active 14 min 1 s,
+first login 02:15:30, desktop open 02:16:35: request to first desktop 15 min 20 s (under 30 minutes).
+Without D-19 the gate would have passed after the first baseline run (02:09:08), about 6 minutes sooner.
