@@ -110,17 +110,22 @@ def create(employee_id, role):
         if clash:
             raise RuntimeError(f"{ip} is in use by {clash}; offboard it or extend the address range")
         new_vm = govc(env, "vm.info", vm_path(name), check=True).stdout.strip() == ""
-        if new_vm:
-            # The cluster has hosts this account may not read. On such a host govc cannot build the
-            # file transfer address that guest.run needs (defect D-16), so pick a host it can read.
-            hosts = govc(env, "find", POOL.split("/Resources/")[0], "-type", "h").stdout.split()
-            if not hosts:
-                raise RuntimeError("no readable ESXi host in the cluster")
-            host = secrets.choice(hosts)
-            log(f"[{name}] cloning the desktop template onto {host.rsplit('/', 1)[-1]}")
-            govc(env, "vm.clone", "-vm", TEMPLATE, "-folder", FOLDER, "-pool", POOL, "-host", host,
+        # The cluster has a host this account may not read, and it may not choose the host itself.
+        # On that host govc cannot build the file transfer address that guest.run needs (defect
+        # D-16), so a clone placed there is deleted and cloned again.
+        for attempt in range(3 if new_vm else 0):
+            log(f"[{name}] cloning the desktop template")
+            govc(env, "vm.clone", "-vm", TEMPLATE, "-folder", FOLDER, "-pool", POOL,
                  "-datastore-cluster", "DataCluster-Students", "-net", NETWORK, "-c", "2", "-m", "4096",
                  "-on=true", name)
+            host = govc(env, "object.collect", "-s", vm_path(name), "runtime.host").stdout.strip()
+            if govc(env, "object.collect", "-s", host, "name", check=False).returncode == 0:
+                break
+            log(f"[{name}] placed on {host}, which this account cannot read; cloning again")
+            govc(env, "vm.destroy", vm_path(name))
+        else:
+            if new_vm:
+                raise RuntimeError(f"{name}: three clones landed on hosts this account cannot read")
     if not new_vm:
         done = finished(employee_id)
         if done:  # a retry after a failure in the last step: the template login may be locked already
