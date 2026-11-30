@@ -1,4 +1,4 @@
-# Every node: OS updates, SSH hardening, a record of the last run.
+# Every node: OS updates, SSH hardening (no SSH on workstations), a record of the last run.
 - name: Install all OS updates (Ubuntu)
   ansible.builtin.apt:
     update_cache: true
@@ -18,10 +18,18 @@
 
 - name: Baseline packages
   ansible.builtin.package:
-    # curl, dig and the SSH server: the desktop template lacks them; runbooks and simulations use
-    # curl and dig, and IT manages workstations over SSH from the management VLAN.
-    name: "{{ ['chrony', 'jq'] + (['curl', 'bind9-dnsutils', 'openssh-server'] if ansible_os_family == 'Debian' else []) }}"
+    # curl and dig: the desktop template lacks them; runbooks and simulations use them.
+    name: "{{ ['chrony', 'jq'] + (['curl', 'bind9-dnsutils'] if ansible_os_family == 'Debian' else []) }}"
     state: present
+
+# Servers keep SSH for administrators, hardened below. Workstations have no SSH server: IT manages
+# them through Systems Manager only, and fw01 has no path to them on port 22 anyway (defect D-20).
+- name: SSH server on servers only
+  ansible.builtin.apt:
+    name: openssh-server
+    state: "{{ 'absent' if node_role == 'workstation' else 'present' }}"
+    purge: "{{ node_role == 'workstation' }}"
+  when: ansible_os_family == "Debian"
 
 - name: SSH hardening (keys only, no root)
   ansible.builtin.copy:
@@ -35,6 +43,7 @@
       MaxAuthTries 3
       LoginGraceTime 30
   notify: Reload sshd
+  when: node_role != 'workstation'
 
 - name: Record this run (evidence that the node is managed)
   ansible.builtin.copy:

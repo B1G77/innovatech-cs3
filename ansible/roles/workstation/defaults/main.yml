@@ -13,4 +13,3 @@ role_snap:
   it-admin: []
 
 rdp_sources: [10.50.10.0/23]   # guacd in the k3s cluster (app subnets), through the VPN
-admin_sources: [10.10.20.0/24] # office servers (mgmt01) for support over SSH

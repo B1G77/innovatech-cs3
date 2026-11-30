@@ -8,10 +8,9 @@ table inet filter {
     iif lo accept
     ct state established,related accept
     ct state invalid drop
-    # Remote desktop only from Guacamole in the cluster
+    # Remote desktop only from Guacamole in the cluster. No SSH: IT manages workstations through
+    # Systems Manager, which the agent reaches outbound (defect D-20).
     ip saddr { {{ rdp_sources | join(', ') }} } tcp dport 3389 accept
-    # SSH for support only from the office servers
-    ip saddr { {{ admin_sources | join(', ') }} } tcp dport 22 accept
     icmp type { echo-request, destination-unreachable, time-exceeded } accept
     counter log prefix "WS-DROP " drop
   }
