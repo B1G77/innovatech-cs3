@@ -1,0 +1,90 @@
+T-LC-14: trace a failed-and-retried onboarding (employee 15) end to end, 30 November 2026 (UTC).
+The successful run of employee 17 (requested, started, completed, offboarded, anonymised) is in T-LC-13-anonymise.txt.
+
+== /audit as test-it (browser flow with password and TOTP)
+GET /audit as test-it: 200
+  2026-11-30 00:13:11 | workflow | onboard.completed | 15 | {"dry_run_office": false, "execution": "arn:aws:states:eu-central-1:28
+  2026-11-30 00:10:54 | workflow | onboard.started | 15 | {"dry_run_office": false, "execution": "arn:aws:states:eu-central-1:28
+  2026-11-30 00:10:13 | test-hr@innovatech.test | onboard.requested | 15 | {"previous_status": "failed"}
+  2026-11-30 00:07:59 | workflow | onboard.failed | 15 | {"error": "WorkflowError", "execution": "arn:aws:states:eu-central-1:2
+  2026-11-30 00:06:54 | workflow | onboard.started | 15 | {"dry_run_office": false, "execution": "arn:aws:states:eu-central-1:28
+  2026-11-30 00:06:30 | test-hr@innovatech.test | onboard.requested | 15 | {"previous_status": "failed"}
+  2026-11-30 00:04:08 | workflow | onboard.failed | 15 | {"error": "WorkflowError", "execution": "arn:aws:states:eu-central-1:2
+  2026-11-30 00:02:59 | workflow | onboard.started | 15 | {"dry_run_office": false, "execution": "arn:aws:states:eu-central-1:28
+  2026-11-30 00:02:48 | test-hr@innovatech.test | onboard.requested | 15 | {"department": "Engineering", "role": "developer"}
+rows for employee 15: 9
+
+== Audit rows of employee 15 (failed twice, retried, active)
+              at               |          actor          |      action       | employee_id |                                                                         detail                                                                         
+-------------------------------+-------------------------+-------------------+-------------+--------------------------------------------------------------------------------------------------------------------------------------------------------
+ 2026-11-30 00:02:48.624494+00 | test-hr@innovatech.test | onboard.requested |          15 | {"role": "developer", "department": "Engineering"}
+ 2026-11-30 00:02:59.106558+00 | workflow                | onboard.started   |          15 | {"execution": "arn:aws:states:eu-central-1:286439316079:execution:innovatech-cs3-onboard:onboard-15-1795996969", "dry_run_office": false}
+ 2026-11-30 00:04:08.241139+00 | workflow                | onboard.failed    |          15 | {"step": "CreateWorkstation", "error": "WorkflowError", "execution": "arn:aws:states:eu-central-1:286439316079:execution:innovatech-cs3-onboard:onboar
+ 2026-11-30 00:06:30.602138+00 | test-hr@innovatech.test | onboard.requested |          15 | {"previous_status": "failed"}
+ 2026-11-30 00:06:54.948096+00 | workflow                | onboard.started   |          15 | {"execution": "arn:aws:states:eu-central-1:286439316079:execution:innovatech-cs3-onboard:onboard-15-1795997191", "dry_run_office": false}
+ 2026-11-30 00:07:59.049483+00 | workflow                | onboard.failed    |          15 | {"step": "CreateWorkstation", "error": "WorkflowError", "execution": "arn:aws:states:eu-central-1:286439316079:execution:innovatech-cs3-onboard:onboar
+ 2026-11-30 00:10:13.445485+00 | test-hr@innovatech.test | onboard.requested |          15 | {"previous_status": "failed"}
+ 2026-11-30 00:10:54.914945+00 | workflow                | onboard.started   |          15 | {"execution": "arn:aws:states:eu-central-1:286439316079:execution:innovatech-cs3-onboard:onboard-15-1795997413", "dry_run_office": false}
+ 2026-11-30 00:13:11.117739+00 | workflow                | onboard.completed |          15 | {"execution": "arn:aws:states:eu-central-1:286439316079:execution:innovatech-cs3-onboard:onboard-15-1795997413", "dry_run_office": false}
+(9 rows)
+== CloudTrail StartExecution for onboard-15-* (UTC)
+2026-11-30T00:12:54Z ['innovatech-cs3-lifecycle-poller', 'innovatech-cs3-lifecycle-poller'] name=onboard-15-1795997413 input=HIDDEN_DUE_TO_SECURITY_REASONS
+2026-11-30T00:11:54Z ['innovatech-cs3-lifecycle-poller', 'innovatech-cs3-lifecycle-poller'] name=onboard-15-1795997413 input=HIDDEN_DUE_TO_SECURITY_REASONS
+2026-11-30T00:10:54Z ['innovatech-cs3-lifecycle-poller', 'innovatech-cs3-lifecycle-poller'] name=onboard-15-1795997413 input=HIDDEN_DUE_TO_SECURITY_REASONS
+2026-11-30T00:07:54Z ['innovatech-cs3-lifecycle-poller', 'innovatech-cs3-lifecycle-poller'] name=onboard-15-1795997191 input=HIDDEN_DUE_TO_SECURITY_REASONS
+2026-11-30T00:06:54Z ['innovatech-cs3-lifecycle-poller', 'innovatech-cs3-lifecycle-poller'] name=onboard-15-1795997191 input=HIDDEN_DUE_TO_SECURITY_REASONS
+2026-11-30T00:03:54Z ['innovatech-cs3-lifecycle-poller', 'innovatech-cs3-lifecycle-poller'] name=onboard-15-1795996969 input=HIDDEN_DUE_TO_SECURITY_REASONS
+2026-11-30T00:02:56Z ['innovatech-cs3-lifecycle-poller', 'innovatech-cs3-lifecycle-poller'] name=onboard-15-1795996969 input=HIDDEN_DUE_TO_SECURITY_REASONS
+== CloudTrail SendCommand by the workflow role innovatech-cs3-lifecycle-office (UTC; operator sessions left out)
+2026-11-30T00:03:05Z innovatech-cs3-lifecycle-office AWS-RunShellScript mi-06af485e88617cc9d mgmt01 command ee56ae73
+2026-11-30T00:06:58Z innovatech-cs3-lifecycle-office AWS-RunShellScript mi-06af485e88617cc9d mgmt01 command a956feb5
+2026-11-30T00:10:56Z innovatech-cs3-lifecycle-office AWS-RunShellScript mi-06af485e88617cc9d mgmt01 command 864f48a5
+2026-11-30T00:12:57Z innovatech-cs3-lifecycle-office AWS-RunShellScript mi-0f7bd27919a553d1f fw01 command acfd00e8
+Parameters are hidden by CloudTrail (HIDDEN_DUE_TO_SECURITY_REASONS); commands match the executions by time:
+00:03:05 create (run 1), 00:06:58 create (retry 1), 00:10:56 create (retry 2), 00:12:57 release on fw01 (retry 2).
+The poller calls StartExecution every minute with the same name while a run is open; Step Functions returns
+the running execution (same name and input), so each run has one onboard.started audit row.
+
+== Step order per execution (Step Functions history; CET = UTC+1)
+execution onboard-15-1795996969 started 01:02:56
+01:02:56 Task Start
+01:02:59 Task CreateIdentity
+01:03:03 Choice OfficeSteps
+01:03:03 Task CreateWorkstation
+01:04:05 TaskFailed WorkflowError {"errorMessage":"office command Failed","errorType":"WorkflowError","requestId":"0065d048-7e7c-44b6-8649-19f07aa86061","stackT
+01:04:05 Task RecordFailure
+01:04:08 Task NotifyFailure
+01:04:08 Fail Failed
+01:04:08 ExecutionFailed OnboardingFailed A step failed; the state before RecordFailure in the graph is the one that failed.
+END FAILED 01:04:08 OnboardingFailed A step failed; the state before RecordFailure in the graph is the one that failed.
+
+execution onboard-15-1795997191 started 01:06:54
+01:06:54 Task Start
+01:06:54 Task CreateIdentity
+01:06:58 Choice OfficeSteps
+01:06:58 Task CreateWorkstation
+01:07:58 TaskFailed WorkflowError {"errorMessage":"office command Failed","errorType":"WorkflowError","requestId":"11a2dfd2-ac1b-431c-b8dc-0f4373480bf8","stackT
+01:07:58 Task RecordFailure
+01:07:59 Task NotifyFailure
+01:07:59 Fail Failed
+01:07:59 ExecutionFailed OnboardingFailed A step failed; the state before RecordFailure in the graph is the one that failed.
+END FAILED 01:07:59 OnboardingFailed A step failed; the state before RecordFailure in the graph is the one that failed.
+
+execution onboard-15-1795997413 started 01:10:54
+01:10:54 Task Start
+01:10:54 Task CreateIdentity
+01:10:55 Choice OfficeSteps
+01:10:55 Task CreateWorkstation
+01:11:56 Pass KeepWorkstation
+01:11:56 Pass StartBaselineChecks
+01:12:56 Task CheckBaseline
+01:12:56 Task ReleaseQuarantine
+01:12:57 Wait WaitRelease
+01:13:07 Task CheckRelease
+01:13:07 Choice ReleaseDone
+01:13:07 Task CreateDesktopAccess
+01:13:10 Task Activate
+01:13:11 Task NotifyFinished
+01:13:11 Succeed Done
+END SUCCEEDED 01:13:11  
+

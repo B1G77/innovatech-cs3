@@ -1,0 +1,33 @@
+T-LC-13: anonymise after retention, 30 November 2026 (UTC). RETENTION_DAYS=30 (Lambda environment).
+The schedule runs daily at 06:00 UTC; the handler ignores its event, so a manual invoke runs the same code.
+Offboarded rows before: 7 and 8 (offboarded on 29 November) and 17 (offboarded 01:24:49).
+
+== Backdate employee 17 to one day past the 30-day retention (01:33:46 UTC)
+ id |   status   |          updated_at           
+----+------------+-------------------------------
+ 17 | offboarded | 2026-10-30 01:33:50.295862+00
+(1 row)
+UPDATE 1
+== Invoke innovatech-cs3-lifecycle-anonymise (the handler ignores its event; same code as the 06:00 UTC schedule)
+200	None
+{"anonymised": 1, "ids": [17]}
+== Rows after the run
+ id |      name      |            email             | department |  role   |   status   |          updated_at           
+----+----------------+------------------------------+------------+---------+------------+-------------------------------
+  7 | Lena Vermeer   | lena.vermeer@innovatech.test | Finance    | finance | offboarded | 2026-11-29 22:14:08.190791+00
+  8 | Port Test 2354 | port-2354@innovatech.test    | QA         | finance | offboarded | 2026-11-29 22:58:08.132948+00
+ 17 | Anonymised     | anonymised-17@invalid        | People     | hr      | offboarded | 2026-11-30 01:33:54.958309+00
+(3 rows)
+== Audit rows of employee 17
+              at               |          actor          |       action        | employee_id |                                                     detail                                                     
+-------------------------------+-------------------------+---------------------+-------------+----------------------------------------------------------------------------------------------------------------
+ 2026-11-30 00:15:16.661784+00 | test-hr@innovatech.test | onboard.requested   |          17 | {"role": "hr", "department": "People"}
+ 2026-11-30 00:15:55.040572+00 | workflow                | onboard.started     |          17 | {"execution": "arn:aws:states:eu-central-1:286439316079:execution:innovatech-cs3-onboard:onboard-17-1795997717
+ 2026-11-30 00:23:13.885178+00 | workflow                | onboard.completed   |          17 | {"execution": "arn:aws:states:eu-central-1:286439316079:execution:innovatech-cs3-onboard:onboard-17-1795997717
+ 2026-11-30 01:23:31.791859+00 | test-hr@innovatech.test | offboard.requested  |          17 | {"previous_status": "active"}
+ 2026-11-30 01:23:57.24437+00  | workflow                | offboard.started    |          17 | {"execution": "arn:aws:states:eu-central-1:286439316079:execution:innovatech-cs3-offboard:offboard-17-17960018
+ 2026-11-30 01:24:49.070739+00 | workflow                | offboard.completed  |          17 | {"execution": "arn:aws:states:eu-central-1:286439316079:execution:innovatech-cs3-offboard:offboard-17-17960018
+ 2026-11-30 01:33:54.958309+00 | workflow                | employee.anonymised |          17 | {"retention_days": 30, "keycloak_user_removed": true}
+(7 rows)
+
+Keycloak after the run (access_state.py, realm innovatech): hanna.hr@innovatech.test is no longer listed.
