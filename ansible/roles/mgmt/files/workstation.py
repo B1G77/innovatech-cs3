@@ -116,7 +116,7 @@ def create(employee_id, role):
                  "-datastore-cluster", "DataCluster-Students", "-net", NETWORK, "-c", "2", "-m", "4096",
                  "-on=true", name)
     if not new_vm:
-        done = finished(name)
+        done = finished(employee_id)
         if done:  # a retry after a failure in the last step: the template login may be locked already
             log(f"[{name}] set-up already complete")
             return done
@@ -189,15 +189,18 @@ snap start amazon-ssm-agent
     return {"vm": name, "ip": ip, "managed_instance_id": mi}
 
 
-def finished(name):
-    """The result of a completed set-up of <name> (managed node online, login secret stored), or None."""
+def finished(employee_id):
+    """The result of a completed set-up of ws-<id> (managed node online, login secret stored), or None.
+    mgmt01 may not read the login secret, only check that it exists."""
+    name = f"ws-{employee_id}"
     try:
         mi = ssm.get_parameter(Name=f"/innovatech/onprem/{name}-id")["Parameter"]["Value"]
-        ip = json.loads(sm.get_secret_value(SecretId=f"innovatech-cs3/workstation/{name}")["SecretString"])["ip"]
+        sm.describe_secret(SecretId=f"innovatech-cs3/workstation/{name}")
     except (ssm.exceptions.ParameterNotFound, sm.exceptions.ResourceNotFoundException):
         return None
     info = ssm.describe_instance_information(Filters=[{"Key": "InstanceIds", "Values": [mi]}])["InstanceInformationList"]
-    return {"vm": name, "ip": ip, "managed_instance_id": mi} if info and info[0]["PingStatus"] == "Online" else None
+    online = info and info[0]["PingStatus"] == "Online"
+    return {"vm": name, "ip": address(employee_id), "managed_instance_id": mi} if online else None
 
 
 def destroy(employee_id):
