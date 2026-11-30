@@ -111,8 +111,14 @@ def create(employee_id, role):
             raise RuntimeError(f"{ip} is in use by {clash}; offboard it or extend the address range")
         new_vm = govc(env, "vm.info", vm_path(name), check=True).stdout.strip() == ""
         if new_vm:
-            log(f"[{name}] cloning the desktop template")
-            govc(env, "vm.clone", "-vm", TEMPLATE, "-folder", FOLDER, "-pool", POOL,
+            # The cluster has hosts this account may not read. On such a host govc cannot build the
+            # file transfer address that guest.run needs (defect D-16), so pick a host it can read.
+            hosts = govc(env, "find", POOL.split("/Resources/")[0], "-type", "h").stdout.split()
+            if not hosts:
+                raise RuntimeError("no readable ESXi host in the cluster")
+            host = secrets.choice(hosts)
+            log(f"[{name}] cloning the desktop template onto {host.rsplit('/', 1)[-1]}")
+            govc(env, "vm.clone", "-vm", TEMPLATE, "-folder", FOLDER, "-pool", POOL, "-host", host,
                  "-datastore-cluster", "DataCluster-Students", "-net", NETWORK, "-c", "2", "-m", "4096",
                  "-on=true", name)
     if not new_vm:
