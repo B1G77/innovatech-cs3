@@ -2,14 +2,14 @@
 title: Innovatech Case Study 3: Analysis & Requirements
 subtitle: Employee onboarding and offboarding: current process, requirements and traceability
 author: Gonçalo Garcia Queiroz Barradas
-date: 18 November 2026
+date: 30 November 2026
 ---
+
+I used AI as a writing assistant for this document (amber zone of the Fontys AI policy). The AI usage log in docs/ai-usage-log.md records how.
 
 ## 1. Context and problem
 
-Innovatech Solutions has grown fast after Case Studies 1 and 2 (a hybrid office on Fontys vSphere, cloud services in AWS and a SOAR). The company now has more employees, devices and accounts to manage, and its process for people who join and leave has not kept up (Fontys ICT, 2026a).
-
-The problem, in the words of the case:
+The problem:
 
 - **Onboarding and offboarding are manual.** HR e-mails IT, IT creates accounts and prepares a machine by hand. The process is slow and causes "potential security oversights": accounts that stay active after someone leaves, and machines with different configurations.
 - **HR has no self-service.** Every request goes through IT, which adds work for both departments.
@@ -22,15 +22,13 @@ In CS3 I answer this with an automated, auditable employee lifecycle, an HR port
 
 | # | Assumption | Why it matters |
 |---|---|---|
-| A1 | Innovatech is a **fictional company** for this case study, with no real employees. The solution is built and tested with **four invented people, one per role** | No headcount or growth estimates: the design does not depend on them |
+| A1 | Innovatech has no real employees. I build and test the solution with **four invented people, one per role** | No headcount or growth estimates: the design does not depend on them |
 | A2 | Each role has one test account: **`test-hr@innovatech.test`** starts onboarding and offboarding, **`test-it@innovatech.test`** runs the platform and reads the audit log, **`test-developer@innovatech.test`** and **`test-finance@innovatech.test`** are regular employees | Defines the roles in the identity provider |
 | A3 | Four role profiles: **hr, developer, finance, it-admin**; each role has its own set of applications | Drives the role-based application policy (P3-03) |
 | A4 | Every employee works on a **company-managed Linux desktop** in the office network (Fontys netlab vSphere), reached from a browser | Defines the "digital working environment" of the core assignment |
 | A5 | Today HR keeps employee data in a **spreadsheet**, and IT creates accounts **by hand** in each system | The as-is process in section 3 |
-| A6 | The solution is available **at all times (24/7)**; there are no working hours | Availability targets in section 6 and the 24/7 production cost estimate |
-| A7 | Only invented test persons are used (for example `test-hr@innovatech.test`) | GDPR and the Canvas AI policy: no real personal data |
 
-## 3. Current process (as-is, assumed)
+## 3. Current process
 
 ### 3.1 Onboarding today
 
@@ -39,7 +37,7 @@ In CS3 I answer this with an automated, auditable employee lifecycle, an HR port
 | 1 | Manager → HR | The manager e-mails HR: new person, start date, department | day 0 | Information arrives incomplete or late |
 | 2 | HR | HR adds a row to the employee spreadsheet and e-mails IT | 1 day | Personal data in e-mail and in a shared spreadsheet (GDPR) |
 | 3 | IT | IT creates the accounts one by one (mail, file share, apps) and picks groups from memory | 1–2 days | Wrong or too many rights; no record of who gave what |
-| 4 | IT | IT prepares a desktop by hand from an old image and installs applications | 1–2 days | Every machine is a little different; patches missing |
+| 4 | IT | IT prepares a desktop by hand from an old image and installs applications | 1–2 days | Each machine differs a little; patches are missing |
 | 5 | IT → employee | The password is handed over on paper or by e-mail | start day | Password shared in clear text |
 | 6 | Employee | Logs in; things are missing, so they open tickets | first week | Lost working time, extra load on IT |
 
@@ -86,21 +84,21 @@ Priority uses MoSCoW: **M** must, **S** should, **C** could.
 | FR-02 | Starting an onboarding creates the employee record (status `onboarding`) and starts an automated workflow | M | P3-01, P3-04 |
 | FR-03 | The workflow creates the identity in the central identity provider and adds the user to the group of their role | M | P3-01, P3-10 |
 | FR-04 | The workflow builds a workstation for the new employee from a template | M | P3-01, P3-02 |
-| FR-05 | A new workstation is enrolled in device management and isolated (quarantine) until its security baseline has been applied and checked | M | P3-02 |
-| FR-06 | The workstation receives exactly the applications of the employee's role; applications not allowed for that role are removed | M | P3-03 |
+| FR-05 | The platform enrolls a new workstation in device management and keeps it isolated (quarantine) until it has applied and checked the security baseline | M | P3-02 |
+| FR-06 | The platform installs exactly the applications of the employee's role on the workstation and removes applications not allowed for that role | M | P3-03 |
 | FR-07 | After a successful baseline, the employee gets access to their own desktop through the browser, with single sign-on | M | P3-10 |
-| FR-08 | HR is told by e-mail when an onboarding finished or failed, with the failed step | S | P3-01 |
-| FR-09 | HR starts an offboarding in the portal; the identity is disabled and sessions are ended | M | P3-01 |
+| FR-08 | The platform e-mails HR when an onboarding finished or failed, and names the failed step | S | P3-01 |
+| FR-09 | HR starts an offboarding in the portal; the workflow disables the identity and ends the sessions | M | P3-01 |
 | FR-10 | Offboarding removes desktop access and destroys the workstation after a snapshot | M | P3-01, P3-02 |
-| FR-11 | Every lifecycle action is recorded: who, what, which employee, when, result | M | P3-01 |
+| FR-11 | The platform records every lifecycle action: who, what, which employee, when, result | M | P3-01 |
 | FR-12 | HR sees a list of employees with their status | M | P3-04 |
 | FR-13 | After the retention period, the platform anonymises offboarded records without manual action | S | GDPR |
 | FR-14 | Users see only what their role allows (HR: all employees; employee: own record and own desktop; it-admin: everything + audit log) | M | P3-10 |
-| FR-15 | The application is first deployed to an acceptance environment (`hr-test`), then to production (`hr-portal`) | S | DTAP |
+| FR-15 | Each release of the application goes to an acceptance environment (`hr-test`) first, then to production (`hr-portal`) | S | DTAP |
 | FR-16 | Platform admins get access to cloud resources and to the cluster through roles, not personal keys | M | P3-09 |
 | FR-17 | Logs of the application, Kubernetes and the cloud end up in one central place, where admins can search them | M | P3-05 |
 | FR-18 | Dashboards show the health and performance of the platform and the portal; the platform sends alerts on failure | M | P3-11 |
-| FR-19 | Costs are reported per service and per environment, with budget alerts | M | P3-11, P3-12 |
+| FR-19 | Cost reports show costs per service and per environment, with budget alerts | M | P3-11, P3-12 |
 | FR-20 | A licensing overview explains the licence and pay-per-use model of every component | M | P3-08 |
 
 ## 6. Non-functional requirements
@@ -116,13 +114,13 @@ Priority uses MoSCoW: **M** must, **S** should, **C** could.
 | NFR-07 | Availability | The portal survives the loss of one pod and of one worker node | ≥ 2 replicas over 2 zones; pod-kill and node-drain tests | Design for failure |
 | NFR-08 | Availability | Employee data survives a redeploy of the cluster | Destroy and redeploy test: same rows, same IDs | Phase 1 |
 | NFR-09 | Recoverability | An admin can restore the database | Daily backups, 7 days kept; failover test (Multi-AZ, test only) | P3-04 |
-| NFR-10 | Performance | Portal pages load in < 1 s for 10 concurrent signed-in users (the four role accounts of A2, with a wide margin) | Measured in the test phase | P3-11 |
+| NFR-10 | Performance | Portal pages load in < 1 s for 10 concurrent signed-in users (the four role accounts of A2, with a wide margin) | I measure it in the test phase | P3-11 |
 | NFR-11 | Performance | An onboarding (account + workstation + baseline) completes in < 30 minutes | Step Functions execution time | P3-01 |
 | NFR-12 | Offboarding speed | Access is gone within 5 minutes of the offboarding request | Timed test | P3-01 |
 | NFR-13 | Auditability | Every lifecycle run is traceable end to end | Workflow history + audit table + cloud audit log | P3-01 |
 | NFR-14 | Maintainability | Everything is code in Git, and one script rebuilds it | Deploy from scratch | Core |
 | NFR-15 | Cost | Monthly cost stays within the sandbox budget; I stop the cluster after every working session | Budget with alerts at 50/80/100 % | P3-12 |
-| NFR-16 | Storage | Each kind of data uses the storage that fits it (relational, block, object) | Justified per data type | P3-13 |
+| NFR-16 | Storage | Each kind of data uses the storage that fits it (relational, block, object) | I justify the choice per data type | P3-13 |
 | NFR-17 | Observability | Each log type has a defined retention period | Retention set per log group | P3-05 |
 | NFR-18 | Usability | HR can onboard without IT help | Walk-through test with an HR persona | Business |
 

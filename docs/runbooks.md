@@ -5,9 +5,9 @@ author: Gonçalo Garcia Queiroz Barradas
 date: 30 November 2026
 ---
 
-Status: drafted with AI support (amber zone, logged in `docs/ai-usage-log.md`), checked against the scripts by me.
+I used AI as a writing assistant for this document (amber zone of the Fontys AI policy). The AI usage log in docs/ai-usage-log.md records how.
 
-Run commands from the repository root. All `aws` and `kubectl` commands below are **manual operator commands**; the scripts named in them are in the repository. Replace `<…>` placeholders before running a command. Use invented employee records for checks.
+Run commands from the repository root. All `aws` and `kubectl` commands below are **manual operator commands**; the scripts they name are in the repository. Replace `<…>` placeholders before you run a command. Use invented employee records for checks.
 
 ## R1. Start and end a working session
 
@@ -25,19 +25,19 @@ Run commands from the repository root. All `aws` and `kubectl` commands below ar
    aws sts get-caller-identity
    ```
 
-2. Run `scripts/deploy.sh` with `TF_VAR_alert_email` set (the ops root needs it for the CloudFront origin step). Review the `terraform/platform` plan before entering `yes`. The script starts RDS, builds k3s, applies the schema, points CloudFront at the new ALB and runs the hooks in `scripts/deploy.d/`.
-3. Run `scripts/verify.sh`. Record each `FAIL`. Exit code zero means all checks passed.
-4. Before closing, check both lifecycle state machines for running executions. Let them finish and save any evidence held in the cluster. Run `scripts/destroy.sh` with `TF_VAR_alert_email` set and review the destroy plan. The hooks in `scripts/destroy.d/` first pause the lifecycle schedules, then point CloudFront back at `origin.invalid`.
+2. Run `scripts/deploy.sh` with `TF_VAR_alert_email` set (the ops root needs it for the CloudFront origin step). Review the `terraform/platform` plan before you enter `yes`. The script starts RDS, builds k3s, applies the schema, points CloudFront at the new ALB and runs the hooks in `scripts/deploy.d/`.
+3. Run `scripts/verify.sh`. Record each `FAIL`. Exit code zero means all checks passed. `scripts/verify.d/30-accounts.sh` switches the Keycloak client `verify` on for the account checks and off again, and a check fails if the client stays on. For a direct-grant login by hand (for example a load test), run `scripts/verify-client.sh on` first and `scripts/verify-client.sh off` afterwards.
+4. Before you close, check both lifecycle state machines for running executions. Let them finish and save any evidence the cluster holds. Run `scripts/destroy.sh` with `TF_VAR_alert_email` set and review the destroy plan. The hooks in `scripts/destroy.d/` first pause the lifecycle schedules, then point CloudFront back at `origin.invalid`.
 
 **Check.** At start: three Ready nodes, two agents in two zones. At close: no platform ALB, no CS3 instances or NAT gateway, both lifecycle schedules disabled, RDS `stopping` or `stopped`.
 
-**If it fails.** For a node that did not join, read `/var/log/cloud-init-output.log` through Session Manager. If the CloudFront step stops because `terraform/ops` wants more than the origin change, review that plan by hand. After a partial deploy or destroy, account for every remaining hourly resource. RDS starts itself after seven days stopped; check it during a longer break and stop it again.
+**If it fails.** For a node that did not join, read `/var/log/cloud-init-output.log` through Session Manager. If the CloudFront step stops because `terraform/ops` wants more than the origin change, review that plan by hand. After a partial deploy or destroy, account for each hourly resource that remains. RDS starts itself after seven days stopped; during a longer break, check it and stop it again.
 
 ## R2. Get cluster access and inspect workloads
 
 **When to use.** Diagnose a workload, recover a dropped tunnel or change replica counts.
 
-**Before you start.** Sign in as in R1. `scripts/kubeconfig.sh` fetches an **admin credential**. Developers use their own certificate and the SSM port forward described in `docs/parts/iam.md`; they have `view` in `hr-test` and `hr-portal`.
+**Before you start.** Sign in as in R1. `scripts/kubeconfig.sh` fetches an **admin credential**. Developers use their own certificate and the SSM port forward in `docs/parts/iam.md`; they have `view` in `hr-test` and `hr-portal`.
 
 **Steps**
 
@@ -51,7 +51,7 @@ Run commands from the repository root. All `aws` and `kubectl` commands below ar
 
    The helper opens a background Session Manager tunnel from `127.0.0.1:6443` to the private k3s server and tests `/readyz`.
 
-2. Inspect pods and events in the namespace before changing anything.
+2. Inspect pods and events in the namespace before you change anything.
 
    | Namespace | Workloads |
    |---|---|
@@ -67,7 +67,7 @@ Run commands from the repository root. All `aws` and `kubectl` commands below ar
    kubectl -n <namespace> logs <pod> -c <container> --tail=100
    ```
 
-3. Restart a Deployment with `kubectl -n <namespace> rollout restart deployment/<name>` and follow it with `kubectl -n <namespace> rollout status deployment/<name>`. Before a replica change, record the current count; the production portal runs `kubectl -n hr-portal scale deploy portal --replicas=2`. Restarting a desktop Deployment ends open desktop connections.
+3. Restart a Deployment with `kubectl -n <namespace> rollout restart deployment/<name>` and follow it with `kubectl -n <namespace> rollout status deployment/<name>`. Before a replica change, record the current count; to restore the production portal afterwards, run `kubectl -n hr-portal scale deploy portal --replicas=2`. A restart of a desktop Deployment ends open desktop connections.
 
 4. To take a worker out for maintenance, drain it, do the work, then put it back and spread the portal again:
 
@@ -99,10 +99,10 @@ Run commands from the repository root. All `aws` and `kubectl` commands below ar
    curl -i "$URL/test/healthz"
    ```
 
-   Both return 200 with `{"status":"ok"}`; that proves the process runs. Acceptance has no database route, so a database-backed request there returns 503 by design.
-2. For 502, confirm a session runs. Compare the CloudFront origin with `terraform -chdir=terraform/platform output -raw alb_dns`; `origin.invalid` or a previous session's ALB cannot serve. In EC2 Target Groups, `innovatech-cs3-traefik` has two healthy agent targets on port 80, checked at `/healthz`.
-3. For 403, look at the path. The ALB blocks `/auth/admin*`, `/auth/realms/master*`, `/metrics*` and `/test/metrics*`. A 403 on `/healthz` points at the `X-Origin-Verify` header: compare the CloudFront configuration with the listener rule without displaying the value. A 403 on a signed-in action points at the user's role or a non-`active` employee row.
-4. Follow the request inside the cluster (for acceptance, the same in `hr-test`, plus its `strip-test` middleware):
+   Both return 200 with `{"status":"ok"}`, which proves the process runs. Acceptance has no database route, so a database-backed request there returns 503 by design.
+2. For 502, confirm that a session runs. Compare the CloudFront origin with `terraform -chdir=terraform/platform output -raw alb_dns`; `origin.invalid` or the ALB of a previous session cannot serve. In EC2 Target Groups, `innovatech-cs3-traefik` has two healthy agent targets on port 80, checked at `/healthz`.
+3. For 403, look at the path. The ALB blocks `/auth/admin*`, `/auth/realms/master*`, `/metrics*` and `/test/metrics*`. A 403 on `/healthz` points at the `X-Origin-Verify` header: compare the CloudFront configuration with the listener rule, and do not display the value. A 403 on a signed-in action points at the user's role or an employee row that is not `active`.
+4. Follow the request inside the cluster (for acceptance, do the same in `hr-test`, plus its `strip-test` middleware):
 
    ```bash
    kubectl -n kube-system logs deployment/traefik --tail=100
@@ -128,23 +128,23 @@ Run commands from the repository root. All `aws` and `kubectl` commands below ar
 
 **Check.** Both health URLs answer; an active test account signs in and reads its own record; the original action works for the right role.
 
-**If it fails.** Record the first failing hop, the target-health reason, pod event or masked log line. Go to R7 for an account fault, R8 for RDS, R4 for a release regression.
+**If it fails.** Record the first failing hop, the target-health reason, the pod event or the masked log line. Go to R7 for an account fault, R8 for RDS, R4 for a release regression.
 
 ## R4. Deploy or roll back a portal version
 
 **When to use.** Promote a portal build or recover from a faulty release.
 
-**Before you start.** The `ci` workflow succeeded on a push to `main` and the commit SHA exists as a tag in ECR repository `innovatech-cs3/portal`. Pull requests build without pushing. Record the current production digest and revision.
+**Before you start.** The `ci` workflow succeeded on a push to `main`, and the commit SHA exists as a tag in ECR repository `innovatech-cs3/portal`. Pull requests build without a push. Record the current production digest and revision.
 
 **Steps**
 
 1. `kubectl -n hr-portal rollout history deployment/portal`; image: `kubectl -n hr-portal get deployment portal -o jsonpath='{.spec.template.spec.containers[0].image}'`.
-2. `PORTAL_TAG=<commit-sha> bash scripts/deploy.d/30-portal.sh`. The hook resolves the tag to a digest, refreshes `ecr-pull`, deploys to `hr-test`, checks `/test/healthz`, and only then deploys the same digest to `hr-portal` and checks `/healthz`.
-3. Urgent production rollback: `kubectl -n hr-portal rollout undo deployment/portal --to-revision=<revision>`, then `kubectl -n hr-portal rollout status deployment/portal`. Bring both environments back by rerunning step 2 with the good SHA.
+2. `PORTAL_TAG=<commit-sha> bash scripts/deploy.d/30-portal.sh`. The hook resolves the tag to a digest, refreshes `ecr-pull`, deploys to `hr-test` and checks `/test/healthz`. After that check passes, it deploys the same digest to `hr-portal` and checks `/healthz`.
+3. Urgent production rollback: `kubectl -n hr-portal rollout undo deployment/portal --to-revision=<revision>`, then `kubectl -n hr-portal rollout status deployment/portal`. To bring both environments back, rerun step 2 with the good SHA.
 
-**Check.** Both Deployments show the same digest, both health URLs answer, a signed-in production read works.
+**Check.** Both Deployments show the same digest, both health URLs answer, and a signed-in production read works.
 
-**If it fails.** Read `hr-test` events and logs before a retry. After a cluster rebuild there is no rollout history: redeploy a retained good tag. `rollout undo` restores the pod template only; check configuration, secrets and schema separately. Pin `PORTAL_TAG` while `latest` points at the faulty build.
+**If it fails.** Read `hr-test` events and logs before a retry. After a cluster rebuild there is no rollout history: redeploy a good tag that ECR still holds. `rollout undo` restores the pod template only; check configuration, secrets and schema separately. Pin `PORTAL_TAG` while `latest` points at the faulty build.
 
 ## R5. Recover a stuck onboarding or offboarding
 
@@ -154,14 +154,14 @@ Run commands from the repository root. All `aws` and `kubectl` commands below ar
 
 **Steps**
 
-1. Find the request and execution ARN in `/audit`, or `scripts/psql.sh "SELECT at,action,detail FROM audit_log WHERE employee_id=<id> ORDER BY id;"`.
-2. In Step Functions open `innovatech-cs3-onboard` or `innovatech-cs3-offboard` and match ID and time. Check `dry_run_office` in the input. Its Terraform default is `false` (since 30 November 2026): the workflow clones the workstation, runs the baseline and creates the desktop connection. With `dry_run_office = true` in `terraform/lifecycle` only identity, status, audit and notices run; review and apply before the request.
+1. Find the request and execution ARN in `/audit`, or with `scripts/psql.sh "SELECT at,action,detail FROM audit_log WHERE employee_id=<id> ORDER BY id;"`.
+2. In Step Functions, open `innovatech-cs3-onboard` or `innovatech-cs3-offboard` and match ID and time. Check `dry_run_office` in the input. Its Terraform default is `false` (since 30 November 2026): the workflow clones the workstation, runs the baseline and creates the desktop connection. With `dry_run_office = true` in `terraform/lifecycle`, only identity, status, audit and notices run; review and apply that change before the request.
 3. No execution: check the EventBridge rule and Lambda `innovatech-cs3-lifecycle-poller`, the log group `/innovatech-cs3/lambda` and RDS. The poller runs every minute during a session; `scripts/deploy.d/60-lifecycle.sh` enables both schedules.
 4. Running: inspect the current wait and SSM command first. `CheckBaseline` polls every minute, 45 times by default. Failed: read the history before `RecordFailure` and match `failed_step` to the audit `step`. Fix the cause, then select **Retry failed workflow** on the row. The portal repeats the workflow that failed (a failed offboarding stays an offboarding) and sets a new `updated_at`, so the retry gets a new execution name.
 
-**Check.** A new execution ARN for the same employee, ending `active` or `offboarded`. For an office run, desktop access granted or removed.
+**Check.** A new execution ARN for the same employee, with the row ending `active` or `offboarded`. For an office run, desktop access is granted or removed.
 
-**If it fails.** An execution that stopped before `RecordFailure` leaves no retry button. Reconcile execution history, audit row, identity, VM and desktop state before another run; a timeout can leave an SSM command running.
+**If it fails.** An execution that stopped before `RecordFailure` leaves no retry button. Reconcile execution history, audit row, identity, VM and desktop state before another run; after a timeout, an SSM command can still run.
 
 ## R6. Manage office workstations and their baseline
 
@@ -171,11 +171,11 @@ Run commands from the repository root. All `aws` and `kubectl` commands below ar
 
 **Steps**
 
-1. On `mgmt01`: `sudo /opt/innovatech/workstation.sh create <id> <role>` (roles `hr`, `developer`, `finance`, `it-admin`). The last line is JSON with `vm`, `ip` and `managed_instance_id`. It refuses an address that another active VM uses.
-2. In State Manager select `innovatech-cs3-ansible-ws-<role>`; it targets tags `Role=workstation` and `AppRole=<role>`. **Apply association now** reapplies it; results show per node. Workstation associations also run every 30 minutes; `firewall`, `server` and `mgmt` weekly.
+1. On `mgmt01`: `sudo /opt/innovatech/workstation.sh create <id> <role>` (roles `hr`, `developer`, `finance`, `it-admin`). The last line is JSON with `vm`, `ip` and `managed_instance_id`. The script refuses an address that another active VM uses.
+2. In State Manager, select `innovatech-cs3-ansible-ws-<role>`; it targets tags `Role=workstation` and `AppRole=<role>`. **Apply association now** reapplies it, and the results show per node. Workstation associations also run every 30 minutes; `firewall`, `server` and `mgmt` run weekly.
 3. On `fw01`: `sudo /opt/innovatech/quarantine.sh list`. Release an IP only when the role's association exists and **all** the node's associations report `Success`: `sudo /opt/innovatech/quarantine.sh release <ip>`. `sudo /opt/innovatech/quarantine.sh block <ip>` revokes clearance and cuts open connections.
-4. Retirement: confirm desktop access is removed and the IP blocked, then `sudo /opt/innovatech/workstation.sh destroy <id>` on `mgmt01`. It snapshots, powers off and renames the VM to `ws-<id>-archived-YYYYMMDD`, and refuses to rename a VM that is not off. For approved disposal, `sudo /opt/innovatech/workstation.sh purge <days>` deletes **every** archive older than the cutoff.
-5. Lost office registration: from the Mac with netlab access, `scripts/office/register.sh <vm> <role> <address>`, for example `scripts/office/register.sh mgmt01 mgmt 10.10.20.20`. It deregisters old nodes of that name. For a workstation registered this way, add the `AppRole` tag by hand.
+4. Retirement: confirm that desktop access is removed and the IP blocked, then run `sudo /opt/innovatech/workstation.sh destroy <id>` on `mgmt01`. It snapshots the VM, powers it off and renames it to `ws-<id>-archived-YYYYMMDD`, and it refuses to rename a VM that is not off. For approved disposal, `sudo /opt/innovatech/workstation.sh purge <days>` deletes **every** archive older than the cutoff.
+5. Lost office registration: from the Mac with netlab access, run `scripts/office/register.sh <vm> <role> <address>`, for example `scripts/office/register.sh mgmt01 mgmt 10.10.20.20`. It deregisters old nodes of that name. For a workstation you register this way, add the `AppRole` tag by hand.
 
 **Check.** The new SSM ID matches `/innovatech/onprem/<vm>-id`; the baseline result and the `cleared` set agree for the IP. After destroy, the archived VM is off and its registration gone.
 
@@ -189,10 +189,10 @@ Run commands from the repository root. All `aws` and `kubectl` commands below ar
 
 **Steps**
 
-1. `kubectl -n identity port-forward svc/keycloak 8080`, keep it open, browse to `http://localhost:8080/auth/admin/`, realm `innovatech`, **Users**, the employee.
+1. Run `kubectl -n identity port-forward svc/keycloak 8080` and keep it open. Browse to `http://localhost:8080/auth/admin/`, realm `innovatech`, **Users**, the employee.
 2. First login: with the platform-admin role, read `innovatech-cs3/initial-password/<id>` in Secrets Manager and hand the temporary password over in person or by phone. The employee changes it and enrols TOTP. Offboarding deletes the secret.
 3. Reset: **Credentials**, set a temporary password, deliver it privately. Lost authenticator: delete the OTP credential, add required action **Configure OTP**, end the sessions.
-4. Suspension: disable the user and sign out its sessions. For a leaver, start the offboarding in the portal as well, so desktop and workstation access go too.
+4. Suspension: disable the user and sign out its sessions. For a leaver, also start the offboarding in the portal, so that desktop and workstation access go too.
 
 **Check.** The employee signs in with the new password and TOTP, or a disabled account cannot start a session. Existing access tokens live five minutes.
 
@@ -202,16 +202,16 @@ Run commands from the repository root. All `aws` and `kubectl` commands below ar
 
 **When to use.** Check HR data, investigate a stopped database or recover from backup.
 
-**Before you start.** RDS instance `innovatech-cs3`; the recovery time in UTC. `scripts/psql.sh` runs as the master login (short-lived Secret `hr-portal/db-master`, deleted after each run), needs a live cluster and opens database `hr`.
+**Before you start.** Note RDS instance `innovatech-cs3` and the recovery time in UTC. `scripts/psql.sh` runs as the master login (short-lived Secret `hr-portal/db-master`, deleted after each run), needs a live cluster and opens database `hr`.
 
 **Steps**
 
 1. `aws rds describe-db-instances --db-instance-identifier innovatech-cs3 --query 'DBInstances[0].DBInstanceStatus' --output text`. For database-only work on a stopped instance: `aws rds start-db-instance --db-instance-identifier innovatech-cs3`, then `aws rds wait db-instance-available --db-instance-identifier innovatech-cs3`.
 2. `scripts/psql.sh "SELECT id, name, status FROM employees;"`. Record an invented row older than the recovery point.
-3. In RDS check the automated backups and the latest restorable time (seven days kept). For a manual recovery point, take a snapshot and wait for `Available`.
-4. Restore the snapshot, or a point in time, into a **new instance identifier** with the project subnet group, database security group, encryption and private access. When `Available`, query the recorded row on the **restored endpoint** over TLS.
+3. In RDS, check the automated backups and the latest restorable time (seven days kept). For a manual recovery point, take a snapshot and wait for `Available`.
+4. Restore the snapshot, or a point in time, into a **new instance identifier** with the project subnet group, database security group, encryption and private access. When it shows `Available`, query the recorded row on the **restored endpoint** over TLS.
 
-**Check.** Record recovery point, endpoint, row ID and time to availability. The original still serves the portal. Delete the drill instance and temporary snapshot afterwards; `destroy.sh` does not remove them.
+**Check.** Record recovery point, endpoint, row ID and time to availability. The original instance still serves the portal. Delete the drill instance and temporary snapshot afterwards; `destroy.sh` does not remove them.
 
 **If it fails.** Check the recovery window, endpoint, security group and the restored instance's credentials. There is no automated restore or cutover.
 
@@ -224,11 +224,11 @@ Run commands from the repository root. All `aws` and `kubectl` commands below ar
 **Steps**
 
 1. Open `<public_url>/grafana`. **Innovatech: cluster health** shows Ready nodes, restarts and missing targets; **Innovatech: HR portal** shows available pods, 5xx rate and p95 latency.
-2. `kubectl -n observability get prometheusrule innovatech`. Look at `PortalDown` (2 minutes), `PortalHighErrorRate` (5), `PortalSlow` (10), `NodeNotReady`, `DesktopGatewayDown` and `LogShippingDown`, then use R2 or R3.
+2. Run `kubectl -n observability get prometheusrule innovatech`. Look at `PortalDown` (2 minutes), `PortalHighErrorRate` (5), `PortalSlow` (10), `NodeNotReady`, `DesktopGatewayDown` and `LogShippingDown`, then use R2 or R3.
 3. E-mail: check CloudWatch alarm history and the confirmed subscription on SNS topic `innovatech-cs3-alerts`. Alertmanager shows cluster alerts; CloudWatch alarms, lifecycle notices and AWS Budgets publish to SNS.
-4. Spend: Cost Explorer grouped by service. Budget `innovatech-cs3-monthly` is USD 50 a month with notices at 50, 80 and 100 % actual and 100 % forecast. Budget notices do not stop anything: check session resources as in R1.
+4. Spend: open Cost Explorer grouped by service. Budget `innovatech-cs3-monthly` is USD 50 a month, with notices at 50, 80 and 100 % actual and 100 % forecast. Budget notices stop nothing: check session resources as in R1.
 
-**Check.** The service recovered, the alert cleared, the subscriber got the notice. `scripts/verify.sh` checks scrape targets, rules, the subscription and the four budget notices.
+**Check.** The service recovered, the alert cleared and the subscriber got the notice. `scripts/verify.sh` checks scrape targets, rules, the subscription and the four budget notices.
 
 **If it fails.** Check Grafana's group mapping, Prometheus targets and Fluent Bit. For missing e-mail, check the subscription confirmation and the topic policy. Prometheus history goes with the cluster; earlier sessions are in CloudWatch.
 
@@ -236,7 +236,7 @@ Run commands from the repository root. All `aws` and `kubectl` commands below ar
 
 **When to use.** A credential is exposed, expires or is due for rotation.
 
-**Before you start.** Know every consumer of the secret and plan for interrupted sessions. Secret values, Terraform state, `.env` files, kubeconfigs and TOTP seeds never go into Git, logs or tickets.
+**Before you start.** Know each consumer of the secret and plan for interrupted sessions. Secret values, Terraform state, `.env` files, kubeconfigs and TOTP seeds never go into Git, logs or tickets.
 
 | Secret | Holds | Created by | Used by |
 |---|---|---|---|
@@ -249,12 +249,12 @@ Run commands from the repository root. All `aws` and `kubectl` commands below ar
 
 **Steps**
 
-1. **Database master.** Use RDS-managed rotation on the secret from `terraform -chdir=terraform/data output -raw db_secret_arn`, No cluster step follows: each use reads the current value from Secrets Manager. The portal and the lifecycle Lambdas sign in as `hr_app`, so a rotation never affects them.
-2. **Identity and Guacamole values.** Replace the one `random_password` in a reviewed plan, for example `terraform -chdir=terraform/identity apply -replace='random_password.plain["hr_portal_client_secret"]'`. Then rerun the hook that loads it (`scripts/deploy.d/20-identity.sh`, `30-portal.sh` or `50-desktop.sh`). Keycloak reads its realm import only on first start: also change a client secret or user password in the Keycloak admin console, or the two sides no longer match.
+1. **Database master.** Use RDS-managed rotation on the secret from `terraform -chdir=terraform/data output -raw db_secret_arn`. No cluster step follows: each use reads the current value from Secrets Manager. The portal and the lifecycle Lambdas sign in as `hr_app`, so a rotation does not affect them.
+2. **Identity and Guacamole values.** Replace the one `random_password` in a reviewed plan, for example `terraform -chdir=terraform/identity apply -replace='random_password.plain["hr_portal_client_secret"]'`. Then rerun the hook that loads it (`scripts/deploy.d/20-identity.sh`, `30-portal.sh` or `50-desktop.sh`). Keycloak reads its realm import only on first start, so also change a client secret or user password in the Keycloak admin console; otherwise the two sides no longer match.
 3. **vCenter.** Change the password in vCenter, update `~/.config/claude-secrets/vsphere.env` and run `scripts/office/put-vsphere-secret.sh`.
 4. **Workstation login.** Destroy and recreate is the clean path. For a running VM, set a new password inside the VM over the management channel and write the same value to `innovatech-cs3/workstation/ws-<id>`.
 5. **CloudFront origin header.** Replace `random_password.origin_verify` in `terraform/ops`, then rerun the platform apply so the ALB rule gets the new value. Requests fail with 403 between the two applies.
 
 **Check.** The consumer works with the new value (portal sign-in, Grafana sign-in, desktop connection, `workstation.sh` run, `/healthz` through CloudFront), and the old value no longer works.
 
-**If it fails.** Roll forward rather than back: a secret version that consumers reject is easier to fix than one that leaked. For a test account, rerun `scripts/verify.sh` to confirm the account matrix.
+**If it fails.** Roll forward to a new value; do not restore the old one. A secret version that consumers reject is easier to fix than one that leaked. For a test account, rerun `scripts/verify.sh` to confirm the account matrix.

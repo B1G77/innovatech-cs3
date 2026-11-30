@@ -1,0 +1,47 @@
+Security fixes of 30 November 2026 (security implementation report, section 8)
+
+== Fix 1: no SSH from workstations to the servers ==
+Change: ansible/roles/office_firewall/templates/nftables.conf.j2, rule "workstations -> servers"
+now allows tcp 53, 80, 443 (was 22, 53, 80, 443). Shipped with the office root (targeted apply of
+aws_s3_object.bundle and aws_ssm_association.ansible; bundle ansible-78bb44315ebfa34c474aa9a3091b7990).
+Every association reported Success between 10:08 and 10:09 UTC.
+
+# fw01, live ruleset (10:11 UTC)
+35:		iifname "ens192" oifname "ens224" tcp dport { 53, 80, 443 } accept
+
+# servers: listening sockets
+mgmt01 10.10.20.20: 0.0.0.0:22 127.0.0.53%lo:53 127.0.0.54:53 [::]:22
+srv01  10.10.20.10: 0.0.0.0:22 127.0.0.53%lo:53 127.0.0.54:53 [::]:22
+
+# from ws-26 (10.10.10.126, cleared), SSM Run Command, 5 s timeout
+10.10.20.20 tcp/22 fail rc=124  (5.0s)                      <- dropped by fw01, sshd listens
+10.10.20.20 tcp/80 fail rc=1 Connection refused (0.0s)      <- passes fw01, no service listens
+10.10.20.10 tcp/22 fail rc=124  (5.0s)
+10.10.20.10 tcp/80 fail rc=1 Connection refused (0.0s)
+
+# fw01 kernel log (MAC field removed)
+2026-11-30T11:11:43+01:00 fw01 kernel: FW-DROP internal IN=ens192 OUT=ens224 SRC=10.10.10.126 DST=10.10.20.10 LEN=60 TOS=0x00 PREC=0x00 TTL=63 ID=54189 DF PROTO=TCP SPT=51422 DPT=22 WINDOW=64240 RES=0x00 SYN URGP=0
+2026-11-30T11:11:44+01:00 fw01 kernel: FW-DROP internal IN=ens192 OUT=ens224 SRC=10.10.10.126 DST=10.10.20.10 LEN=60 TOS=0x00 PREC=0x00 TTL=63 ID=54190 DF PROTO=TCP SPT=51422 DPT=22 WINDOW=64240 RES=0x00 SYN URGP=0
+
+Result: pass. SSH from a cleared workstation to mgmt01 and srv01 is dropped; DNS/HTTP/HTTPS still pass fw01.
+
+== Fix 2: Keycloak client "verify" off outside test sessions ==
+Change: k8s/identity/realm-innovatech.json sets the client disabled (new realms);
+scripts/verify-client.sh on|off|status switches it on the running realm (kcadm inside a Keycloak pod);
+scripts/verify.d/30-accounts.sh switches it on for the account matrix and off again, and a new
+check fails when it stays on.
+
+$ scripts/verify-client.sh off
+verify client enabled: false
+
+# direct grant as test-it@innovatech.test through CloudFront while the client is off
+HTTP 401 invalid_client
+
+# full run of scripts/verify.sh afterwards: docs/evidence/2026-11-29-session/verify-run7.txt
+81 PASS, 0 FAIL, exit 0; the account matrix signs in with all four accounts, then:
+PASS  Keycloak client verify is off outside the account checks
+
+$ scripts/verify-client.sh status
+verify client enabled: false
+
+Result: pass.

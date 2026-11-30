@@ -1,6 +1,13 @@
-# Identity and access for people: AWS IAM, Kubernetes RBAC, Keycloak
+---
+title: Innovatech Case Study 3: IAM implementation report
+subtitle: Access for people: AWS IAM, Kubernetes RBAC and Keycloak
+author: Gonçalo Garcia Queiroz Barradas
+date: 30 November 2026
+---
 
-Three layers decide what a person may do (Architecture Design §5, FR-16, NFR-02). Each layer has its own roles, and each role fits one job. Nobody holds a personal access key or a personal admin certificate that never expires.
+I used AI as a writing assistant for this document (amber zone of the Fontys AI policy). The AI usage log in docs/ai-usage-log.md records how.
+
+Three layers decide what a person may do (Architecture Design §5, FR-16, NFR-02). Each layer has its own roles, and each role fits one job. No person holds a personal access key or a personal admin certificate without an expiry.
 
 | Layer | Who | Where it is defined |
 |---|---|---|
@@ -10,7 +17,7 @@ Three layers decide what a person may do (Architecture Design §5, FR-16, NFR-02
 
 ## AWS IAM roles
 
-The Fontys sandbox gives every student one IAM Identity Center (SSO) role. Inside the account, `terraform/iam` adds three roles for people. You sign in through SSO and then assume the role of the job you do now.
+The Fontys sandbox gives every student one IAM Identity Center (SSO) role. Inside the account, `terraform/iam` adds three roles for people. I sign in through SSO and assume the role for the job I am doing.
 
 | Role | Job | Permissions |
 |---|---|---|
@@ -18,17 +25,17 @@ The Fontys sandbox gives every student one IAM Identity Center (SSO) role. Insid
 | `innovatech-cs3-developer` | Platform developer | AWS `ReadOnlyAccess` without data reads, plus a Session Manager port forward to the k3s server only |
 | `innovatech-cs3-read-only` | Auditor, teacher | AWS `ReadOnlyAccess` without data reads |
 
-"Without data reads" means an explicit Deny on three things that `ReadOnlyAccess` would otherwise allow: objects in the Terraform state bucket (the state holds generated passwords), SSM parameter values under `/innovatech/` (the k3s join token), and Secrets Manager values. Readers see configuration, never these values.
+"Without data reads" means an explicit Deny on three things that `ReadOnlyAccess` allows: objects in the Terraform state bucket (the state holds generated passwords), SSM parameter values under `/innovatech/` (the k3s join token), and Secrets Manager values. Readers see the configuration but not these values.
 
-The developer's tunnel permission allows `ssm:StartSession` with the document `AWS-StartPortForwardingSession`, on an instance tagged `Role=k3s-server`. The condition `ssm:SessionDocumentAccessCheck` stops a session that names no document, which would otherwise open a shell. The developer may end and resume only their own sessions. A developer gets no Run Command and no shell on any node.
+The developer's tunnel permission allows `ssm:StartSession` with the document `AWS-StartPortForwardingSession`, on an instance tagged `Role=k3s-server`. The condition `ssm:SessionDocumentAccessCheck` stops a session that names no document, because such a session would open a shell. The developer may end and resume their own sessions and no others. A developer gets no Run Command and no shell on any node.
 
-The workflow roles (one per Lambda, one for the state machines) follow the same rule and are listed in `docs/parts/automation.md`. The pipeline role for GitHub Actions lives in `terraform/identity`.
+The workflow roles (one per Lambda, one for the state machines) follow the same rule; `docs/parts/automation.md` lists them. The pipeline role for GitHub Actions lives in `terraform/identity`.
 
 ### Trust and MFA
 
 All three roles trust the account, with the condition that the caller's ARN matches `role/aws-reserved/sso.amazonaws.com/*/AWSReservedSSO_*`. Only an SSO session of this account can assume them; an IAM user or a workload role cannot. A session lasts one hour.
 
-MFA happens at the SSO sign-in (the Fontys login). IAM does not set `aws:MultiFactorAuthPresent` on a role assumed from an SSO session, so a trust-policy MFA condition would lock everyone out. The sandbox offers one SSO permission set per student, so in this project every role is assumable from that one SSO session. In a real Innovatech account, IAM Identity Center would map each group (IT admins, developers, auditors) to its own permission set, and these roles would trust only the matching set.
+MFA happens at the SSO sign-in (the Fontys login). IAM does not set `aws:MultiFactorAuthPresent` on a role assumed from an SSO session, so a trust-policy MFA condition would lock out all users. The sandbox offers one SSO permission set per student, so in this project I can assume each role from that one SSO session. In a real Innovatech account, IAM Identity Center would map each group (IT admins, developers, auditors) to its own permission set, and these roles would trust only the matching set.
 
 ### Using a role from the CLI
 
@@ -47,7 +54,7 @@ aws sts get-caller-identity --profile cs3-developer   # shows assumed-role/innov
 
 ## Kubernetes RBAC
 
-The cluster API has no public endpoint. To reach it you need the IAM tunnel permission above, so AWS IAM decides who reaches Kubernetes at all. Inside the cluster, RBAC decides what that person may do. `k8s/rbac/rbac.yaml` binds roles to groups, never to single users:
+The cluster API has no public endpoint. To reach it you need the IAM tunnel permission above, so AWS IAM decides who reaches Kubernetes. Inside the cluster, RBAC decides what that person may do. `k8s/rbac/rbac.yaml` binds roles to groups and not to single users:
 
 | Group | Binding | May |
 |---|---|---|
@@ -98,13 +105,13 @@ k3s signs client certificates through the Kubernetes CertificateSigningRequest A
    kubectl -n hr-portal get secrets     # Forbidden
    ```
 
-Kubernetes cannot revoke a client certificate, so the short lifetime is the control: a certificate stops working after 24 hours, and a person who leaves loses the IAM role and with it the tunnel at once. The recommended next step (§5.2) replaces certificates with OIDC on the k3s API server, so Keycloak groups map to these same RBAC groups and nobody needs a certificate at all.
+Kubernetes cannot revoke a client certificate, so the short lifetime is the control. A certificate stops working after 24 hours. A person who leaves loses the IAM role at once, and with it the tunnel. The next step in §5.2 replaces certificates with OIDC on the k3s API server: Keycloak groups then map to these same RBAC groups, and people need no certificate.
 
-`scripts/kubeconfig.sh` fetches the k3s admin kubeconfig and is for the platform admin only. It needs a Session Manager command session on the server, which the developer role does not allow.
+`scripts/kubeconfig.sh` fetches the k3s admin kubeconfig and is for the platform admin alone. It needs a Session Manager command session on the server, which the developer role does not allow.
 
 ## Keycloak roles (summary)
 
-Employees never touch AWS or Kubernetes. Keycloak realm `innovatech` holds their identities; the full design is in `docs/parts/identity.md`.
+Employees have no access to AWS or Kubernetes. Keycloak realm `innovatech` holds their identities; the full design is in `docs/parts/identity.md`.
 
 | Keycloak group | Realm role | Portal | Desktop | Grafana |
 |---|---|---|---|---|

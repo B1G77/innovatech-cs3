@@ -23,9 +23,25 @@ DOCS = ROOT / "docs"
 DEFAULT_OUT = Path.home() / "Desktop/Innovatech CS3/2 Documents"
 NAVY, BLUE, PALE, BORDER = "183B56", "2C6E9B", "EAF2F7", "C9D3DB"
 # Copied from the CS2 repository (innovatech-cs2/scripts/docs/build_docs.py); only these names changed.
+# Key: the source path under docs/ without ".md". Value: the file name in the delivery folder.
 DELIVERABLES = {
-    "analysis-requirements": "Innovatech CS3 - Analysis and Requirements",
-    "architecture-design": "Innovatech CS3 - Architecture Design",
+    "start-here": "0 Start here",
+    "analysis-requirements": "Innovatech CS3 - 01 Analysis and Requirements",
+    "architecture-design": "Innovatech CS3 - 02 Architecture Design",
+    "parts/automation": "Innovatech CS3 - 03 Lifecycle Automation",
+    "parts/identity": "Innovatech CS3 - 04 Identity Provider Configuration",
+    "parts/iam": "Innovatech CS3 - 05 IAM Implementation Report",
+    "parts/edge-and-desktop": "Innovatech CS3 - 06 Edge and Desktop Access",
+    "parts/api": "Innovatech CS3 - 07 API Documentation",
+    "parts/logging": "Innovatech CS3 - 08 Log Management Configuration",
+    "parts/monitoring": "Innovatech CS3 - 09 Monitoring Dashboard Configuration",
+    "test-plan": "Innovatech CS3 - 10 Test Plan and Results",
+    "security-implementation-report": "Innovatech CS3 - 11 Security Implementation Report",
+    "runbooks": "Innovatech CS3 - 12 Operational Documentation and Runbooks",
+    "cost-report": "Innovatech CS3 - 13 Cost Management Report",
+    "licensing": "Innovatech CS3 - 14 Licensing and Pay-per-use",
+    "ai-usage-log": "Innovatech CS3 - 15 AI Usage Log",
+    "reflection": "Innovatech CS3 - 16 Individual Reflection",
     "review-and-demo": "Innovatech CS3 - Review, demo and how it works",
 }
 INLINE = re.compile(r"(\*\*[^*]+\*\*|`[^`]+`|\*[^*]+\*|\[[^\]]+\]\([^)]+\))")
@@ -155,7 +171,7 @@ def convert(md_path, out_dir):
         _, fm, text = text.split("---", 2)
         for line in fm.strip().splitlines():
             k, _, v = line.partition(":")
-            meta[k.strip()] = v.strip()
+            meta[k.strip()] = v.strip().strip("\"")  # YAML may quote a value
     global CODE_FONT
     CODE_FONT = meta.get("code_font", "Courier New")  # the portfolio uses Arial only
     doc = new_document(meta)
@@ -219,7 +235,8 @@ def convert(md_path, out_dir):
             p = doc.add_paragraph()
             add_inline(p, " ".join(para))
         i += 1
-    name = DELIVERABLES.get(md_path.stem, md_path.stem)
+    key = md_path.resolve().relative_to(DOCS).with_suffix("").as_posix()
+    name = DELIVERABLES.get(key, md_path.stem)
     word_dir = out_dir / "Word"  # editable copies; the PDFs sit at the top of the folder
     word_dir.mkdir(exist_ok=True)
     out = word_dir / f"{name}.docx"

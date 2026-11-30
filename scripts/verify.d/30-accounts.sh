@@ -99,8 +99,13 @@ PY
 )
 
 accounts_url=${PUBLIC_URL:-$(terraform -chdir=terraform/ops output -raw public_url 2>/dev/null || true)}
+# The client "verify" is off outside test sessions (security report §8): on for these sign-ins only.
+scripts/verify-client.sh on >/dev/null
 accounts_out=$(aws secretsmanager get-secret-value --secret-id innovatech-cs3/identity --query SecretString \
   --output text 2>/dev/null | python3 -c "$accounts_py" "$accounts_url" 2>/dev/null || true)
+scripts/verify-client.sh off >/dev/null
+check "Keycloak client verify is off outside the account checks" \
+  bash -c 'scripts/verify-client.sh status | grep -q "enabled: false"'
 
 # Readable matrix: one row per target, one column per account (a "!" marks an unexpected result).
 python3 -c '

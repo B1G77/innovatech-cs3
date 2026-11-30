@@ -5,20 +5,22 @@ author: Gonçalo Garcia Queiroz Barradas
 date: 30 November 2026
 ---
 
-Status: draft, 30 November 2026. Written with AI support (amber zone, logged in `docs/ai-usage-log.md`). Every result below comes from a test run in the session of 29 and 30 November; the evidence files sit in `docs/evidence/2026-11-29-session/`. Items marked **[to confirm]** need Gonçalo's check; items marked **[to decide]** are his decision. The design reasoning stays in the Architecture Design (§3, §5, §6); this report describes what runs and what the tests showed.
+I used AI as a writing assistant for this document (amber zone of the Fontys AI policy). The AI usage log in docs/ai-usage-log.md records how.
+
+Every result below comes from a test run in the session of 29 and 30 November; the evidence files sit in `docs/evidence/2026-11-29-session/`. The Architecture Design (§3, §5, §6) holds the design reasoning. This report describes what runs and what the tests showed.
 
 ## 1. Summary
 
 | Requirement | What protects it | Test | Result |
 |---|---|---|---|
 | P3-02 Baseline before access | New workstations start in quarantine on fw01; the onboarding workflow releases them only after every baseline association reports Success | T-LC-03, T-SEC-04 | pass; T-SEC-04 partly (see §3.6) |
-| P3-03 Application policy | Ansible installs the packages of the employee's role and removes those of the other roles, every 30 minutes | T-LC-04, T-LC-05 | pass (T-LC-04 at command level) |
-| P3-06 Micro-segmentation | Four layers: edge, AWS security groups, Kubernetes NetworkPolicies, office firewall plus host firewall on each workstation | T-PLAT-02, T-SEC-01..06 | pass |
+| P3-03 Application policy | Ansible installs the packages of the employee's role and removes those of the other roles, every 30 minutes | T-LC-04, T-LC-05 | pass; T-LC-04 partly, at command level (see §3.6) |
+| P3-06 Micro-segmentation | Four layers: edge, AWS security groups, Kubernetes NetworkPolicies, office firewall plus host firewall on each workstation | T-PLAT-02, T-SEC-01..06 | pass; T-SEC-04 partly (see §3.6) |
 | P3-07 Least-privilege firewall rules | Default deny on every layer; each allowed path names its source, destination and port | T-SEC-03, T-SEC-05, T-SEC-06 | pass |
 | P3-09 RBAC for the cloud platform | IAM roles per job behind SSO; Kubernetes RBAC per role | T-PLAT-06, T-SEC-08 | pass |
 | P3-10 RBAC for the portal and desktops | Keycloak groups and roles, MFA for every account, one desktop connection per employee | T-PLAT-05, T-SEC-07, T-LC-06 | pass |
 
-Testing found nine security defects. All nine are fixed and retested (§7). Five risks remain open (§8).
+I found nine security defects in testing and fixed and retested all nine (§7). §8 lists seven further risks: I fixed two of them on 30 November and accept the other five, each with future work.
 
 ## 2. Threats this design answers
 
@@ -70,7 +72,7 @@ Servers (fw01, mgmt01, srv01) keep SSH with keys only, no root login and three a
 | finance | LibreOffice Calc, GnuCash | same rule |
 | it-admin | htop, nmap, Remmina, tcpdump | same rule |
 
-T-LC-05 installed `htop` and the `thunderbird` snap on a finance VM by hand. The next finance run removed both and kept Calc and GnuCash. The 30-minute schedule bounds how long a forbidden application can stay.
+In T-LC-05 I installed `htop` and the `thunderbird` snap on a finance VM by hand. The next finance run removed both and kept Calc and GnuCash. The 30-minute schedule bounds how long a forbidden application can stay.
 
 ### 3.4 Access to the desktop
 
@@ -84,9 +86,9 @@ The offboarding workflow disables the Keycloak user and ends its sessions, remov
 
 Evidence: `T-LC-02-real-onboarding.txt`, `T-LC-04-05-applications.txt`, `T-LC-06-own-desktop.txt`, `T-LC-08-09-offboarding.txt`, `T-SEC-04-05-quarantine-firewall.txt`, `T-SEC-05-retest-D-20.txt`.
 
-- T-SEC-04 is partly passed. After `block`, fw01 drops all traffic between the cluster and the VM (D-21) and a reconnect fails, but an open Guacamole page only freezes; it shows no disconnect message until the user acts.
-- T-LC-04 passed at command level. GUI starts of every application were not all checked one by one **[to confirm]**.
-- Disk encryption inside the workstation VMs is not part of the baseline. The VMs run on the Netlab datastore **[to decide]** whether the Netlab storage encryption counts as enough for test machines.
+- T-SEC-04 is partly passed. After `block`, fw01 drops all traffic between the cluster and the VM (D-21) and a reconnect fails, but the open Guacamole page froze. I saw no disconnect message within 120 seconds while Guacamole waited for the TCP connection to time out.
+- T-LC-04 is partly passed. Every role application answers at command level, but I did not check the GUI start of each application one by one. In the final demo I start each application by hand to check the GUI start.
+- Disk encryption inside the workstation VMs is not part of the baseline. I accept this risk: the VMs are test machines with invented data only, and the Netlab datastore is outside my control. In production I would use LUKS or vSphere VM encryption (§8).
 
 ## 4. Micro-segmentation
 
@@ -110,7 +112,7 @@ fw01 (nftables, `ansible/roles/office_firewall/templates/nftables.conf.j2`) sepa
 | Quarantined workstation → internet | TCP 80 and 443, no private ranges | drop and log `FW-DROP quarantine` |
 | Cluster → workstation | TCP 3389 from the app subnets to `cleared` addresses only | drop and log `FW-DROP cloud-to-office` |
 | Cluster ↔ blocked workstation | nothing, also on open connections (two rules before the established rule, D-21) | |
-| Workstation → servers | DNS, HTTP, HTTPS and TCP 22 | drop and log `FW-DROP internal` |
+| Workstation → servers | DNS, HTTP and HTTPS (TCP 22 removed on 30 November, §8) | drop and log `FW-DROP internal` |
 | mgmt01 → vCenter and ESXi | HTTPS only | |
 | Office → internet | public addresses only, never other Netlab networks | |
 | → fw01 itself | DNS from the office and the cloud; IKE from the WAN; BGP only over the tunnels; SSH only from the lab VPN and the management VLAN (D-04) | drop and log `FW-DROP input` |
@@ -153,7 +155,7 @@ Workload hardening:
 
 - Pod Security admission `restricted` in `hr-portal` and `hr-test`; `baseline` (with a `restricted` warning) in `identity` and `desktop`; `privileged` in `observability`, because Fluent Bit and node-exporter read the host.
 - Containers run as non-root with a read-only root file system, all capabilities dropped and no service-account token unless they need one.
-- IMDSv2 with hop limit 1, so a pod cannot borrow the node's IAM role. k3s encrypts Secrets at rest (`--secrets-encryption`) and writes an API audit log.
+- IMDSv2 has a hop limit of 1, so pods on the pod network cannot use the node's IAM role. Fluent Bit uses it through the host network. k3s encrypts Secrets at rest (`--secrets-encryption`) and writes an API audit log.
 
 ### 4.5 Edge
 
@@ -166,7 +168,7 @@ CloudFront serves HTTPS and redirects HTTP. The ALB forwards only requests that 
 | Employees (portal, desktop, Grafana) | Keycloak realm `innovatech`, groups `hr`, `developer`, `finance`, `it-admin` | Password of at least 12 characters, TOTP required at first login, lockout after repeated failures, access tokens of 5 minutes, idle session 30 minutes |
 | Platform administrators | AWS SSO with Fontys MFA, then IAM role `platform-admin`, `developer` or `read-only` (1-hour sessions, no access keys) | Kubernetes RBAC: IT administers the cluster; the developer reads portal pods but no Secrets; the auditor reads nodes but no Secrets |
 | CI pipeline | GitHub OIDC role, no stored key | Push to ECR only |
-| Portal and Lambdas → database | Role `hr_app`: SELECT, INSERT, UPDATE; no DELETE, so `audit_log` stays append-only | The RDS master login exists in the cluster only while a schema Job runs (D-12) |
+| Portal and Lambdas → database | Role `hr_app`: SELECT, INSERT, UPDATE; no DELETE, so `audit_log` stays append-only | The schema Job, the role Job and `scripts/psql.sh` use a short-lived copy of the RDS master login (D-12) |
 
 The portal checks the role on every API call. The automated matrix in `scripts/verify.d/30-accounts.sh` checks 29 verdicts for the four test accounts and an anonymous caller on every run (T-PLAT-05). T-SEC-07 showed that a password alone or a wrong code gives no token.
 
@@ -178,7 +180,7 @@ Secrets live in AWS Secrets Manager. Deploy scripts pipe them into Kubernetes Se
 - Step Functions history of every lifecycle workflow.
 - CloudWatch Logs: container logs with e-mail addresses masked by Fluent Bit (30 days), k3s API audit log (90 days), VPC flow logs (14 days), Lambda logs (14 days).
 - CloudTrail through the Fontys organisation trail.
-- fw01 and workstation drops log with the prefixes `FW-DROP` and `WS-DROP` in the host journal. They are not shipped to CloudWatch **[to decide]**.
+- fw01 and workstation drops log with the prefixes `FW-DROP` and `WS-DROP` in the host journal. They do not reach CloudWatch; I accept this risk (§8).
 - Alerts by e-mail through SNS to a confirmed subscriber: CloudWatch alarms, budget notices and the lifecycle notices (T-LC-12, T-MON-04).
 
 ## 7. Security defects found and fixed during testing
@@ -197,15 +199,17 @@ Secrets live in AWS Secrets Manager. Deploy scripts pipe them into Kubernetes Se
 
 Two availability defects also touch security, because a failing identity provider blocks every login: D-10 (one Keycloak replica) and D-22 (one Traefik replica). Both now run two replicas over two zones; a node drain caused no failed request (T-FAIL-02).
 
-## 8. Remaining risks and recommendations
+## 8. Remaining risks, decisions and future work
 
-| Risk | Impact | Recommendation |
-|---|---|---|
-| CloudFront → ALB runs over HTTP | Traffic between the edge and the ALB is not encrypted inside AWS | HTTPS on the ALB once Innovatech has a domain **[to decide]** |
-| `kube-system` has no NetworkPolicy | A compromised add-on (Traefik, CoreDNS) is not contained by policy | Policies for Traefik and CoreDNS first **[to decide]** |
-| A new pod is unfiltered for about one second | kube-router installs a pod's rules shortly after it starts | A CNI that applies policy before start (Cilium or Calico) **[to decide]** |
-| Cleared workstations may open SSH to the servers | A compromised workstation can try SSH logins on mgmt01 and srv01 (keys only) | Remove TCP 22 from the workstation → servers rule if no task needs it **[to decide]** |
-| The Keycloak client `verify` allows password + TOTP sign-in without a browser | Used by the test scripts; it gives attackers a scriptable login (lockout and TOTP still apply) | Disable it outside test sessions **[to decide]** |
+| Risk | Impact | Decision | Future work |
+|---|---|---|---|
+| CloudFront → ALB runs over HTTP | Traffic between the edge and the ALB is not encrypted inside AWS | Accepted | HTTPS on the ALB once Innovatech has a domain |
+| `kube-system` has no NetworkPolicy | A compromised add-on (Traefik, CoreDNS) is not contained by policy | Accepted | Policies for Traefik and CoreDNS first |
+| A new pod is unfiltered for about one second | kube-router installs a pod's rules shortly after it starts | Accepted | A CNI that applies policy before the pod starts (Cilium or Calico) |
+| No disk encryption inside the workstation VMs | The workstation disks depend on the Netlab datastore, which is outside my control | Accepted: test machines with invented data only (§3.6) | LUKS or vSphere VM encryption in production |
+| fw01 and workstation drop logs (`FW-DROP`, `WS-DROP`) stay in the host journal | The drops are missing from the central logs in CloudWatch (§6) | Accepted | Ship them to CloudWatch with the CloudWatch agent or Fluent Bit on the hosts |
+| Cleared workstations could open SSH to the servers before the fix | A compromised workstation could try SSH logins on mgmt01 and srv01 (keys only) | Fixed on 30 November. I removed TCP 22 from the fw01 rule "workstations → servers" (`ansible/roles/office_firewall/templates/nftables.conf.j2`); workstations reach the servers on DNS, HTTP and HTTPS only. Evidence: `docs/evidence/2026-11-29-session/security-fixes-2026-11-30.txt` | None |
+| The Keycloak client `verify` allows password + TOTP sign-in without a browser | Used by the test scripts; it gives attackers a scriptable login (lockout and TOTP still apply) | Fixed on 30 November. The client is off outside test sessions: the realm file sets it disabled, `scripts/verify-client.sh` (`on`, `off`, `status`) switches it, and `scripts/verify.d/30-accounts.sh` switches it on only for the account checks and off again. A new `verify.sh` check fails when it stays on. Evidence: `docs/evidence/2026-11-29-session/security-fixes-2026-11-30.txt` | None |
 
 ## 9. Security configuration guide
 
@@ -220,6 +224,7 @@ Every rule lives in Git. Change it there, never on the host: State Manager and t
 | Edge rules | `terraform/platform/alb.tf`, `terraform/ops` | `scripts/deploy.sh` | T-SEC-06 |
 | NetworkPolicies | `k8s/default-policies.yaml`, `k8s/<part>/network-policies.yaml` | the deploy hook of that part (`scripts/deploy.d/`) | `scripts/verify.sh` (database probes) |
 | Roles, MFA and password policy | `k8s/identity/realm-innovatech.json` (first start); the Keycloak admin console after that | `scripts/deploy.d/20-identity.sh` | T-SEC-07, account matrix |
+| Test client `verify` (off outside test sessions) | nothing; the realm file sets it disabled | `scripts/verify-client.sh on` or `off` | `scripts/verify-client.sh status`; `scripts/verify.sh` |
 | Cloud roles | `terraform/iam`, `k8s/rbac/rbac.yaml` | Terraform apply; `kubectl apply` | T-SEC-08 |
 
 Manual actions for incidents (details in `docs/runbooks.md`):

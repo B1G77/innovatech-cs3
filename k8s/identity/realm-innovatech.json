@@ -82,8 +82,8 @@
     {
       "clientId": "verify",
       "name": "scripts/verify.sh",
-      "description": "Direct grant (password + TOTP) for the account-matrix checks only",
-      "enabled": true,
+      "description": "Direct grant (password + TOTP) for the account-matrix checks only; off outside test sessions (scripts/verify-client.sh)",
+      "enabled": false,
       "protocol": "openid-connect",
       "publicClient": true,
       "standardFlowEnabled": false,

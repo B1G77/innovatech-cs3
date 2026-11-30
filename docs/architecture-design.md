@@ -2,10 +2,10 @@
 title: Innovatech Case Study 3: Architecture Design
 subtitle: Container platform, identity and access, Zero Trust, data and the IaC foundation
 author: Gonçalo Garcia Queiroz Barradas
-date: 18 November 2026
+date: 30 November 2026
 ---
 
-Status: draft for Phase 1, 18 November 2026, for the design meeting with Toon. Written with AI support (amber zone, logged in `docs/ai-usage-log.md`). Labels: **[decided]** = Gonçalo chose it; **[recommended]** = the AI's recommendation, which Gonçalo confirms or changes before it is built; **[to confirm]** = still open. The requirement IDs (FR-, NFR-) refer to the Analysis & Requirements Document.
+I used AI as a writing assistant for this document (amber zone of the Fontys AI policy). The AI usage log in docs/ai-usage-log.md records how.
 
 ## 1. Overview
 
@@ -13,16 +13,16 @@ Status: draft for Phase 1, 18 November 2026, for the design meeting with Toon. W
 
 The solution has two locations. **AWS (eu-central-1)** runs everything that can run in the cloud: the container platform with the HR portal, the identity provider and the remote-desktop gateway, the lifecycle workflow, the database, logging, monitoring and cost control. **The Fontys netlab on vSphere** ("the office" from Case Study 2) runs the employee workstations, because they are virtual desktops that an employee uses every day. A site-to-site VPN from Case Study 2 joins the two.
 
-| Part | Choice | Status |
-|---|---|---|
-| Container platform | k3s (lightweight Kubernetes) on EC2: 1 server + 2 agents | [decided] 18 Nov |
-| Identity provider | Keycloak, in the cluster | [recommended] |
-| Desktop access | Apache Guacamole (remote desktop in the browser, login through Keycloak) | [recommended], [to confirm] |
-| Lifecycle workflow | AWS Step Functions + Lambda; workstation build through Systems Manager Run Command | [recommended] |
-| Database | Amazon RDS for PostgreSQL 18, gp2, in its own persistent Terraform root | [recommended] |
-| Logs / metrics / cost | Fluent Bit → CloudWatch Logs; Prometheus + Grafana; Budgets + Cost Explorer | [recommended] |
-| Workstations | Ubuntu Desktop 24.04 VMs on vSphere, built by Terraform, configured by Ansible through SSM State Manager | [decided] (reused from CS2) |
-| Flavor | None: all time goes to the core assignment | [decided], to confirm with Toon |
+| Part | Choice |
+|---|---|
+| Container platform | k3s (lightweight Kubernetes) on EC2: 1 server + 2 agents |
+| Identity provider | Keycloak, in the cluster |
+| Desktop access | Apache Guacamole (remote desktop in the browser, login through Keycloak) |
+| Lifecycle workflow | AWS Step Functions + Lambda; workstation build through Systems Manager Run Command |
+| Database | Amazon RDS for PostgreSQL 18, gp2, in its own persistent Terraform root |
+| Logs / metrics / cost | Fluent Bit → CloudWatch Logs; Prometheus + Grafana; Budgets + Cost Explorer |
+| Workstations | Ubuntu Desktop 24.04 VMs on vSphere, built by Terraform, configured by Ansible through SSM State Manager; reused from CS2 |
+| Flavor | None: I spend all my time on the core assignment. I still have to confirm this with Toon (the teacher) |
 
 ## 2. Platform choice
 
@@ -47,14 +47,14 @@ The core assignment says "managed service, node pools". On AWS that is EKS. The 
 | Managed Kubernetes in another cloud (GKE, AKS) | The provider manages the whole service | Second cloud for identity, network and cost; student credit limits |
 | Amazon ECS | Managed, allowed | Not Kubernetes; the course material is Kubernetes |
 
-**Decision [decided, 18 Nov]:** I chose k3s on EC2. The table below lists what a managed service would add and how this design covers it.
+**Decision (18 Nov):** I chose k3s on EC2, because the sandbox allows it, it keeps the cluster in the same cloud as identity, data, logs and cost, and it has no control-plane fee. The next table lists what a managed service would add and how my design covers it.
 
 | Managed EKS gives | Here |
 |---|---|
 | Managed, highly available control plane | One server node, separate from the workloads; everything it holds also exists in Git or RDS, so Terraform rebuilds it |
 | Managed node groups | Two agent nodes in two zones, defined in Terraform (one "node pool"); more pools = another map entry |
 | IAM-integrated access (access entries) | Access to the API only through an SSM tunnel, which is an IAM permission (section 5) |
-| VPC CNI, load-balancer controller | Flannel + k3s's built-in network-policy controller; the ALB is created by Terraform |
+| VPC CNI, load-balancer controller | Flannel + k3s's built-in network-policy controller; Terraform creates the ALB |
 
 ## 3. Network design
 
@@ -76,16 +76,16 @@ The core assignment says "managed service, node pools". On AWS that is EKS. The 
 The design denies all other traffic (section 6.3 lists the controls per layer).
 
 1. Browser → CloudFront (HTTPS, `*.cloudfront.net` certificate) → load balancer (HTTP 80, only from CloudFront's managed prefix list) → Traefik on a NodePort of the agents.
-2. k3s nodes → RDS 5432 (security group `db` allows only the security group `nodes`).
+2. k3s nodes and lifecycle Lambdas → RDS 5432 (security group `db` allows the `nodes` and Lambda security groups).
 3. Guacamole → workstation RDP 3389, through the VPN and fw01, only for workstations that passed their baseline.
 4. Systems Manager ← agents on the nodes and on the office VMs (outbound HTTPS only; no inbound ports).
 5. Nodes → internet through the NAT gateway (images, packages). The data subnets have no internet route.
 
 ### 3.3 Connection to the office
 
-The design reuses the site-to-site VPN of Case Study 2: two IPsec tunnels with BGP between an AWS virtual private gateway and fw01 behind the Fontys NAT. For CS3 the VPN terminates on the CS3 VPC and fw01 learns 10.50.0.0/16 over BGP. **[to confirm]** whether CS2's Transit Gateway stays in between; the simpler option is a virtual private gateway on the CS3 VPC, because CS2 is no longer needed once CS3 takes over the office (spec D12).
+The design reuses the site-to-site VPN of Case Study 2: two IPsec tunnels with BGP between an AWS virtual private gateway and fw01 behind the Fontys NAT. For CS3 the VPN terminates on a virtual private gateway on the CS3 VPC (resource `aws_vpn_gateway` "office" in `terraform/network/vpn.tf`), and fw01 learns 10.50.0.0/16 over BGP. There is no Transit Gateway in between, because CS2 is no longer needed once CS3 takes over the office (spec D12).
 
-**Known gap:** the hop CloudFront → load balancer is plain HTTP, because there is no domain name for a certificate on the load balancer. The load balancer accepts this hop only from CloudFront's address ranges, and the cluster checks the identity tokens in any case. With a domain, the fix is an ACM certificate on the ALB and HTTPS end to end.
+**Known gap:** the hop CloudFront → load balancer is plain HTTP, because there is no domain name for a certificate on the load balancer. The load balancer accepts this hop only from CloudFront's address ranges, and the cluster still checks the identity tokens. With a domain, the fix is an ACM certificate on the ALB and HTTPS end to end.
 
 ## 4. Container platform
 
@@ -107,7 +107,7 @@ All nodes: Ubuntu 24.04, encrypted disks, IMDSv2 with hop limit 1 (pods cannot b
 
 ### 4.3 Namespaces
 
-I create each namespace in the same change as the component that uses it; `hr-portal` and `hr-test` exist now.
+I created each namespace in the same change as the component that uses it.
 
 | Namespace | Contents | Pod Security |
 |---|---|---|
@@ -115,7 +115,7 @@ I create each namespace in the same change as the component that uses it; `hr-po
 | `hr-test` | The same application: acceptance (DTAP) | restricted |
 | `identity` | Keycloak | baseline |
 | `desktop` | Guacamole web + guacd | baseline |
-| `observability` | Prometheus, Grafana, Alertmanager, Fluent Bit | baseline |
+| `observability` | Prometheus, Grafana, Alertmanager, Fluent Bit | privileged |
 
 ### 4.4 Storage classes
 
@@ -123,7 +123,7 @@ I create each namespace in the same change as the component that uses it; `hr-po
 |---|---|---|
 | Employees, audit log, Keycloak and Guacamole databases | RDS PostgreSQL, gp2, encrypted, 7 days of backups | Relational, must survive any cluster rebuild; managed backups and failover |
 | Node disks | EBS gp3 | Cheaper per GB and faster baseline than gp2; allowed for EC2 |
-| Prometheus data | k3s `local-path` StorageClass (node disk) | Short-lived metrics, rebuilt every session; the cheapest option. **[recommended]** add the EBS CSI driver with a gp3 StorageClass only if a volume must survive a node loss |
+| Prometheus data | k3s `local-path` StorageClass (node disk) | Short-lived metrics, rebuilt every session; the cheapest option. I add the EBS CSI driver with a gp3 StorageClass only if a volume must survive a node loss |
 | Terraform state, log archive | S3 (versioned, encrypted, lifecycle rules) | Object data, pennies per GB |
 | Workstation disks | vSphere thin-provisioned disks | Space used only as written |
 
@@ -133,24 +133,24 @@ Three layers, each with its own identities and roles (P3-09, P3-10).
 
 ### 5.1 Cloud (AWS IAM): who manages the platform
 
-The sandbox gives one SSO role per student; inside the account, IAM roles separate the jobs. **[recommended]**
+The sandbox gives one SSO role per student. Inside the account, I separate the jobs with IAM roles.
 
 | IAM role | Who / what | Can |
 |---|---|---|
-| `platform-admin` | Gonçalo (IT admin) | Everything in the CS3 resources |
+| `platform-admin` | Me, as IT admin | Everything in the CS3 resources |
 | `developer` | A developer | Read the platform; open the SSM tunnel to the cluster API; no IAM or network changes |
 | `read-only` | Auditor, teacher | Read-only (`ReadOnlyAccess`) |
-| `pipeline` | GitHub Actions through OIDC (no stored keys) | Push images, run Terraform plan; apply only on `main` |
+| `pipeline` | GitHub Actions through OIDC (no stored keys) | Push portal images to ECR on `main` |
 | `innovatech-cs3-node` (built) | The k3s nodes | `AmazonSSMManagedInstanceCore` + `ssm:GetParameter` on the join token. Note: the managed policy itself allows `ssm:GetParameter(s)` on every parameter; a scoped replacement is Phase 2 work (§11) |
 | Workflow roles | Step Functions, Lambda | Only the actions of their step (e.g. `ssm:SendCommand` on the management VM only) |
 
 ### 5.2 Kubernetes: who manages the cluster
 
-The cluster has no public API endpoint. `scripts/kubeconfig.sh` fetches the kubeconfig through SSM and opens a port-forward to `localhost:6443`. **An IAM permission controls who may open that tunnel**, so cloud RBAC decides who reaches Kubernetes at all. Inside the cluster, Kubernetes RBAC applies: `cluster-admin` for platform admins; `view` in `hr-test` and `hr-portal` for developers, who change workloads only through Git and the pipeline (`edit` would let them read the acceptance Secrets, which share the portal's OIDC client, and relax the NetworkPolicies) **[recommended, to confirm]**; `view` for auditors. **[recommended]** bind these to Keycloak groups through OIDC on the k3s API server in Phase 2, so admins need no personal client certificates.
+The cluster has no public API endpoint. `scripts/kubeconfig.sh` fetches the kubeconfig through SSM and opens a port-forward to `localhost:6443`. **An IAM permission controls who may open that tunnel**, so cloud RBAC decides who reaches Kubernetes at all. Inside the cluster, Kubernetes RBAC applies. Platform admins get `cluster-admin`, and auditors get `innovatech-auditor`. Developers get `view` in `hr-test` and `hr-portal` and change workloads only through Git and the pipeline. I chose `view` over `edit`, because `edit` would let them read the acceptance Secrets, which share the portal's OIDC client, and relax the NetworkPolicies. The next step, planned for Phase 2, binds these roles to Keycloak groups through OIDC on the k3s API server, so admins need no personal client certificates.
 
 ### 5.3 End users: Keycloak as the central identity provider
 
-Realm `innovatech`. **[recommended]**
+I chose Keycloak as the central identity provider, with realm `innovatech`.
 
 | Keycloak group (= role profile) | Realm role (portal rights) | Workstation apps |
 |---|---|---|
@@ -159,13 +159,13 @@ Realm `innovatech`. **[recommended]**
 | `finance` | `employee`: own record | LibreOffice Calc, GnuCash |
 | `it-admin` (MFA) | `it-admin`: everything + audit log | Admin tools |
 
-Clients: `hr-portal` (OIDC, authorisation code + PKCE), `guacamole` (OIDC), `grafana` (OIDC). MFA (TOTP) for every account, set at first login (section 8). Access tokens live 5 minutes, so an offboarded user loses access within one token lifetime; the portal API also checks the employee status in the database on every request.
+Clients: `hr-portal` (OIDC, authorisation code + PKCE), `guacamole` (OIDC), `grafana` (OIDC). Every account uses MFA (TOTP), set at first login (section 8). Access tokens live 5 minutes, so an offboarded user loses access within one token lifetime; the portal API also checks the employee status in the database on every request.
 
 ### 5.4 Accounts at a glance: privileges, reachability and where the data lives
 
-Feedback from the design meeting (23 November 2026): show what each type of account may do and reach, and say whether user information sits in a database or on the machines.
+The design meeting of 23 November 2026 gave this feedback: show what each type of account may do and reach, and say whether user information sits in a database or on the machines.
 
-**Where user information lives [recommended]**
+**Where user information lives**
 
 | Information | Stored in | Local copy |
 |---|---|---|
@@ -176,7 +176,7 @@ Feedback from the design meeting (23 November 2026): show what each type of acco
 | Operating-system account on the workstation | `ws-<id>`: Ansible creates it with a random password that only Guacamole holds | One per VM; the employee never sees the password |
 | Platform admins | AWS IAM Identity Center (the sandbox SSO) | None |
 
-The answer to "database or local" is central. Keycloak holds every login and the `hr` database holds every employee record. The one local account is the operating-system account on the employee's own workstation, and Guacamole uses it on the employee's behalf. When IT or the offboarding workflow disables a user in Keycloak, the portal, the desktop and Grafana close at once; offboarding then deletes the VM and its local account with it. I considered two other options. Local accounts in every system is the as-is problem (PP3), so I rejected it. A directory server (FreeIPA or Active Directory) would let the workstation check every login centrally too, but it adds a second identity system to run, so it stays an option if time allows.
+I keep user information central. Keycloak holds every login and the `hr` database holds every employee record. The one local account is the operating-system account on the employee's own workstation, and Guacamole uses it on the employee's behalf. IT or the offboarding workflow can disable the user in Keycloak. During offboarding, the portal checks the employee status on each request, the workflow ends desktop access and it archives the powered-off VM. I considered two other options. Local accounts in every system is the as-is problem (PP3), so I rejected it. A directory server (FreeIPA or Active Directory) would also let the workstation check each login against one central directory, but it adds a second identity system to run, so it stays an option if time allows.
 
 **Privileges per account type**
 
@@ -200,12 +200,12 @@ The answer to "database or local" is central. Keycloak holds every login and the
 |---|---|---|---|---|---|
 | Portal and login page (HTTPS 443) | Yes | Yes | Yes | Yes | CloudFront; the ALB accepts CloudFront only |
 | Own workstation (RDP 3389 through Guacamole) | Own only | Own only | Own only | Own only | One Guacamole connection per user; fw01 lets RDP in from the cluster only |
-| Another employee's workstation | No | No | No | No (decided 27 November 2026) | fw01 drops workstation-to-workstation traffic |
-| Database (5432) | Through the portal API only | Through the portal API only | Through the portal API only | Through `scripts/psql.sh` in the cluster | `sg db` accepts the cluster nodes only; NetworkPolicy allows `db-access` pods only |
+| Another employee's workstation | No | No | No | No (I made this decision on 27 November 2026) | Guacamole grants access only to the user's own connection. Each workstation's host firewall drops direct connections from peers |
+| Database (5432) | Through the portal API only | Through the portal API only | Through the portal API only | Through `scripts/psql.sh` in the cluster | `sg db` accepts the cluster nodes and the Lambda group. In `hr-portal`, NetworkPolicy allows database access only for `db-access` pods |
 | Cluster API (6443) | No | No | No | SSM tunnel | IAM; no public endpoint |
 | Internet from the workstation | HTTP/HTTPS through fw01 after quarantine | Same | Same | Same | fw01 nftables |
 
-**How I show it.** Phase 2 adds one invented test account per type (`test-hr`, `test-developer`, `test-finance`, `test-it`) and a check in `scripts/verify.sh` for each table row: the allowed action succeeds, and the forbidden one returns HTTP 403 or a BLOCKED probe, the same way the current hr-test check proves the database segmentation.
+**How I show it.** Phase 2 added one invented test account per type (`test-hr`, `test-developer`, `test-finance`, `test-it`) and a check in `scripts/verify.sh` for each table row: the allowed action succeeds, and the forbidden one returns HTTP 403 or a BLOCKED probe, the same way the hr-test check proves the database segmentation.
 
 ## 6. Zero Trust architecture
 
@@ -249,8 +249,8 @@ Table `employees` in database `hr` (`db/schema.sql`): `id`, `name`, `email`, `de
 | Principle | Measure |
 |---|---|
 | Data minimisation | Only the six fields the case asks for; no private address, birth date or BSN |
-| Purpose limitation | Data used only for account and workstation provisioning |
-| Storage limitation | A scheduled job anonymises offboarded records after the retention period **[to confirm: period, e.g. 30 days]** |
+| Purpose limitation | I use the data only for account and workstation provisioning |
+| Storage limitation | A scheduled job anonymises offboarded records after a retention period of 30 days (Terraform variable `retention_days` in `terraform/lifecycle/variables.tf`, default 30) |
 | Integrity and confidentiality | Encryption at rest (RDS, EBS, S3) and in transit (TLS); password in Secrets Manager, rotated by RDS; access through RBAC |
 | Accountability | Audit log, workflow history, CloudTrail |
 | Data location | EU only (eu-central-1 and the Fontys netlab in the Netherlands) |
@@ -258,9 +258,9 @@ Table `employees` in database `hr` (`db/schema.sql`): `id`, `name`, `email`, `de
 
 ## 8. Lifecycle flows
 
-**Onboarding** (P3-01, P3-02, P3-03, P3-10): HR (role `hr-admin`) submits the form → the API writes the employee (`onboarding`) and an audit row and starts the **onboard** state machine → Lambda creates the Keycloak user in the group of the role, with "set password + TOTP" required → SSM Run Command on the netlab management VM runs `terraform/office`, which clones `ws-<id>` from the Ubuntu Desktop template with tag `Role=<role>` and registers it with SSM → the VM boots in quarantine; State Manager applies the baseline and the role's applications → the workflow waits for compliance, lifts the quarantine on fw01, creates the Guacamole connection for that user only → `status=active`, audit row, e-mail to HR (SNS). Any failure → `status=failed`, alert, and the execution graph shows the failed step.
+**Onboarding** (P3-01, P3-02, P3-03, P3-10): HR (role `hr-admin`) submits the form → the API writes the employee (`onboarding`) and an audit row → the poller starts the **onboard** state machine → Lambda creates the Keycloak user in the group of the role, with "set password + TOTP" required → SSM Run Command on the netlab management VM runs `terraform/office`, which clones `ws-<id>` from the Ubuntu Desktop template with tag `Role=<role>` and registers it with SSM → the VM boots in quarantine; State Manager applies the baseline and the role's applications → the workflow waits for compliance, lifts the quarantine on fw01, creates the Guacamole connection for that user only → `status=active`, audit row, e-mail to HR (SNS). Any failure → `status=failed`, alert, and the execution graph shows the failed step.
 
-**Offboarding:** disable the Keycloak user and end their sessions → end active Guacamole sessions and remove the connection → snapshot and destroy the VM → `status=offboarded`, audit row → anonymisation after the retention period.
+**Offboarding:** disable the Keycloak user and end their sessions → end active Guacamole sessions and remove the connection → snapshot, power off and archive the VM → `status=offboarded`, audit row → anonymisation after the retention period.
 
 ## 9. Monitoring, logging and cost
 
@@ -282,7 +282,7 @@ Table `employees` in database `hr` (`db/schema.sql`): `id`, `name`, `email`, `de
 | `db/schema.sql`, `k8s/db-migrate.yaml` | Employee and audit tables, applied by a Job with the database secret | Applied at deploy |
 | `scripts/deploy.sh`, `destroy.sh`, `kubeconfig.sh`, `psql.sh`, `verify.sh` | Session up (starts the database), session down (stops it; fails if anything is left running), API tunnel, one SQL statement, PASS/FAIL checks including micro-segmentation | n/a |
 
-Terraform keeps its state in the existing S3 bucket with locking (`cs3/<root>.tfstate`). I read every plan before I apply it. Codex gave the code one independent AI review before the first apply. Its six findings (approval prompt blocked by `-input=false`, join token in user data, kubeconfig in Run Command output, node-count check, tunnel handling, default-deny coverage) are all fixed in the code.
+Terraform keeps its state in the existing S3 bucket with locking (`cs3/<root>.tfstate`). I read every plan before I apply it. Before the first apply, I used Codex for one independent code review. I fixed all six issues it flagged (approval prompt blocked by `-input=false`, join token in user data, kubeconfig in Run Command output, node-count check, tunnel handling, default-deny coverage).
 
 ## 11. Known gaps and risks
 
@@ -293,9 +293,9 @@ Terraform keeps its state in the existing S3 bucket with locking (`cs3/<root>.tf
 | k3s join token and admin kubeconfig are credentials | Token in SSM Parameter Store (SecureString), read at boot by the node role, kept in a root-only file; never in user data. The token is also in the encrypted Terraform state. The node role can read every parameter in the account through the SSM managed policy: replace it with a scoped policy (Phase 2). The kubeconfig travels over a Session Manager channel instead of Run Command, so no copy stays in the SSM command history; it exists on the server and in the administrator's `~/.kube` (mode 600) |
 | `kube-system` is not isolated by NetworkPolicy | It holds only the k3s add-ons (CoreDNS, Traefik, metrics); isolating it needs explicit allows for each, planned with the micro-segmentation work in Phase 4 |
 | A new pod is unfiltered for about a second after it starts, until kube-router installs its rules (the segmentation test found this on 18 Nov) | The AWS layer still applies (database SG accepts only the nodes, data subnets have no internet route); workloads must not trust the network in that window. To evaluate in Phase 4: a CNI that applies policy before the pod starts (Calico or Cilium) |
-| Pods use the RDS master account (`db-credentials`), and RDS rotates its password every 7 days while the Kubernetes copy is refreshed only by `deploy.sh` | Resolved (defect D-12, 30 Nov): the portal and the lifecycle Lambdas sign in as the restricted role `hr_app`. The master login is in the cluster only while the schema Job, the role Job or `scripts/psql.sh` runs (`scripts/db-master.sh` reads the current value from Secrets Manager each time and deletes the Secret after), so a rotation needs no refresh |
-| One NAT gateway | Loss of zone a stops internet egress (updates), not the portal; one per zone is the fix, at double the cost |
-| Flavor not chosen | Asked in the design meeting; fallback is Flavor A (load test + advisory) |
+| Before the fix, `deploy.sh` copied the RDS master password into `db-credentials` only at deploy time. RDS rotates the password every 7 days, so `psql.sh` could read a stale copy | Resolved (defect D-12, 30 Nov): the portal and the lifecycle Lambdas sign in as the restricted role `hr_app`. The master login is in the cluster only while the schema Job, the role Job or `scripts/psql.sh` runs (`scripts/db-master.sh` reads the current value from Secrets Manager each time and deletes the Secret after), so a rotation needs no refresh |
+| One NAT gateway | If zone a fails, the portal stays up but loses internet access for updates. One NAT gateway per zone doubles the monthly gateway cost |
+| Flavor not confirmed | I chose no flavor and spend all my time on the core assignment; I still have to confirm this with Toon. I asked about it in the design meeting; the fallback is Flavor A (load test + advisory) |
 
 ## 12. References
 

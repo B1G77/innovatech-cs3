@@ -62,8 +62,9 @@ table inet filter {
     # mgmt01 -> vCenter and the ESXi hosts: clone and set up workstations (HTTPS only)
     ip saddr {{ mgmt_ip }} oifname "{{ wan_if }}" ip daddr {{ vcenter_cidr }} tcp dport 443 accept
 
-    # workstations -> servers: only the services they use
-    iifname "{{ ws_if }}" oifname "{{ srv_if }}" tcp dport { 22, 53, 80, 443 } accept
+    # workstations -> servers: only the services they use (DNS, HTTP, HTTPS). No SSH: nothing on a
+    # workstation needs it, and admins reach the servers through SSM or the lab VPN.
+    iifname "{{ ws_if }}" oifname "{{ srv_if }}" tcp dport { 53, 80, 443 } accept
     iifname "{{ ws_if }}" oifname "{{ srv_if }}" udp dport 53 accept
     ip saddr {{ office_cidr }} ip daddr {{ office_cidr }} counter log prefix "FW-DROP internal " drop
 

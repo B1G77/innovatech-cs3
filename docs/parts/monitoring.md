@@ -1,6 +1,13 @@
-# Monitoring, alerting and cost control
+---
+title: Innovatech Case Study 3: Monitoring dashboard configuration
+subtitle: Metrics, dashboards, alerts and cost control
+author: Gonçalo Garcia Queiroz Barradas
+date: 30 November 2026
+---
 
-This part shows whether the platform and the portal are healthy, warns when they are not, and keeps the AWS bill inside the sandbox budget. It covers REQ-NCA-P3-11 and P3-12, and the requirements FR-18 (dashboards and alerts), FR-19 (cost reporting with budget alerts) and NFR-15 (cost within budget).
+I used AI as a writing assistant for this document (amber zone of the Fontys AI policy). The AI usage log in docs/ai-usage-log.md records how.
+
+I monitor the health of the platform and the portal, and AWS Budgets alerts me when spending reaches a threshold. It covers REQ-NCA-P3-11 and P3-12, and the requirements FR-18 (dashboards and alerts), FR-19 (cost reporting with budget alerts) and NFR-15 (cost within budget).
 
 Code: `k8s/observability/kube-prometheus-stack-values.yaml`, `k8s/observability/portal-monitoring.yaml` (scrape config and alert rules), `k8s/observability/dashboards/`, `k8s/observability/network-policies.yaml`, `terraform/ops/alerts.tf` (SNS, budget, alarms), `terraform/platform/observability.tf` (load balancer alarms), hook `scripts/deploy.d/40-observability.sh`, checks in `scripts/verify.d/40-ops.sh`.
 
@@ -11,11 +18,11 @@ Code: `k8s/observability/kube-prometheus-stack-values.yaml`, `k8s/observability/
 | Inside the cluster | Prometheus, Grafana, Alertmanager (kube-prometheus-stack 93.4.1) | nodes, pods, the portal's own metrics | per session, rebuilt by `deploy.sh` |
 | Outside the cluster | CloudWatch alarms, AWS Budgets, SNS | load balancer, database, Lambdas, workflows, cost | persistent (`terraform/ops`) |
 
-The outer layer still works when the whole cluster is down, and it is the one that sends e-mail.
+The outer layer keeps working when the whole cluster is down. It also sends the e-mail.
 
 ## Metrics inside the cluster
 
-Prometheus scrapes every 30 seconds and keeps 2 days of data (at most 3 GB) on a 4 GB `local-path` volume on the node disk. The cluster lives for one working session, so a longer history would only be thrown away with it. CloudWatch keeps the long-term numbers.
+Prometheus scrapes every 30 seconds and keeps 2 days of data (at most 3 GB) on a 4 GB `local-path` volume on the node disk. The cluster lives for one working session, and a longer history would go when `destroy.sh` removes it. CloudWatch keeps the long-term numbers.
 
 | Source | What it gives |
 |---|---|
@@ -26,7 +33,7 @@ Prometheus scrapes every 30 seconds and keeps 2 days of data (at most 3 GB) on a
 | Keycloak (management port 9000, ServiceMonitor `keycloak`) | logins, sessions, JVM memory |
 | the portal (`/metrics` on its own port 9100, ServiceMonitor `portal`) | `portal_requests_total{path,status}`, `portal_request_seconds` (histogram), `portal_onboard_requests_total`, `portal_offboard_requests_total` |
 
-k3s runs the controller manager, scheduler, proxy and etcd inside one process and does not expose their metrics, so the values file turns those scrape jobs and their rules off. Otherwise they would raise "target down" alerts that mean nothing.
+k3s runs the controller manager, scheduler, proxy and etcd inside one process and does not expose their metrics, so the values file turns those scrape jobs and their rules off. Left on, they would raise "target down" alerts that mean nothing.
 
 ## Dashboards
 
@@ -58,12 +65,12 @@ Grafana runs at `<public_url>/grafana`. The chart's standard Kubernetes dashboar
 
 ### Who may log in
 
-Grafana has no login form. The "Sign in" button and every visit without a session go to Keycloak (client `grafana`, authorization code with PKCE), so the Keycloak password policy and TOTP apply. Grafana reads the `groups` claim from the token:
+Grafana has no login form. The "Sign in" button and each visit without a session go to Keycloak (client `grafana`, authorization code with PKCE), so the Keycloak password policy and TOTP apply. Grafana reads the `groups` claim from the token:
 
 - member of the group `it-admin`: Grafana role Admin;
-- anyone else: login refused (`role_attribute_strict`), not given a Viewer account.
+- anyone else: login refused (`role_attribute_strict`), with no Viewer account as a fallback.
 
-The chart creates a random password for the built-in `admin` account in Secret `kps-grafana`. With the login form off, that account works only through `kubectl port-forward`, as a break-glass entry when Keycloak is down.
+The chart creates a random password for the built-in `admin` account in Secret `kps-grafana`. With the login form off, that account works through `kubectl port-forward` alone, as a break-glass entry when Keycloak is down.
 
 ## Alerts
 
@@ -80,7 +87,7 @@ The chart creates a random password for the built-in `admin` account in Secret `
 
 The chart's default rules (Kubernetes apps, resources, storage, node-exporter, Prometheus itself) are on as well.
 
-Alertmanager shows these alerts in its own page and in Grafana. It does not send e-mail: pods cannot use the node's IAM role, and an SNS access key in the cluster would be a long-lived credential. The e-mail path runs through CloudWatch instead, which watches the same failures from outside (unhealthy targets, 5xx answers).
+Alertmanager shows these alerts in its own page and in Grafana. It sends no e-mail: pods cannot use the node's IAM role, and an SNS access key in the cluster would be a long-lived credential. The e-mail path runs through CloudWatch, which watches the same failures from outside (unhealthy targets, 5xx answers).
 
 ### CloudWatch alarms → SNS → e-mail
 
@@ -111,12 +118,12 @@ The AWS Budget `innovatech-cs3-monthly` has a limit of 50 USD per month and send
 | actual spend | 100 % (50 USD) |
 | forecast for the month | 100 % |
 
-The forecast notice warns before the money is spent. The budget covers the whole account without a tag filter. The account belongs to the Fontys organisation, and a member account cannot activate cost-allocation tags (`ce:ListCostAllocationTags` is denied). A filter on `Case=cs3` would therefore count nothing. Case Study 2 used the same account until 18 November 2026; from then on the account serves this case only, so the account total is the case's cost. `docs/cost-report.md` splits November by date.
+The forecast notice warns before the account spends the money. The budget covers the whole account without a tag filter. The account belongs to the Fontys organisation, and a member account cannot activate cost-allocation tags (the account gets a deny on `ce:ListCostAllocationTags`). A filter on `Case=cs3` would count nothing. Case Study 2 used the same account until 18 November 2026; from then on the account serves this case only, so the account total is the case's cost. `docs/cost-report.md` splits November by date.
 
 ### Reporting per service and per environment (FR-19)
 
 - **Per service**: Cost Explorer, grouped by service (EC2, NAT gateway, RDS, CloudFront, CloudWatch).
-- **Per environment**: production (`hr-portal`) and acceptance (`hr-test`) share the same nodes, so AWS cannot split their cost. The "CPU and memory per namespace" panels give each namespace's share of the node capacity. That share, multiplied by the node cost of the month, is the estimate per environment.
+- **Per environment**: production (`hr-portal`) and acceptance (`hr-test`) share the same nodes, so AWS cannot split their cost. The "CPU and memory per namespace" panels show usage. For the cost estimate I average each namespace's share of the CPU requests and of the memory requests of running pods, then multiply that average by the node cost of the month.
 - **Tags**: every resource carries `Project`, `Case` and `ManagedBy` through the provider's default tags. They are ready for cost allocation when the payer account activates them.
 
 ### What keeps the cost down
@@ -131,6 +138,6 @@ The forecast notice warns before the money is spent. The budget covers the whole
 
 ## How to check it
 
-`scripts/verify.sh` runs `scripts/verify.d/40-ops.sh`, which checks among others: Grafana answers through CloudFront, the Grafana login goes to Keycloak, every Prometheus target is up, the portal target is up, the alert rules are loaded, the budget exists with four notices, and the alert topic has a confirmed e-mail subscription.
+`scripts/verify.sh` runs `scripts/verify.d/40-ops.sh`. Among other things, it checks that: Grafana answers through CloudFront, the Grafana login goes to Keycloak, every Prometheus target is up, the portal target is up, the alert rules are loaded, the budget exists with four notices, and the alert topic has a confirmed e-mail subscription.
 
 To see an alert fire for the demo: scale the portal to zero (`kubectl -n hr-portal scale deploy portal --replicas=0`). After 2 minutes PortalDown fires in Grafana. After 3 minutes the load balancer alarm sends an e-mail. Scale back to 2 and both clear.

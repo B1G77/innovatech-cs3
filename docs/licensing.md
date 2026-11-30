@@ -2,26 +2,28 @@
 title: Innovatech Case Study 3: Licensing and pay-per-use overview
 subtitle: What every component costs and under which licence it runs (REQ-NCA-P3-08, FR-20)
 author: Gonçalo Garcia Queiroz Barradas
-date: 29 November 2026
+date: 30 November 2026
 ---
 
-Status: draft, 29 November 2026. Written with AI support (amber zone, logged in `docs/ai-usage-log.md`). The AWS prices are on-demand list prices for eu-central-1 (Frankfurt) without free tier. The sandbox denies the AWS Pricing API, so I could not read them from AWS itself: **[to verify]** each price in the AWS Pricing Calculator before the final cost report.
+I used AI as a writing assistant for this document (amber zone of the Fontys AI policy). The AI usage log in docs/ai-usage-log.md records how.
+
+The AWS prices are on-demand list prices for eu-central-1 (Frankfurt) without free tier. The sandbox denies the AWS Pricing API, so I checked every price in the public AWS price list files (effective 1 November 2026) on 30 November.
 
 ## 1. Two cost models
 
 The solution mixes two models.
 
 * **Pay-per-use (AWS).** I pay per hour, per GB or per request, with no contract. A resource that does not exist costs nothing. That is why `scripts/destroy.sh` removes the cluster, the NAT gateway and the ALB after every working session, and stops the database.
-* **Open-source licences.** Every piece of software inside the cluster and on the workstations is free to use. The licence sets the conditions: keep the notice (Apache 2.0, MIT), or share changes to the code when you distribute it (GPL), or also when you offer it as a network service (AGPL).
+* **Open-source licences.** Every piece of software inside the cluster and on the workstations is free to use. The licence sets the conditions: keep the notice (Apache 2.0, MIT), share changes to the code when you distribute it (GPL), or also share them when you offer the software as a network service (AGPL).
 
 The one commercial licence in the design is VMware vSphere. Fontys provides it for the netlab; a real Innovatech office would pay a subscription per CPU core.
 
 ## 2. AWS services: pay-per-use
 
-| Service | What I use it for | Price model | List price **[to verify]** | Runs |
+| Service | What I use it for | Price model | List price | Runs |
 |---|---|---|---|---|
 | EC2 | k3s server (t3.small) and 2 agents (t3.medium) | Per second, per instance type | t3.small $0.024/h, t3.medium $0.048/h | Per session |
-| EBS gp3 | Node disks, 20 + 2 × 30 GB | Per GB-month | $0.095 per GB-month | Per session |
+| EBS gp3 | Node disks, 20 + 2 × 30 GB | Per GB-month | $0.0952 per GB-month | Per session |
 | NAT gateway | Internet for the private nodes | Per hour + per GB processed | $0.052/h + $0.052/GB | Per session |
 | Application Load Balancer | Origin for CloudFront | Per hour + per capacity unit | $0.027/h + $0.008 per LCU-hour | Per session |
 | CloudFront | HTTPS entry point | Per GB out + per request | First 1 TB and 10 million requests per month free | Persistent, idle = $0 |
@@ -39,7 +41,7 @@ The one commercial licence in the design is VMware vSphere. Fontys provides it f
 
 **What a working session costs.** Three nodes with their disks ($0.13), the NAT gateway ($0.052) and the ALB ($0.027) come to about $0.21 per hour plus traffic. The database adds about $0.02 per hour while it runs. The persistent parts cost about $1.30 per day: the VPN $1.20, and secrets, logs and storage the rest ($0.10 per day measured in Cost Explorer before the VPN existed). `docs/cost-report.md` has the measured numbers.
 
-**What would change in production.** The cluster and the database would run 24/7, the database in Multi-AZ, with a NAT gateway per zone. A one-year Savings Plan or Reserved Instances would then cut the EC2 and RDS hours by roughly a third.
+**What would change in production.** The cluster and the database would run 24/7, the database in Multi-AZ, with a NAT gateway per zone. A one-year Savings Plan or Reserved Instances would then cut the EC2 and RDS hours by about a third.
 
 ## 3. Software licences
 
@@ -50,12 +52,12 @@ The one commercial licence in the design is VMware vSphere. Fontys provides it f
 | Keycloak | Identity provider | Apache 2.0 | Free; paid support exists (Red Hat build of Keycloak) |
 | Apache Guacamole | Desktop in the browser | Apache 2.0 | Free |
 | Prometheus, Alertmanager, kube-prometheus-stack | Metrics and alerts | Apache 2.0 | Free |
-| Grafana OSS | Dashboards | AGPL v3 | Free to run as is; changes to Grafana's own code that we offer to users must be published |
+| Grafana OSS | Dashboards | AGPL v3 | Free to run as is; if Innovatech changed Grafana's own code and offered it to users, it would have to publish those changes |
 | Fluent Bit | Log shipping | Apache 2.0 | Free |
 | PostgreSQL | Database engine (in RDS) | PostgreSQL licence (BSD-style) | Free; RDS charges for the managed service, not for the licence |
 | Python, FastAPI and the portal's libraries | HR portal | PSF, MIT, BSD | Free |
 | Ubuntu Server and Desktop 24.04 | Nodes, office VMs | Free (mostly GPL and other open licences) | Ubuntu Pro (extended security updates) is free for up to 5 machines, paid per machine above that |
-| strongSwan, FRR, nftables, Suricata | fw01 | GPL v2 | Free; we only run them, we do not distribute changed versions |
+| strongSwan, FRR, nftables, Suricata | fw01 | GPL v2 | Free; Innovatech runs them and distributes no changed versions |
 | xrdp | Remote desktop on the workstation | Apache 2.0 | Free |
 | LibreOffice, Thunderbird | HR and finance workstations | MPL 2.0 | Free |
 | GnuCash | Finance workstation | GPL v2+ | Free |
@@ -67,4 +69,4 @@ The one commercial licence in the design is VMware vSphere. Fontys provides it f
 
 ## 4. The commercial alternative
 
-The usual commercial stack for the same job is Microsoft 365 with Microsoft Entra ID (identity), Intune (device enrolment, baseline and app deployment) and Windows desktops, or Azure Virtual Desktop. It replaces Keycloak, the Ansible baseline and Guacamole with managed services. It is paid per user per month, plus Windows licences for the desktops. For Innovatech that trades a monthly cost per employee for less work to run the platform. I chose the open-source stack because the case asks to build and understand the platform, and because it has no licence cost in the sandbox.
+The usual commercial stack for the same job is Microsoft 365 with Microsoft Entra ID (identity), Intune (device enrolment, baseline and app deployment) and Windows desktops, or Azure Virtual Desktop. It replaces Keycloak, the Ansible baseline and Guacamole with managed services. Microsoft 365 Business Premium, which includes Entra ID P1 and Intune, lists at 22 USD per user per month with a yearly commitment. Windows licences for the desktops come on top. For Innovatech that trades a monthly cost per employee for less work to run the platform. I chose the open-source stack because the case asks to build and understand the platform, and because it has no licence cost in the sandbox.

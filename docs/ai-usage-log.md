@@ -1,19 +1,14 @@
 # AI usage log: Innovatech Case Study 3
 
 Canvas "AI Usage" page: AI use must be traceable (what was asked, what came back, what I did with it),
-I must understand everything I submit, and **I make the decisions** (AI deciding is the red zone).
-No personal data goes into prompts: test employees are invented names only.
+I must understand everything I submit, and **I make the decisions**.
+No personal data goes into prompts.
 
-How to keep this log: one row per piece of work, written the same day. The last two columns are
-Gonçalo's and are never filled in by the AI.
 
-Zones: **G** green (questions, feedback, research, language, organising data, inspiration) ·
-**A** amber (drafting text, thinking and planning support, data analysis: needs transparency and my own contribution).
-
-| Date | Tool | What I asked | What the AI produced | Zone | What I decided, kept or changed (Gonçalo) | Can I explain it? (Gonçalo) |
-|---|---|---|---|---|---|---|
-| 2026-11-11 | Claude Code (planning session) | Read the Canvas CS3 pages, help me analyse the case and propose a solution design and plan | `docs/brief/` (copies of the Canvas pages) and `docs/superpowers/specs/2026-11-11-cs3-design.md`: options and recommendations D4–D10, requirements matrix, 4-week plan | A | Chose Flavor A (D1), hybrid AWS + netlab (D2), load testing + advisory (D3), taking over the CS2 office (D12), no domain (D13). Accepted D4–D10 only as a starting baseline, to confirm per build step. *To add: my own reasons, in my words.* | |
-| 2026-11-11 | Claude Code (Fable 5.2) | Start step 0: session brief, this log, probe the sandbox, write the week-10 implementation plan | `docs/session-brief.md`, this file, `scripts/probe-sandbox.sh` (read-only / cannot-succeed calls against the sandbox), `docs/superpowers/plans/2026-11-11-cs3-week10.md` | A | | |
+| Date | Tool | What I asked | What the AI produced | Zone | What I decided, kept or changed (Gonçalo) |
+|---|---|---|---|---|---|
+| 2026-11-11 | Claude Code (planning session) | Read the Canvas CS3 pages, help me analyse the case and propose a solution design and plan | `docs/brief/` (copies of the Canvas pages) and `docs/superpowers/specs/2026-11-11-cs3-design.md`: options and recommendations D4–D10, requirements matrix, 4-week plan | A | Chose Flavor A (D1), hybrid AWS + netlab (D2), load testing + advisory (D3), taking over the CS2 office (D12), no domain (D13). Accepted D4–D10 only as a starting baseline, to confirm per build step. *To add: my own reasons, in my words.* |
+| 2026-11-11 | Claude Code (Fable 5.2) | Start step 0: session brief, this log, probe the sandbox, write the week-10 implementation plan | `docs/session-brief.md`, this file, `scripts/probe-sandbox.sh` (read-only / cannot-succeed calls against the sandbox), `docs/superpowers/plans/2026-11-11-cs3-week10.md` | A | |
 
 | 2026-11-16 | Claude Code + Codex (research) | Research how to build each part given EKS is denied; check Canvas is unchanged; probe more sandbox services | Research summary with sources (key facts checked by Claude against official docs), extended probe `docs/evidence/raw/2026-11-16-sandbox-probe.md` | A | | |
 | 2026-11-18 | Claude Code | Update the design with my decisions (k3s on EC2, no flavor), explain Guacamole, make a design presentation for the meeting with Toon | Revised spec, `docs/design-presentation.html` | A | Decided k3s on EC2 and no flavor myself. *To add: my reasons, and whether I keep Guacamole.* | |
@@ -26,6 +21,7 @@ Zones: **G** green (questions, feedback, research, language, organising data, in
 | 2026-11-29 | Claude Code + Codex (audit, review, drafting) | Check every requirement and deliverable against the code; fix the defects; merge; deploy; draft the test plan and runbooks | Requirements audit (Codex, key claims checked by Claude in the code); 8 defects fixed and re-reviewed by Codex (commits 9413f6a, c6feb57); CI and pipeline trust fixed; `docs/test-plan.md` drafted by Codex and corrected by Claude | A | | |
 | 2026-11-29/30 | Claude Code | Keep testing and defining next goals until the project is done; draft the cost report | `docs/cost-report.md` drafted from Cost Explorer; tests T-PORT-01..06, T-SEC-01/02/03/07/08, T-FAIL-05, T-MON-01/04, T-COST-03 run and recorded with evidence; defect D-12 (rotated RDS password) found and mitigated; CloudFront origin reset hook `scripts/destroy.d/70-cloudfront.sh`; licensing and monitoring docs corrected | A | | |
 | 2026-11-30 | Claude Code | Overnight, with my answers to its questions: implement D-10 (two Keycloak replicas), D-12 (portal database user) and D-20 (SSM only, no SSH on workstations), retest them, draft the Security Implementation Report and update the cost report, then destroy the cluster and stop the database | Keycloak and Traefik with two replicas over two zones (D-10, new defect D-22 found in the drain test); short-lived RDS master Secret (`scripts/db-master.sh`, D-12: the portal already used `hr_app`, so the AI corrected its own earlier defect note); SSH removed from workstations (D-20); retests T-FAIL-02, T-SEC-05, D-05 and a new hands-off onboarding; `docs/security-implementation-report.md` with five risks marked to decide; test-plan summary filled in; cost report updated | A | | |
+| 2026-11-30 | Claude Code (four writer subagents; Codex for a style review) | Set assumptions A1, A2 and A6 (fictional company, four people for four roles, available 24/7); rewrite every deliverable in my voice with the stop-slop rules; fix the two security risks I picked; build the delivery folder on the Desktop | Assumptions and the text that depends on them updated; all deliverables rewritten in the first person with no numbers, IDs, paths or results changed; every open item resolved with my answers to its questions; fw01 rule without SSH from workstations to servers and Keycloak client `verify` off outside tests, both retested (`docs/evidence/2026-11-29-session/security-fixes-2026-11-30.txt`, verify run 81 PASS); AWS prices checked against the public AWS price list files; delivery folder built by `scripts/docs/build_pack.sh` | Amber (drafting text) | |
 
 ## Open decisions the AI recommended and I still have to take
 

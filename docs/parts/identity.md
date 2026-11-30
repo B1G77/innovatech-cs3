@@ -1,10 +1,17 @@
-# Identity: Keycloak
+---
+title: Innovatech Case Study 3: Identity provider configuration
+subtitle: Keycloak: realm, groups, roles, MFA and clients
+author: Gonçalo Garcia Queiroz Barradas
+date: 30 November 2026
+---
 
-Keycloak 26.8.2 is the one identity provider for the portal, the desktops (Guacamole) and Grafana (Architecture Design 5.3). It runs in namespace `identity` and keeps its data in database `keycloak` on the same RDS instance as `hr`. A cluster rebuild therefore keeps every user, password hash, TOTP secret and session.
+I used AI as a writing assistant for this document (amber zone of the Fontys AI policy). The AI usage log in docs/ai-usage-log.md records how.
+
+I chose Keycloak 26.8.2 as the one identity provider for the portal, the desktops (Guacamole) and Grafana (Architecture Design 5.3). It runs in namespace `identity` and keeps its data in database `keycloak` on the same RDS instance as `hr`. A cluster rebuild keeps all users, password hashes, TOTP secrets and sessions.
 
 ## Realm `innovatech`
 
-`k8s/identity/realm-innovatech.json` defines the realm. Keycloak imports it on its first start (`--import-realm`) and skips the import when the realm exists. The lifecycle workflow creates users at run time, and a redeploy must not delete them. To change a client or a realm setting after the first import, use the admin console or the admin REST API and update the JSON file as well.
+`k8s/identity/realm-innovatech.json` defines the realm. Keycloak imports it on its first start (`--import-realm`) and skips the import when the realm exists. The lifecycle workflow creates users at run time, and a redeploy must not delete them. To change a client or a realm setting after the first import, use the admin console or the admin REST API, and update the JSON file as well.
 
 | Setting | Value | Why |
 |---|---|---|
@@ -30,7 +37,7 @@ The group name equals the `role` value in table `employees`, so the workflow put
 
 ### MFA (NFR-04)
 
-Every account uses TOTP. The realm's default required actions for a new user are UPDATE_PASSWORD and CONFIGURE_TOTP: at the first sign-in the user sets a password and scans the QR code. After that, the browser flow and the direct-grant flow ask for the code at every sign-in.
+All accounts use TOTP. The realm's default required actions for a new user are UPDATE_PASSWORD and CONFIGURE_TOTP: at the first sign-in, the user sets a password and scans the QR code. After that, the browser flow and the direct-grant flow ask for the code at each sign-in.
 
 ## Clients
 
@@ -42,7 +49,9 @@ Every account uses TOTP. The realm's default required actions for a new user are
 | `lifecycle` | Confidential | Client credentials only | The onboarding and offboarding Lambdas. Its service account has `manage-users` and `view-users` in `realm-management` |
 | `verify` | Public | Password grant only | `scripts/verify.d/30-accounts.sh`. It still requires the TOTP code, and it adds audience `hr-portal` so the portal accepts its tokens |
 
-Every redirect URI is an exact address, except where the client itself requires otherwise. The portal refuses tokens without audience `hr-portal`.
+Each redirect URI is an exact address, except where the client itself requires otherwise. The portal refuses tokens without audience `hr-portal`.
+
+The `verify` client is off outside test sessions. `scripts/verify-client.sh on|off|status` switches it with kcadm inside a Keycloak pod. `scripts/verify.d/30-accounts.sh` switches it on for the account checks and off again, and `scripts/verify.sh` has a check that fails if it stays on. For a direct-grant login by hand, for example a load test, run `scripts/verify-client.sh on` first and `scripts/verify-client.sh off` afterwards.
 
 ## Test accounts
 
@@ -55,7 +64,7 @@ Four invented persons, one per account type (Architecture Design 5.4):
 | `test-finance@innovatech.test` | `finance` | Test Finance, Finance, `active` |
 | `test-it@innovatech.test` | `it-admin` | Test IT, IT, `active` |
 
-The realm import gives each account a password and a TOTP credential, so a script can sign in without a person scanning a QR code. `scripts/deploy.d/20-identity.sh` adds the four `employees` rows (insert if missing, so a redeploy never resets a row someone changed).
+The realm import gives each account a password and a TOTP credential, so a script can sign in without a person who scans a QR code. `scripts/deploy.d/20-identity.sh` adds the four `employees` rows (insert if missing, so a redeploy never resets a row someone changed).
 
 Keycloak stores the TOTP seed as a plain string and uses its bytes as the HMAC key. `scripts/verify.d/30-accounts.sh` computes the code the same way (RFC 6238). To add a test account to an authenticator app, encode the seed in base32 first:
 
@@ -63,7 +72,7 @@ Keycloak stores the TOTP seed as a plain string and uses its bytes as the HMAC k
 python3 -c 'import base64,sys; print(base64.b32encode(sys.argv[1].encode()).decode())' "<totp_seed>"
 ```
 
-`scripts/verify.sh` signs in each account through the public URL and checks every row of the portal rights table: the allowed calls pass, and the forbidden ones get 401 or 403. The calls that would change data use input that passes the rights check but changes nothing (an empty onboarding form, an employee id that does not exist).
+`scripts/verify.sh` signs in each account through the public URL and checks each row of the portal rights table: the allowed calls pass, and the forbidden ones get 401 or 403. For the calls that would change data, the script uses input that passes the rights check but changes nothing (an empty onboarding form, an employee id that does not exist).
 
 ## Where the secrets live
 
@@ -75,9 +84,9 @@ python3 -c 'import base64,sys; print(base64.b32encode(sys.argv[1].encode()).deco
 | Test account passwords and TOTP seeds | Same secret, key `test_accounts` | `keycloak-secrets` (realm import), and `verify.sh` reads them directly |
 | Users' passwords and TOTP secrets | Database `keycloak` (hashed passwords) | Keycloak only |
 
-Terraform (`terraform/identity`, a persistent root) generates every value with `random_password`: 40 letters and digits for the service secrets, 24 for the test passwords, 20 upper-case letters and digits for the TOTP seeds. The deploy step reads the secret and pipes it into Kubernetes Secrets; no value touches the disk or Git. The realm file holds `${ENV}` placeholders, and Keycloak fills them from the Secret's environment variables at import time.
+Terraform (`terraform/identity`, a persistent root) generates each value with `random_password`: 40 letters and digits for the service secrets, 24 for the test passwords, 20 upper-case letters and digits for the TOTP seeds. The deploy step reads the secret and pipes it into Kubernetes Secrets; no value touches the disk or Git. The realm file holds `${ENV}` placeholders, and Keycloak fills them from the Secret's environment variables at import time.
 
-The same root holds the ECR repository `innovatech-cs3/portal`, the GitHub OIDC provider and the role `innovatech-cs3-pipeline`. GitHub workflows of repository `B1G77/innovatech-cs3` may assume that role, and it may push images to that one repository and nothing else.
+The same root holds the ECR repository `innovatech-cs3/portal`, the GitHub OIDC provider and the role `innovatech-cs3-pipeline`. GitHub workflows of repository `B1G77/innovatech-cs3` may assume that role. The role may push images to that one repository and nothing else.
 
 ## Network and URLs
 
@@ -88,13 +97,13 @@ The same root holds the ECR repository `innovatech-cs3/portal`, the GitHub OIDC 
 | Portal, Grafana, Guacamole (back channel) | `http://keycloak.identity.svc.cluster.local:8080/auth` |
 | Admins (console) | `kubectl -n identity port-forward svc/keycloak 8080`, then `http://localhost:8080/auth/admin/` |
 
-Keycloak's host name is fixed to `<public_url>/auth`, so every token carries the public issuer, whichever address the caller used. TLS ends at CloudFront, and the ALB and Traefik speak HTTP. A Traefik middleware sets `X-Forwarded-Proto: https` on `/auth`, so Keycloak knows the viewer used HTTPS. The ALB answers 403 for `/auth/admin*` and `/auth/realms/master*`.
+Keycloak's host name is fixed to `<public_url>/auth`, so each token carries the public issuer, whichever address the caller used. TLS ends at CloudFront, and the ALB and Traefik speak HTTP. A Traefik middleware sets `X-Forwarded-Proto: https` on `/auth`, so Keycloak knows the viewer used HTTPS. The ALB answers 403 for `/auth/admin*` and `/auth/realms/master*`.
 
-NetworkPolicies in `identity` (on top of default-deny and DNS) let in Traefik, the portal pods of `hr-portal` and `hr-test`, Grafana and Guacamole on port 8080, and Prometheus on the management port 9000 (health and metrics). Keycloak may connect out only to the data subnets on 5432, with TLS (`sslmode=require`).
+NetworkPolicies in `identity` (on top of default-deny and DNS) let in Traefik, the portal pods of `hr-portal` and `hr-test`, Grafana and Guacamole on port 8080, and Prometheus on the management port 9000 (health and metrics). Keycloak connects to the data subnets on 5432 with TLS (`sslmode=require`) and to the other Keycloak pod on the cluster ports.
 
 ## Database roles
 
-`k8s/identity/db-init.yaml` runs as a Job with the RDS master login at every deploy. `scripts/db-master.sh` puts that login in the Secret `hr-portal/db-master` for the run and deletes it after, so no master copy stays in the cluster. Every statement is idempotent.
+`k8s/identity/db-init.yaml` runs as a Job with the RDS master login at each deploy. `scripts/db-master.sh` puts that login in the Secret `hr-portal/db-master` for the run and deletes it after, so no master copy stays in the cluster. Each statement is idempotent.
 
 | Role | Rights |
 |---|---|
@@ -105,4 +114,4 @@ The Job also revokes CONNECT on both databases from PUBLIC, so each role reaches
 
 ## Availability
 
-Keycloak runs two replicas, one in each zone (defect D-10: with one replica a node drain stopped every sign-in for about two minutes). The replicas form one Infinispan cache cluster (`KC_CACHE=ispn`) and find each other through a table in the `keycloak` database (`KC_CACHE_STACK=jdbc-ping`), so no Kubernetes API access or multicast is needed. NetworkPolicies admit only the other Keycloak pod on the JGroups ports 7800 and 57800. A disruption budget (`minAvailable: 1`) keeps one replica during a drain, and a rolling update replaces one pod at a time without a third pod, because the agents have 4 GiB each and Keycloak needs about 700 MiB. User sessions also live in the database, so the loss of a replica signs nobody out. In T-FAIL-02 a drain caused no failed sign-in.
+Keycloak runs two replicas, one in each zone (defect D-10: with one replica, a node drain stopped all sign-ins for about two minutes). The replicas form one Infinispan cache cluster (`KC_CACHE=ispn`) and find each other through a table in the `keycloak` database (`KC_CACHE_STACK=jdbc-ping`), so they need no Kubernetes API access or multicast. NetworkPolicies admit only the other Keycloak pod on the JGroups ports 7800 and 57800. A disruption budget (`minAvailable: 1`) keeps one replica during a drain. A rolling update replaces one pod at a time without a third pod, because the agents have 4 GiB each and Keycloak needs about 700 MiB. User sessions also live in the database, so the loss of a replica signs nobody out. In T-FAIL-02 a drain caused no failed sign-in.

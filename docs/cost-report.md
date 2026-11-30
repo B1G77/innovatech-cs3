@@ -5,7 +5,9 @@ author: Gonçalo Garcia Queiroz Barradas
 date: 30 November 2026
 ---
 
-Status: draft of 29 November 2026, updated 30 November, written with AI support (amber zone, logged in `docs/ai-usage-log.md`). Figures come from AWS Cost Explorer (unblended cost, account 286439316079, all regions). Cost Explorer runs about one day behind, so the session of 29 November is not complete in these numbers. **[to update]** the tables on 2 December with the final November figures.
+I used AI as a writing assistant for this document (amber zone of the Fontys AI policy). The AI usage log in docs/ai-usage-log.md records how.
+
+The figures come from AWS Cost Explorer (unblended cost, account 286439316079, all regions). Cost Explorer runs about one day behind, so the numbers for 29 and 30 November are not final in this version.
 
 ## 1. How I manage cost
 
@@ -45,7 +47,7 @@ The 18 November total of 10.91 USD mixes both cases: at least 5.82 of it is CS2 
 | Elastic Load Balancing | 0.24 | CS3 sessions |
 | Secrets Manager, CloudWatch, Cost Explorer API, GuardDuty, SSM, Step Functions, S3, KMS | 0.48 | CS3 persistent services; GuardDuty (0.06) runs at account level, outside the CS3 code |
 
-**Budget result.** The account passed USD 50 in the first ten days of November, before CS3 had a single resource. CS2's Route 53 Resolver endpoints (31.32 USD) and OpenSearch domain (10.84 USD) made up most of it. CS3 itself stays far below the budget: its persistent parts cost about 0.10 USD per day, and every expensive part exists only per session. `docs/parts/monitoring.md` explains the split.
+**Budget result.** The account passed USD 50 in the first ten days of November, before CS3 had a single resource. CS2's Route 53 Resolver endpoints (31.32 USD) and OpenSearch domain (10.84 USD) made up most of it. CS3 itself stays far below the budget: its persistent parts cost about 0.10 USD per day before the VPN existed and about 1.30 USD per day with it, and every other expensive part exists only per session. `docs/parts/monitoring.md` explains the split.
 
 ## 3. Cost per working session and per day
 
@@ -60,13 +62,13 @@ The 18 November total of 10.91 USD mixes both cases: at least 5.82 of it is CS2 
 | Everything else between sessions: 5 secrets (plus one first-login password per new employee), stopped RDS storage, CloudWatch, ECR, S3 | per secret-month, per GB-month | 0.10 USD/day, measured 19 to 28 November |
 | **Between sessions** | | **about 1.30 USD per day**, 92 % of it the VPN |
 
-**Measured, 29 November.** Cost Explorer showed 1.59 USD for 29 November on the morning of 30 November, still marked as an estimate: Virtual Private Cloud 1.26 (the Site-to-Site VPN all day plus the NAT gateway), EC2 - Other 0.17 (EBS, NAT data), RDS 0.08, EC2 compute 0.04, Systems Manager 0.02, CloudWatch and Secrets Manager 0.02. The VPN makes up most of the day, as section 3 predicts. 30 November had no figures yet.
+**Measured, 29 November.** Cost Explorer showed 1.59 USD for 29 November on the morning of 30 November, still marked as an estimate: Virtual Private Cloud 1.26 (the Site-to-Site VPN all day plus the NAT gateway), EC2 - Other 0.17 (EBS, NAT data), RDS 0.08, EC2 compute 0.04, Systems Manager 0.02, CloudWatch and Secrets Manager 0.02. The VPN makes up most of the day, as the table above predicts. Cost Explorer had no figures for 30 November yet.
 
-**The session of 29 to 30 November.** The cluster, NAT gateway and ALB ran from 23:33 UTC on 29 November to 03:38 UTC on 30 November: about 4.1 hours, so about 1 USD at 0.23 USD per hour. The session ran the real workstation tests, so the Netlab VMs did the heavy work; Netlab costs Innovatech nothing in this setup. **[to update]** on 2 December with the final Cost Explorer figures for 29 and 30 November.
+**The session of 29 to 30 November.** The cluster, NAT gateway and ALB ran from 23:33 UTC on 29 November to 03:38 UTC on 30 November: about 4.1 hours, so about 1 USD at 0.23 USD per hour. The session ran the real workstation tests, so the Netlab VMs did the heavy work; Netlab costs Innovatech nothing in this setup.
 
 **Month at this rate.** Twenty four-hour sessions cost about 18 USD; thirty idle days with the VPN cost about 39 USD. That makes about 57 USD per month, **above the 50 USD budget**. Without the VPN the month costs about 21 USD.
 
-**Saving option.** Deleting the VPN between working days saves about 1.20 USD per day. It needs a new fw01 configuration each time (new tunnel addresses and keys), so I keep it for the test week and remove it after the final demo **[to decide]**.
+**Saving option.** Deleting the VPN between working days saves about 1.20 USD per day. It needs a new fw01 configuration each time (new tunnel addresses and keys). The VPN stays up until the final demo.
 
 ## 4. Cost per environment
 
@@ -74,23 +76,23 @@ Acceptance (`hr-test`) and production (`hr-portal`) share the cluster, so AWS bi
 
 ## 5. Production estimate
 
-In production the platform runs 24/7. Monthly list prices for eu-central-1, on demand **[to verify in the AWS Pricing Calculator]**:
+In production the platform runs 24/7. The monthly figures use the on-demand list prices for eu-central-1 from the AWS price list files, effective 1 November 2026, at 730 hours per month:
 
 | Item | Sandbox (session model) | Production 24/7 |
 |---|---|---|
 | Cluster (3 nodes) | per session | about 95 USD |
 | NAT gateway | per session | about 38 USD per zone; 76 USD with one per zone |
 | ALB | per session | about 20 USD |
-| RDS | db.t3.micro, single-AZ, stopped between sessions | db.t3.small Multi-AZ about 60 USD |
+| RDS | db.t3.micro, single-AZ, stopped between sessions | db.t3.small Multi-AZ with 20 GB gp2, about 67 USD |
 | VPN | 36 USD | 36 USD |
 | CloudWatch, Secrets Manager, ECR, S3, Lambda, Step Functions | a few USD | about 15 USD |
-| **Total** | **about 57 USD per month at 20 working sessions** | **about 265 USD per month; 300 USD with a NAT gateway per zone** |
+| **Total** | **about 57 USD per month at 20 working sessions** | **about 270 USD per month; 310 USD with a NAT gateway per zone** |
 
-A one-year Compute Savings Plan or reserved instances lower the EC2 and RDS part by about a third. Innovatech is a fictional company with no real headcount (Analysis & Requirements, A1), so this report gives no cost per employee; at this size the platform cost hardly depends on the number of users. The commercial alternative in `docs/licensing.md` §4 charges a licence per user per month on top **[to add: current Microsoft 365 and Intune price]**.
+A one-year Compute Savings Plan or reserved instances lower the EC2 and RDS part by about a third. Innovatech has no real employees (Analysis & Requirements, A1), so this report gives no cost per employee; at this size the platform cost hardly depends on the number of users. The commercial alternative in `docs/licensing.md` §4 adds a licence per user: Microsoft 365 Business Premium, which includes Entra ID P1 and Intune, lists at 22 USD per user per month with a yearly commitment.
 
 ## 6. Recommendations
 
 1. Keep the session model until the platform goes to production; check `scripts/destroy.sh` output at the end of every session.
 2. Ask the account owner to activate the `Case` and `Project` cost-allocation tags, so the next report splits costs by case instead of by date.
 3. Set the budget per case once tags work, and add a daily anomaly alert (AWS Cost Anomaly Detection) for services that should not appear, such as Route 53 Resolver.
-4. Remove the VPN after the final demo, or automate its creation together with the fw01 configuration.
+4. Remove the VPN between working periods, or automate its creation together with the fw01 configuration.

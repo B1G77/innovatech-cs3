@@ -16,8 +16,8 @@ Drafts for his review: `docs/security-implementation-report.md` (five risks [to 
 Platform deployed on 30 Nov 09:14 UTC for the feedback session: run `scripts/destroy.sh` afterwards.
 Demo and explainer guide: https://claude.ai/artifact/MGHbhQzS2R76BtxYVSesUW (private).
 
-**Gonçalo still has to:** write `docs/reflection.md`; fill his columns in `docs/ai-usage-log.md`; confirm the first-login approach (A1, A2 and A6 were set on 30 Nov: fictional company, four
-people for four roles, available 24/7); decide the security report §8 risks; check the
+**Gonçalo still has to:** write `docs/reflection.md`; fill his columns in `docs/ai-usage-log.md`; confirm the first-login approach (assumptions A1–A5 final on 30 Nov; Gonçalo removed A6 and A7).
+Delivery folder: `scripts/docs/build_pack.sh` builds ~/Desktop/Innovatech CS3 (rebuild after any doc change); decide the security report §8 risks; check the
 inbox for the T-LC-12 and T-MON-04 mails. **Next for the AI:** final cost figures on 2 Dec, the presentation
 (Slides artifact), the combined operational documentation, the Git export.
 
