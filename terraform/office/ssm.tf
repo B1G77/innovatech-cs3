@@ -84,7 +84,12 @@ resource "aws_ssm_document" "ansible" {
         runCommand = [
           "set -eu # runs under /bin/sh (dash on Ubuntu): no pipefail",
           "export DEBIAN_FRONTEND=noninteractive",
-          "command -v ansible-playbook >/dev/null || { apt-get -o DPkg::Lock::Timeout=600 update -q; apt-get -o DPkg::Lock::Timeout=600 install -y -q ansible-core python3-boto3; }",
+          # State Manager can start two runs on a new node seconds apart; the second failed on the apt
+          # lists lock held by the first and its Failed status held the baseline gate (defect D-19).
+          "exec 9>/run/innovatech-ansible.lock && flock 9",
+          # apt waits for the dpkg lock but not for the lists lock a first-boot apt job may hold.
+          "command -v ansible-playbook >/dev/null || for i in 1 2 3 4 5 6 7 8 9 10; do { apt-get -o DPkg::Lock::Timeout=600 update -q && apt-get -o DPkg::Lock::Timeout=600 install -y -q ansible-core python3-boto3; } && break; [ $i -lt 10 ] && sleep 30; done",
+          "command -v ansible-playbook >/dev/null",
           "work=$(mktemp -d) && cd \"$work\"",
           # Retry: an office node has no internet while fw01 restarts.
           "for i in 1 2 3 4 5 6 7 8 9 10; do python3 -c \"import boto3,sys; boto3.client('s3', region_name='${local.region}').download_file(sys.argv[1], sys.argv[2], 'bundle.zip')\" '{{ Bucket }}' '{{ Key }}' && break; sleep 30; done; test -s bundle.zip",
