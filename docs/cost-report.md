@@ -62,7 +62,7 @@ The 18 November total of 10.91 USD mixes both cases: at least 5.82 of it is CS2 
 
 **Measured, 29 November.** Cost Explorer showed 1.59 USD for 29 November on the morning of 30 November, still marked as an estimate: Virtual Private Cloud 1.26 (the Site-to-Site VPN all day plus the NAT gateway), EC2 - Other 0.17 (EBS, NAT data), RDS 0.08, EC2 compute 0.04, Systems Manager 0.02, CloudWatch and Secrets Manager 0.02. The VPN makes up most of the day, as section 3 predicts. 30 November had no figures yet.
 
-**The session of 29 to 30 November.** The cluster, NAT gateway and ALB ran from 23:33 UTC on 29 November to about 03:45 UTC on 30 November: about 4.2 hours, so about 1 USD at 0.23 USD per hour. The session ran the real workstation tests, so the Netlab VMs did the heavy work; Netlab costs Innovatech nothing in this setup. **[to update]** on 2 December with the final Cost Explorer figures for 29 and 30 November.
+**The session of 29 to 30 November.** The cluster, NAT gateway and ALB ran from 23:33 UTC on 29 November to 03:38 UTC on 30 November: about 4.1 hours, so about 1 USD at 0.23 USD per hour. The session ran the real workstation tests, so the Netlab VMs did the heavy work; Netlab costs Innovatech nothing in this setup. **[to update]** on 2 December with the final Cost Explorer figures for 29 and 30 November.
 
 **Month at this rate.** Twenty four-hour sessions cost about 18 USD; thirty idle days with the VPN cost about 39 USD. That makes about 57 USD per month, **above the 50 USD budget**. Without the VPN the month costs about 21 USD.
 
