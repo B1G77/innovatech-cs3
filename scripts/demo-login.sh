@@ -6,7 +6,7 @@
 #   scripts/demo-login.sh code           ask for a TOTP key (base32, hidden input) and show its current code
 # <account>: test-hr, test-developer, test-finance, test-it (from Secrets Manager innovatech-cs3/identity)
 #            or an onboarded employee from ~/.config/claude-secrets/innovatech-cs3-demo-logins.json
-#            (dana, ivo, rosa, tess, vera: logins chosen at their first login in the tests).
+#            (emma: HR, james: developer, olivia: finance, liam: IT admin; logins set at their first login).
 # Secrets never appear on screen: they go to the clipboard (pbcopy). A TOTP code works once, so the
 # script waits for a fresh 30-second window when fewer than 8 seconds are left.
 set -euo pipefail

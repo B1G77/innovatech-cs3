@@ -13,7 +13,7 @@ the design spec and the detail is in the week plan.
 blocked (`docs/test-plan.md` §4, evidence in `docs/evidence/2026-11-29-session/`). All 23 defects are fixed and
 retested (D-19 in part). The SNS subscription is confirmed; the e-mail tests ran (inbox content to confirm by Gonçalo).
 Drafts for his review: `docs/security-implementation-report.md` (five risks [to decide]) and `docs/cost-report.md`.
-Platform deployed on 30 Nov 09:14 UTC for the feedback session: run `scripts/destroy.sh` afterwards.
+Platform deployed on 30 Nov 09:14 UTC. Gonçalo decided on 30 Nov: keep it running 24/7 until the delivery on 2 Dec; do not run `scripts/destroy.sh` before then.
 Demo and explainer guide: https://claude.ai/artifact/MGHbhQzS2R76BtxYVSesUW (private).
 
 **Gonçalo still has to:** write `docs/reflection.md`; fill his columns in `docs/ai-usage-log.md`; confirm the first-login approach (assumptions A1–A5 final on 30 Nov; Gonçalo removed A6 and A7).

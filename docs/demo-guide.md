@@ -1,94 +1,97 @@
 ---
 title: Innovatech Case Study 3: Demo guide
-subtitle: Sign-in, demo script and where to show what
+subtitle: The steps, the pages to open and where each requirement shows
 author: Gonçalo Garcia Queiroz Barradas
 date: 30 November 2026
 ---
 
-My own guide for the live demo. It holds no secrets: `scripts/demo-login.sh` copies each one to the clipboard when I need it. Base URL: `https://d3opkld0ql7lp7.cloudfront.net`.
+The platform runs day and night until the delivery on 2 December, so I only sign in and show. This guide holds no secrets: `scripts/demo-login.sh` copies each one to the clipboard. Base address: `https://d3opkld0ql7lp7.cloudfront.net`.
 
-## 1. Thirty minutes before the meeting
+## 1. Before the demo (5 minutes)
 
-1. `aws sso login --profile Goncalo` (the session lasts a few hours).
-2. `scripts/kubeconfig.sh` opens the cluster tunnel; `export KUBECONFIG=~/.kube/innovatech-cs3`.
-3. `scripts/verify.sh` must end with 81 PASS. If a check fails, runbook R3 in the operational documentation covers the portal.
-4. Connect the Fontys lab VPN, so vCenter (`https://vcenter.netlab.fontysict.nl`) opens.
-5. Open one private browser window per person I show: HR, IT and one employee. Keycloak keeps one login per window, so two people in one window overwrite each other.
-6. Put the authenticator app on my phone next to the laptop: the new employee of the live demo enrols in it.
-7. In the AWS console (eu-central-1), open three tabs: Step Functions `innovatech-cs3-onboard`, CloudWatch Logs Insights, and AWS Budgets.
+1. `aws sso login --profile Goncalo`
+2. `scripts/kubeconfig.sh`, then `export KUBECONFIG=~/.kube/innovatech-cs3`
+3. `scripts/verify.sh` must end with 81 PASS.
+4. Open one private browser window per person. Keycloak keeps one login per window.
+5. Put my phone next to the laptop: the new employee in step 2 enrols it.
+6. Optional: connect the Fontys lab VPN to show the VMs in vCenter.
 
-## 2. Signing in
+## 2. The four employees
 
-Run `scripts/demo-login.sh` without arguments for the list of sites and accounts. For one account:
+Each employee has their own account, role and desktop. To sign one in, I run the command, paste the user name and the secret, and type the six-digit code.
 
-```bash
-scripts/demo-login.sh test-hr
-```
+| Employee | Role | Command | What they can do |
+|---|---|---|---|
+| Emma Clarke | HR | `scripts/demo-login.sh emma` | Employee list, **Onboard employee**, **Offboard**; desktop with LibreOffice Writer and Thunderbird |
+| James Turner | Developer | `scripts/demo-login.sh james` | Own record only; desktop with VS Code, Docker and Git |
+| Olivia Brooks | Finance | `scripts/demo-login.sh olivia` | Own record only; desktop with LibreOffice Calc and GnuCash |
+| Liam Walker | IT admin | `scripts/demo-login.sh liam` | Everything HR sees, the audit log and Grafana as Admin; desktop with htop, nmap, Remmina and tcpdump |
 
-It prints the user name, copies the secret to the clipboard and prints the current TOTP code. A code works once; the script waits for a fresh one when fewer than 8 seconds remain. After one login, the same window opens the portal, the desktop and Grafana without a new login (single sign-on through Keycloak).
+After one sign-in, the same window opens the portal, the desktop and Grafana without a new login.
 
-| Account | Role | What it shows |
-|---|---|---|
-| `test-hr` | HR | Employee list, **Onboard employee**, **Offboard**, the acceptance portal at `/test/` |
-| `test-it` | IT admin | Everything HR sees, plus the audit log at `/audit` and Grafana at `/grafana/` |
-| `test-developer`, `test-finance` | Employee | Only their own record; the employee list and the audit log answer 403 |
-| `vera` | Finance employee 26 | Own desktop `ws-26`: LibreOffice Calc and GnuCash |
-| `dana`, `rosa` | Developer employees 15 and 19 | Own desktop: VS Code, Docker, Git |
-| `tess` | HR employee 20 | Own desktop: LibreOffice Writer and Thunderbird |
-| `ivo` | IT employee 18 | Own desktop: htop, nmap, Remmina, tcpdump; Grafana as Admin |
+## 3. The pages to open
 
-Grafana admits the IT role only. An HR or employee account gets "Login failed: IdP did not return a role attribute". That message is the rights check working, so I can show it on purpose.
+| Page | Address or place | Sign in as | What it shows |
+|---|---|---|---|
+| HR portal | `/` | Emma or Liam | Employees with their status, the onboard and offboard buttons |
+| Own record | `/` | James or Olivia | Only their own row |
+| Audit log | `/audit` | Liam | Who did what, to whom, when, and the result |
+| Remote desktop | `/desktop/` | Any employee | Their own workstation in the browser |
+| Grafana | `/grafana/` | Liam | Dashboards **Innovatech: HR portal** and **Innovatech: cluster health** |
+| Acceptance portal | `/test/` | Emma | The release before it goes to production |
+| Step Functions | AWS console, `innovatech-cs3-onboard` | | The onboarding workflow, step by step |
+| CloudWatch Logs Insights | AWS console, `/innovatech-cs3/containers` | | Central logs, with e-mail addresses masked |
+| Budgets and Cost Explorer | AWS console | | Cost per service and the budget alerts |
+| GitHub Actions | `github.com/B1G77/innovatech-cs3` | | Tests, Terraform checks and the image push |
+| vCenter | `https://vcenter.netlab.fontysict.nl` (VPN) | | The workstation VMs, one per employee |
 
-The acceptance portal (`/test/`) keeps its own session: press **Sign in** there, and Keycloak signs me in without asking again.
+## 4. The demo (about 15 minutes)
 
-The Keycloak admin console is closed to the internet (the load balancer answers 403). To show it: `kubectl -n identity port-forward svc/keycloak 8080`, then `http://localhost:8080/auth/admin/`, user `admin`, with the value `keycloak_admin_password` from the secret `innovatech-cs3/identity`.
+1. **Design.** I show the architecture diagram: AWS with the k3s cluster, the database, Keycloak and Guacamole, and the office in Netlab with fw01, mgmt01 and the workstations.
+2. **Onboard.** As Emma, I press **Onboard employee** and enter `Sophie Hall`, `sophie.hall@innovatech.test`, department `Finance`, role `finance`. The new row shows `onboarding`. I note its id.
+3. **Workflow.** In Step Functions I open the newest `onboard-<id>-...` run and follow the steps: CreateIdentity, CreateWorkstation, the baseline checks, ReleaseQuarantine, CreateDesktopAccess, Activate and NotifyFinished. As Liam, I open `/audit` and show Emma's request.
+4. **Roles.** As James, I show that the portal lists only his own record, and his desktop has VS Code and no finance apps. As Olivia, I open her desktop with GnuCash.
+5. **Monitoring.** As Liam, I open Grafana. Then I try Grafana as Emma: it refuses her with "IdP did not return a role attribute". That refusal is the rights check working.
+6. **Logs.** In CloudWatch Logs Insights I query `/innovatech-cs3/containers` and show `***@innovatech.test` in place of the e-mail addresses.
+7. **First login.** After about 8 minutes Sophie shows `active`. I run `scripts/demo-login.sh temp <id>`, sign in as `sophie.hall@innovatech.test` in a new private window, scan the QR code with my phone, type the code and set a new password. Her desktop opens at `/desktop/`. My inbox has "Onboarding finished".
+8. **Offboard.** As Emma, I press **Offboard** on Sophie. Within about a minute her desktop disconnects and a new login fails. My inbox has "Offboarding finished".
+9. **Code.** I show `terraform/`, `ansible/` and `k8s/` in the repository, the last GitHub Actions run and the output of `scripts/verify.sh`.
 
-## 3. Demo script (about 20 minutes)
+## 5. Where each requirement shows
 
-**A. The design in one minute.** Show the architecture diagram: AWS with k3s, RDS, Keycloak, Guacamole and the lifecycle workflows; the Netlab office with fw01, mgmt01 and the workstations; the VPN between them.
-
-**B. Start an onboarding (HR).** In the HR window, sign in as `test-hr` and press **Onboard employee**. Use an invented person, for example name `Noor Analyst`, e-mail `noor.fin@innovatech.test`, department `Finance`, role `finance`. The row appears with status `onboarding`. Note its id. The workflow needs about 8 minutes until `active` and about 9 until the desktop opens, so the next steps fill that time.
-
-**C. Follow the workflow (IT).** In the Step Functions tab, open the newest execution `onboard-<id>-...` and show the graph: CreateIdentity, CreateWorkstation (mgmt01 clones the VM in vCenter), the baseline checks, ReleaseQuarantine (fw01 clears the VM), CreateDesktopAccess, Activate and NotifyFinished. In vCenter the new VM `ws-<id>` appears. In the IT window, `/audit` shows who asked for it and when.
-
-**D. Role-based desktops.** Open `vera` (finance) in the employee window, then `/desktop/`: her own desktop opens in the browser, with GnuCash and LibreOffice Calc in the app grid. Sign out, then open `dana` (developer): VS Code and Docker, and no finance applications. Point out that Guacamole lists only the employee's own connection.
-
-**E. Monitoring and logs (IT).** In Grafana open **Innovatech: HR portal** (requests, status codes, latency) and **Innovatech: cluster health**. In CloudWatch Logs Insights, query `/innovatech-cs3/containers` and show that e-mail addresses appear as `***@innovatech.test`.
-
-**F. Zero Trust in the cluster.** In a terminal: `kubectl get networkpolicy -A` (default-deny everywhere), and the verify output lines "hr-portal reaches the database" and "hr-test cannot reach the database". Then `scripts/verify-client.sh status`: the script client stays off outside tests.
-
-**G. First login of the new employee.** When the row shows `active`, play IT: `scripts/demo-login.sh temp <id>` copies the temporary secret. In a fresh private window open the portal, sign in as `noor.fin@innovatech.test` with that secret. Keycloak shows a QR code: scan it with the phone and type the code. Then it asks for a new password. The portal shows only Noor's own record; `/desktop/` opens `ws-<id>` with the finance applications. My inbox has the mail "Onboarding finished".
-
-**H. Offboarding.** In the HR window press **Offboard** on Noor. Keep Noor's desktop window open: within about a minute the desktop disconnects, a reconnect fails and a new login says the account is disabled. After about a minute the workflow ends; vCenter shows the powered-off `ws-<id>-archived-<date>` with a snapshot, and my inbox has "Offboarding finished".
-
-## 4. If the teacher asks
-
-| Question | Where I show it |
+| Requirement | Where I show it |
 |---|---|
-| Where is the infrastructure code? | `terraform/` (eight roots), `k8s/`, `ansible/`; deliverable 02 §10 |
-| How do you prove it works? | `scripts/verify.sh` (81 checks) and deliverable 10, with the evidence files in `docs/evidence/` |
-| What happens on failure? | Deliverable 10: T-FAIL-01 to T-FAIL-05 (portal pod loss, worker drain, cluster rebuild, database restore, Keycloak recovery) and the Guacamole outage with retry (T-LC-10, T-LC-11) |
-| How is a workstation hardened? | Deliverable 11 §3: quarantine on fw01 until every baseline association reports Success, nftables host firewall, no SSH, AppArmor, auditd, automatic updates |
-| Micro-segmentation? | Deliverable 11 §4: four layers; `kubectl get networkpolicy -A`; fw01 rules in `ansible/roles/office_firewall/templates/nftables.conf.j2` |
-| Who may do what? | Deliverable 05 (IAM) and the account matrix printed by `scripts/verify.sh` |
-| What does it cost? | Deliverable 13: about 0.23 USD per working hour, about 270 USD per month for production 24/7; AWS Budgets tab |
-| Why k3s and not EKS? | The sandbox denies EKS; k3s keeps the cluster in AWS with identity, data and logs, without a control-plane fee (deliverable 02 §2) |
-| Why Keycloak? | One identity provider for the portal, the desktops and Grafana, with MFA (deliverable 04) |
-| Personal data? | Invented persons only; Fluent Bit masks e-mail addresses; anonymisation 30 days after offboarding (FR-13) |
-| What would you do next? | Deliverable 11 §8: HTTPS to the ALB once there is a domain, policies for kube-system, a CNI that applies policy before pod start |
+| FR-01, FR-02, FR-12, NFR-18: HR onboards without IT help | Step 2, Emma's employee list |
+| FR-03, FR-04, FR-05: identity, workstation, quarantine until the baseline passes | Step 3, the Step Functions run |
+| FR-06: only the apps of the role | Step 4, James and Olivia's desktops |
+| FR-07, NFR-04: own desktop with single sign-on and MFA | Steps 4 and 7 |
+| FR-08: e-mail when the workflow ends | Steps 7 and 8, my inbox |
+| FR-09, FR-10, NFR-12: offboarding ends access fast | Step 8 (measured: 80 seconds) |
+| FR-11, NFR-13: every action recorded | Step 3, the audit log |
+| FR-13: anonymisation after 30 days | Schedule `innovatech-cs3-lifecycle-anonymise`, deliverable 03 |
+| FR-14: each role sees only what it may | Steps 4 and 5 |
+| FR-15: acceptance before production | `/test/` and the GitHub Actions run |
+| FR-16: admins use roles, not keys | `scripts/kubeconfig.sh` opens the cluster through AWS SSM with my IAM role |
+| FR-17, NFR-06: central logs, personal data masked | Step 6 |
+| FR-18: dashboards and alerts | Step 5, deliverable 09 |
+| FR-19, NFR-15: cost and budget alerts | Budgets and Cost Explorer, deliverable 13 |
+| FR-20: licences | Deliverable 14 |
+| NFR-01, NFR-02, NFR-03: Zero Trust, least privilege, no public addresses | `kubectl get networkpolicy -A` and `scripts/verify.sh`, deliverable 11 |
+| NFR-07, NFR-08, NFR-09: survives failures and restores data | Deliverable 10, tests T-FAIL-01 to T-FAIL-05 |
+| NFR-11: onboarding under 30 minutes | Step 3 (measured: 7 minutes 32 seconds) |
+| NFR-14: everything is code in Git | Step 9 |
 
-## 5. When something goes wrong
+## 6. If something goes wrong
 
 | Problem | Fix |
 |---|---|
-| A desktop stays black | Move the mouse or press a key, and wait a few seconds while RDP draws the screen. Since the fix of defect D-23 the session no longer locks |
-| A "Welcome" window covers the desktop | GNOME shows it in the first session of an account: press **Next** until it closes |
-| Keycloak says the code is invalid | The code was used or expired: run `scripts/demo-login.sh <account>` again for a fresh one |
-| `kubectl` answers "connection refused" | The tunnel dropped: run `scripts/kubeconfig.sh` again |
-| AWS commands say the token expired | `aws sso login --profile Goncalo` |
-| The onboarding shows `failed` | Show it: the audit log and the mail "Onboarding failed" name the failed step. Press **Retry failed workflow** (runbook R5) |
-| The portal answers 502 or 503 | `kubectl -n hr-portal get pods`; runbook R3 |
+| Keycloak says the code is invalid | Run `scripts/demo-login.sh <name>` again for a fresh code |
+| A desktop stays black | Move the mouse and wait a few seconds |
+| A "Welcome" window covers the desktop | Press **Next** until it closes |
+| `kubectl` says "connection refused" | Run `scripts/kubeconfig.sh` again |
+| AWS says the token expired | `aws sso login --profile Goncalo` |
+| The onboarding shows `failed` | The audit log names the failed step; press **Retry failed workflow** |
 
-## 6. After the meeting
+## 7. After the demo
 
-Run `scripts/destroy.sh`. It removes the cluster, the NAT gateway and the load balancer and stops the database; the employee data and the office VMs stay.
+I leave the platform running until the delivery on 2 December. After the delivery I run `scripts/destroy.sh`.
