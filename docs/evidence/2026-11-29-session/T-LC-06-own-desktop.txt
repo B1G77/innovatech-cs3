@@ -1,0 +1,56 @@
+T-LC-06: first login and own desktop only, 30 November 2026 (times UTC).
+Headless Chromium (Playwright) as each invented employee. First login with the temporary password from
+innovatech-cs3/initial-password/<id> (read by IT): Keycloak asked for TOTP enrolment and a new password,
+then opened the portal. Later sign-ins use password + TOTP. Connection ids: ws-15=1, ws-17=2, ws-18=3, ws-16=4.
+
+== First run, employee 17, 01:00 UTC: the RDP login failed (defect D-18)
+Guacamole: 'Log in failed. Please reconnect and try again.'
+ws-17 journal (xrdp, CET):
+  [ERROR] Cannot read private key file /etc/xrdp/key.pem: Permission denied
+  [ERROR] Cannot accept TLS connections because certificate or private key file is not readable.
+/etc/xrdp/key.pem -> /etc/ssl/private/ssl-cert-snakeoil.key (root:ssl-cert 0640); id xrdp: groups=125(xrdp)
+Fix: user xrdp in group ssl-cert (ansible/roles/workstation), association version 7 on all four VMs at 01:03 UTC.
+
+== First logins after the fix
+(employees 15, 16, 18 at 01:13:50, 01:14:56 and 01:16:06; employee 17 at 00:58:55, same three steps)
+
+== Own desktop checks
+=== employee 17
+01:13:01 signed in: portal /
+01:13:04 Guacamole connections visible to the user (REST, own token): ['ws-17']
+PASS  only the own connection ws-17 is visible
+01:13:04 Guacamole opened the only connection directly
+01:13:29 own desktop ws-17: session open, no error dialog (25 s after /desktop/)
+PASS  own desktop ws-17 opens
+01:13:39 direct link to connection id 1: dialog='The requested connection does not exist. Please check the connection name and try again.\n\nHomeReconnectLogout The requested connection does not exist. Please check the connection name and try again.\n\n'
+PASS  the direct link to another connection opens no session
+=== employee 15
+01:18:08 signed in: portal /
+01:18:11 Guacamole connections visible to the user (REST, own token): ['ws-15']
+PASS  only the own connection ws-15 is visible
+01:18:11 Guacamole opened the only connection directly
+01:18:36 own desktop ws-15: session open, no error dialog (25 s after /desktop/)
+PASS  own desktop ws-15 opens
+01:18:46 direct link to connection id 2: dialog='The requested connection does not exist. Please check the connection name and try again.\n\nHomeReconnectLogout The requested connection does not exist. Please check the connection name and try again.\n\n'
+PASS  the direct link to another connection opens no session
+=== employee 16
+01:18:48 signed in: portal /
+01:18:51 Guacamole connections visible to the user (REST, own token): ['ws-16']
+PASS  only the own connection ws-16 is visible
+01:18:51 Guacamole opened the only connection directly
+01:19:16 own desktop ws-16: session open, no error dialog (25 s after /desktop/)
+PASS  own desktop ws-16 opens
+01:19:26 direct link to connection id 1: dialog='The requested connection does not exist. Please check the connection name and try again.\n\nHomeReconnectLogout The requested connection does not exist. Please check the connection name and try again.\n\n'
+PASS  the direct link to another connection opens no session
+=== employee 18
+01:19:30 signed in: portal /
+01:19:34 Guacamole connections visible to the user (REST, own token): ['ws-18']
+PASS  only the own connection ws-18 is visible
+01:19:34 Guacamole opened the only connection directly
+01:19:59 own desktop ws-18: session open, no error dialog (25 s after /desktop/)
+PASS  own desktop ws-18 opens
+01:20:09 direct link to connection id 1: dialog='The requested connection does not exist. Please check the connection name and try again.\n\nHomeReconnectLogout The requested connection does not exist. Please check the connection name and try again.\n\n'
+PASS  the direct link to another connection opens no session
+
+Screenshots: T-LC-06-ws-17-desktop.png (HR, Writer in the dock), T-LC-06-ws-18-desktop.png (IT, no Writer),
+T-LC-06-other-link.png (employee 17 opening the link of ws-15).
