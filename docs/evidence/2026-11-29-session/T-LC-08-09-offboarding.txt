@@ -1,0 +1,102 @@
+T-LC-08 and T-LC-09: offboarding of employee 17 (Hanna HR, invented), 30 November 2026.
+Watcher: headless Chromium as the employee with a portal session and the open desktop ws-17, plus a bearer
+token from the 'verify' client. test-hr requested the offboarding through the API. Checks every 5 s; desktop
+reconnect every 20 s; fresh login every 30 s. Times UTC; the Step Functions watcher prints CET (UTC+1).
+
+== Loss of access (T-LC-08)
+01:23:31 before: portal / 200, /api/me 200, desktop open, keycloak ('enabled', 8)
+01:23:31 offboard requested by test-hr: 200 {'id': 17, 'name': 'Hanna HR', 'email': 'hanna.hr@innovatech.test', 'department': 'People', 'status': 'offboarding', 
+01:23:31 +    0 s  portal session lost: GET / -> 403
+01:23:31 +    0 s  API token lost: GET /api/me -> 403
+01:23:52 +   20 s  desktop reconnect lost: no desktop page (TimeoutError)
+01:24:00 +   29 s  keycloak user lost: disabled
+01:24:06 +   34 s  open desktop lost: You have been disconnected.
+ You have been disconnected.
+01:24:52 +   80 s  fresh login lost: direct grant -> 400 {"error":"invalid_grant","error_description":"Account disabled"}
+01:30:56 summary (seconds after the request): {"portal session": 0, "API token": 0, "desktop reconnect": 20, "keycloak user": 29, "open desktop": 34, "fresh login": 80}
+FAIL  last loss of access 80 s after the request ; still open: ['keycloak sessions']
+
+Note on 'keycloak sessions': the 8 sessions before the request were gone after DisableIdentity. One session
+remained: client 'verify', started 01:24:00, the watcher's own fresh-login check, which completed in the same
+second as DisableIdentity (01:23:57-01:24:00). The user is disabled, so it cannot refresh, and the portal
+refuses employees who are not active. Every access path was lost 80 s or less after the request.
+
+== Offboarding workflow
+execution offboard-17-1796001812 started 02:23:54
+02:23:54 Task Start
+02:23:57 Task DisableIdentity
+02:24:00 Choice OfficeSteps
+02:24:00 Task RemoveDesktopAccess
+02:24:04 Task BlockWorkstation
+02:24:06 Choice BlockSent
+02:24:06 Wait WaitBlock
+02:24:16 Task CheckBlock
+02:24:16 Choice BlockDone
+02:24:16 Task DestroyWorkstation
+02:24:16 Wait WaitDestroy
+02:24:46 Task CheckDestroy
+02:24:47 Choice DestroyDone
+02:24:47 Task Finish
+02:24:49 Task NotifyFinished
+02:24:49 Succeed Done
+END SUCCEEDED 02:24:49  
+
+== State after the workflow (T-LC-09)
+== HR view (GET /api/employees/17 as test-hr)
+200 {'id': 17, 'name': 'Hanna HR', 'email': 'hanna.hr@innovatech.test', 'department': 'People', 'status': 'offboarded', 'role': 'hr', 'created_at': '2026-11-30T00:15:16.661784Z', 'updated_at': '2026-11-30T01:24:49.070739Z'}
+== fw01 cleared set (01:32:07 UTC)
+table inet filter {
+	set cleared {
+		type ipv4_addr
+		elements = { 10.10.10.115, 10.10.10.116,
+			     10.10.10.118 }
+	}
+}
+	
+== SSM: ws-17 parameter and managed node mi-02e43fcaf4c034cb1
+
+parameter absent (ParameterNotFound)
+managed nodes with that id: 0
+desktop login secret: absent
+== vCenter folder
+/Netlab-DC/vm/_Courses/MA-NCA1/I544337/ws-16
+/Netlab-DC/vm/_Courses/MA-NCA1/I544337/ws-17-archived-20261130
+/Netlab-DC/vm/_Courses/MA-NCA1/I544337/ws-15
+/Netlab-DC/vm/_Courses/MA-NCA1/I544337/ws-18
+/Netlab-DC/vm/_Courses/MA-NCA1/I544337/ws02
+/Netlab-DC/vm/_Courses/MA-NCA1/I544337/attacker
+/Netlab-DC/vm/_Courses/MA-NCA1/I544337/ws01
+/Netlab-DC/vm/_Courses/MA-NCA1/I544337/srv01
+/Netlab-DC/vm/_Courses/MA-NCA1/I544337/mgmt01
+/Netlab-DC/vm/_Courses/MA-NCA1/I544337/fw01
+/Netlab-DC/vm/_Courses/MA-NCA1/I544337/vm
+== ws-17 under its active name: absent
+== archived VM power state: poweredOff
+== archived VM snapshots:
+[snapshot-23904909 2026-11-30T01:24:17Z]  offboarded-20261130
+[snapshot-23904909 2026-11-30T01:24:17Z]  .
+	
+== Guacamole and Keycloak
+Guacamole connections:
+  ws-15    id=1 host=10.10.10.115 max=1
+  ws-18    id=3 host=10.10.10.118 max=1
+  ws-16    id=4 host=10.10.10.116 max=1
+Guacamole users and their connection grants:
+  dana.dev@innovatech.test           ['ws-15']
+  frits.fin@innovatech.test          ['ws-16']
+  ivo.it@innovatech.test             ['ws-18']
+  lifecycle-admin                    ['ws-15', 'ws-18', 'ws-16']
+Keycloak users (realm innovatech):
+  dana.dev@innovatech.test           enabled=True groups=['developer'] required=[]
+  frits.fin@innovatech.test          enabled=True groups=['finance'] required=[]
+  hanna.hr@innovatech.test           enabled=False groups=['hr'] required=[]
+  ivo.it@innovatech.test             enabled=True groups=['it-admin'] required=[]
+  lena.vermeer@innovatech.test       enabled=False groups=['finance'] required=['CONFIGURE_TOTP', 'UPDATE_PASSWORD']
+  metrics-2357@innovatech.test       enabled=True groups=['developer'] required=['CONFIGURE_TOTP', 'UPDATE_PASSWORD']
+  port-2354@innovatech.test          enabled=False groups=['finance'] required=['CONFIGURE_TOTP', 'UPDATE_PASSWORD']
+  test-developer@innovatech.test     enabled=True groups=['developer'] required=[]
+  test-finance@innovatech.test       enabled=True groups=['finance'] required=[]
+  test-hr@innovatech.test            enabled=True groups=['hr'] required=[]
+  test-it@innovatech.test            enabled=True groups=['it-admin'] required=[]
+
+Screenshot: T-LC-08-desktop-after.png (the open desktop after the request: 'You have been disconnected').
