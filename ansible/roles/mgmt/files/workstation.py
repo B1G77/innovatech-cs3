@@ -116,6 +116,10 @@ def create(employee_id, role):
                  "-datastore-cluster", "DataCluster-Students", "-net", NETWORK, "-c", "2", "-m", "4096",
                  "-on=true", name)
     if not new_vm:
+        done = finished(name)
+        if done:  # a retry after a failure in the last step: the template login may be locked already
+            log(f"[{name}] set-up already complete")
+            return done
         log(f"[{name}] exists, continuing its set-up")
         govc(env, "vm.power", "-on", vm_path(name), check=False)
 
@@ -180,8 +184,20 @@ snap start amazon-ssm-agent
         sm.put_secret_value(SecretId=f"innovatech-cs3/workstation/{name}", SecretString=secret)
 
     # The template login stays usable for VMware Tools only until here; the baseline also locks it.
-    guest_run(env, name, "set -e\nusermod -L student\n")
+    # The lock runs 30 s later: govc deletes its temporary files with this login after the script ends.
+    guest_run(env, name, "set -e\nsystemd-run --on-active=30 --unit=innovatech-lock-student usermod -L student\n")
     return {"vm": name, "ip": ip, "managed_instance_id": mi}
+
+
+def finished(name):
+    """The result of a completed set-up of <name> (managed node online, login secret stored), or None."""
+    try:
+        mi = ssm.get_parameter(Name=f"/innovatech/onprem/{name}-id")["Parameter"]["Value"]
+        ip = json.loads(sm.get_secret_value(SecretId=f"innovatech-cs3/workstation/{name}")["SecretString"])["ip"]
+    except (ssm.exceptions.ParameterNotFound, sm.exceptions.ResourceNotFoundException):
+        return None
+    info = ssm.describe_instance_information(Filters=[{"Key": "InstanceIds", "Values": [mi]}])["InstanceInformationList"]
+    return {"vm": name, "ip": ip, "managed_instance_id": mi} if info and info[0]["PingStatus"] == "Online" else None
 
 
 def destroy(employee_id):
