@@ -28,7 +28,9 @@ import boto3
 
 REGION = "eu-central-1"
 ROLES = ("hr", "developer", "finance", "it-admin")
-FOLDER = "/Netlab-DC/vm/_Courses/MA-NCA1/I544337"
+# One desktop per employee, plus the archived ones during their safety net. fw01, mgmt01 and srv01
+# sit in the sibling folder Network.
+FOLDER = "/Netlab-DC/vm/_Courses/MA-NCA1/I544337/Workstations"
 POOL = "/Netlab-DC/host/Netlab-Cluster-B/Resources/_Courses-RP-B/MA-NCA1-RP/I544337"
 TEMPLATE = "/Netlab-DC/vm/_Templates/All Courses/Templ_Ubuntu-Linux_Desktop_24.04.3"
 NETWORK = "1196_I544337_PVlanA"
@@ -115,8 +117,9 @@ def create(employee_id, role):
         new_vm = govc(env, "vm.info", vm_path(name), check=True).stdout.strip() == ""
         # The cluster has a host this account may not read, and it may not choose the host itself.
         # On that host govc cannot build the file transfer address that guest.run needs (defect
-        # D-16), so a clone placed there is deleted and cloned again.
-        for attempt in range(3 if new_vm else 0):
+        # D-16), so a clone placed there is deleted and cloned again. Six tries: on 2 Dec vCenter put
+        # three clones of ws-39 in a row on that host.
+        for attempt in range(6 if new_vm else 0):
             log(f"[{name}] cloning the desktop template")
             govc(env, "vm.clone", "-vm", TEMPLATE, "-folder", FOLDER, "-pool", POOL,
                  "-datastore-cluster", "DataCluster-Students", "-net", NETWORK, "-c", "2", "-m", "4096",
@@ -128,7 +131,7 @@ def create(employee_id, role):
             govc(env, "vm.destroy", vm_path(name))
         else:
             if new_vm:
-                raise RuntimeError(f"{name}: three clones landed on hosts this account cannot read")
+                raise RuntimeError(f"{name}: six clones landed on hosts this account cannot read")
     if not new_vm:
         done = finished(employee_id)
         if done:  # a retry after a failure in the last step: the template login may be locked already

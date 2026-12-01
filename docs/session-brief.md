@@ -9,11 +9,15 @@ the design spec and the detail is in the week plan.
 
 ## 1. Next step
 
-**State on 30 Nov, 16:10 UTC.** All work is on `main`. 47 of 50 test cases pass, 3 pass in part, none fail or are
+**State on 2 Dec, 00:30 local.** All work is on `main`. 47 of 50 test cases pass, 3 pass in part, none fail or are
 blocked (`docs/test-plan.md` §4, evidence in `docs/evidence/2026-11-29-session/`). All 26 defects are fixed
-(D-19 and D-25 retested in part). Demo employees: Emma 32 (hr), James 33 (developer), Olivia 34 (finance), Liam 35
-(it-admin); Gonçalo onboards any others himself. Offboarding keeps work files on srv01 for 90 days (FR-21, T-LC-15);
-archived VMs are purged after 3 days by mgmt01. The SNS subscription is confirmed; the e-mail tests ran (inbox content to confirm by Gonçalo).
+(D-19 and D-25 retested in part). Demo accounts, named after their role (2 Dec): HR 36, Developer 37, Finance 38,
+IT Admin 39 (`hr@`, `developer@`, `finance@`, `it@innovatech.test`, desktops ws-36 to ws-39, `scripts/demo-login.sh <role>`);
+Emma, James, Olivia and Liam (32-35) were offboarded on 2 Dec. Gonçalo onboards any others. vSphere: folder I544337 with
+`Network` (fw01, mgmt01, srv01) and `Workstations`; ws01, ws02, attacker and all archived VMs were removed on 2 Dec.
+HR portal (2 Dec): status counters, a plain-words status column and a confirmation before offboarding.
+Offboarding keeps work files on srv01 for 90 days (FR-21, T-LC-15); archived VMs are purged after 3 days by mgmt01.
+Explainer of the whole project: https://claude.ai/artifact/78YA5e72VHNpwCUqgmkZgZ (private). The SNS subscription is confirmed; the e-mail tests ran (inbox content to confirm by Gonçalo).
 Drafts for his review: `docs/security-implementation-report.md` (five risks [to decide]) and `docs/cost-report.md`.
 Platform deployed on 30 Nov 09:14 UTC. Gonçalo decided on 30 Nov: keep it running 24/7 until the delivery on 2 Dec; do not run `scripts/destroy.sh` before then.
 Demo and explainer guide: https://claude.ai/artifact/MGHbhQzS2R76BtxYVSesUW (private).

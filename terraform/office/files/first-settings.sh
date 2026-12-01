@@ -10,7 +10,7 @@ set -euo pipefail
 source ~/.config/claude-secrets/vsphere.env
 
 name=$1 ip=$2 gw=$3
-VM=/Netlab-DC/vm/_Courses/MA-NCA1/I544337/$name
+VM=/Netlab-DC/vm/_Courses/MA-NCA1/I544337/Network/$name
 GUEST=student:student   # the templates' default login; SSH becomes keys only below
 KEY=$(cat ~/.ssh/id_ed25519.pub)
 

@@ -1,11 +1,12 @@
 # mgmt01: the management VM in the office (PVlanB). The onboarding workflow in AWS reaches it through
 # Systems Manager Run Command and it clones a workstation per new employee through vCenter
 # (/opt/innovatech/workstation.sh, Ansible role "mgmt"). AWS itself cannot reach vCenter.
-# The other office VMs (fw01, ws01, ws02, srv01) were built in Case Study 2 and stay in that state.
+# The other office VMs (fw01, srv01) were built in Case Study 2 and stay in that state; the CS2 desktops
+# ws01 and ws02 were removed on 2 Dec 2026. vSphere folders: Network (fw01, mgmt01, srv01), Workstations.
 
 locals {
   mgmt_ip = "10.10.20.20"
-  folder  = "_Courses/MA-NCA1/I544337"
+  folder  = "_Courses/MA-NCA1/I544337/Network"
   pool    = "/Netlab-DC/host/Netlab-Cluster-B/Resources/_Courses-RP-B/MA-NCA1-RP/I544337"
   srv_net = "1197_I544337_PVlanB"
   server  = "/Netlab-DC/vm/_Templates/All Courses/Templ_Ubuntu-Linux_Server_24.04.3"
