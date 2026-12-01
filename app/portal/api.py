@@ -79,6 +79,8 @@ def onboard(repo: Repository, principal: Principal, data: dict) -> dict:
 def offboard(repo: Repository, principal: Principal, employee_id: int) -> dict:
     if not rights.can_change_employees(principal.roles):
         raise HTTPException(403, "offboarding needs hr-admin or it-admin")
+    if employee_id == principal.own_id:  # an administrator never removes their own access
+        raise Conflict("you cannot offboard yourself")
     row = repo.request_offboard(employee_id, actor=principal.identity.email)
     metrics.OFFBOARD.inc()
     return row

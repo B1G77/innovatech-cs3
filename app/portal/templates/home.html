@@ -15,6 +15,12 @@
 </section>
 
 {% if employees is not none %}
+<section class="counters" aria-label="Employees by status">
+  {% for label, count, status in counters %}
+  <div class="counter counter-{{ status }}"><span class="count num">{{ count }}</span> {{ label }}</div>
+  {% endfor %}
+</section>
+
 <section class="card">
   <div class="card-head">
     <h2>Employees <span class="muted">({{ employees|length }})</span></h2>
@@ -22,7 +28,7 @@
   </div>
   <div class="table-wrap">
   <table>
-    <thead><tr><th>ID</th><th>Name</th><th>E-mail</th><th>Department</th><th>Role</th><th>Status</th><th></th></tr></thead>
+    <thead><tr><th>ID</th><th>Name</th><th>E-mail</th><th>Department</th><th>Role</th><th>Status</th><th>What is happening</th><th></th></tr></thead>
     <tbody>
     {% for e in employees %}
       <tr>
@@ -32,6 +38,8 @@
         <td>{{ e.department }}</td>
         <td>{{ e.role }}</td>
         <td><span class="badge badge-{{ e.status }}">{{ e.status }}</span></td>
+        <td class="progress">{{ status_text.get(e.status, "") }}
+          {% if e.id in since %}<span class="muted nowrap">since {{ since[e.id] }} UTC</span>{% endif %}</td>
         <td class="actions">
           {% if can_change and e.status == "failed" %}
           <form method="post" action="{{ base }}/employees/{{ e.id }}/retry" class="inline">
@@ -40,15 +48,12 @@
           </form>
           {% endif %}
           {% if can_change and e.status in offboardable and e.id != p.own_id %}
-          <form method="post" action="{{ base }}/employees/{{ e.id }}/offboard" class="inline">
-            <input type="hidden" name="csrf" value="{{ csrf }}">
-            <button class="btn btn-danger" type="submit">Offboard</button>
-          </form>
+          <a class="btn btn-danger" href="{{ base }}/employees/{{ e.id }}/offboard">Offboard</a>
           {% endif %}
         </td>
       </tr>
     {% else %}
-      <tr><td colspan="7" class="muted">No employees yet.</td></tr>
+      <tr><td colspan="8" class="muted">No employees yet.</td></tr>
     {% endfor %}
     </tbody>
   </table>

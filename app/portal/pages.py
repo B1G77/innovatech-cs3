@@ -3,6 +3,7 @@ cookie; the tokens never reach JavaScript (there is none)."""
 import hmac
 import secrets
 import time
+from datetime import timezone
 
 from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
@@ -22,6 +23,17 @@ NOTICES = {  # fixed texts: the query string only selects one, it is never echoe
     "retried": "Onboarding restarted. The workflow runs again from the start.",
     "retried_offboard": "Offboarding restarted. The workflow runs again from the start.",
 }
+# What each status means for HR, in plain words. The portal sees only the status, not the
+# workflow step, so the texts describe the stage.
+STATUS_TEXT = {
+    "onboarding": "Creating the login, the workstation and the desktop",
+    "active": "Can sign in and work",
+    "offboarding": "Removing access and archiving the work files",
+    "offboarded": "Access removed",
+    "failed": "The workflow stopped: press Retry, or ask IT if it fails again",
+}
+COUNTERS = (("active", "Active"), ("onboarding", "Being onboarded"),
+            ("offboarding", "Being offboarded"), ("failed", "Need attention"))
 
 
 class LoginRequired(Exception):
@@ -89,12 +101,21 @@ def home(request: Request, notice: str | None = None):
     except LoginRequired:
         return render(request, "landing.html")
     employees = request.app.state.repo.list_employees() if rights.can_list_employees(p.roles) else None
+    counters, since = None, {}
+    if employees is not None:
+        counters = [(label, sum(e["status"] == status for e in employees), status) for status, label in COUNTERS]
+        # Offboarded rows get no time: the GDPR anonymisation rewrites updated_at later.
+        since = {e["id"]: e["updated_at"].astimezone(timezone.utc).strftime("%d %b %H:%M")
+                 for e in employees if e["status"] != "offboarded"}
     return render(
         request,
         "home.html",
         p=p,
         csrf=session["csrf"],
         employees=employees,
+        counters=counters,
+        since=since,
+        status_text=STATUS_TEXT,
         notice=NOTICES.get(notice or ""),
         can_change=rights.can_change_employees(p.roles),
         can_audit=rights.can_read_audit(p.roles),
@@ -139,6 +160,21 @@ async def change_status(request: Request, employee_id: int, action, notice: str)
     if callable(notice):  # the notice depends on what the action did
         notice = notice(row)
     return redirect(request, f"/?notice={notice}")
+
+
+@router.get("/employees/{employee_id}/offboard")
+def confirm_offboard(request: Request, employee_id: int):
+    """Offboarding cannot be undone, so the list button opens this question first. The POST below
+    stays the only route that changes anything."""
+    p, session = session_principal(request)
+    if not rights.can_change_employees(p.roles):
+        raise HTTPException(403, "offboarding needs hr-admin or it-admin")
+    target = request.app.state.repo.get_employee(employee_id)
+    if target is None:
+        raise HTTPException(404, "no such employee")
+    if target["status"] not in OFFBOARDABLE or target["id"] == p.own_id:
+        raise HTTPException(409, f"this employee cannot be offboarded now (status {target['status']})")
+    return render(request, "offboard.html", p=p, csrf=session["csrf"], target=target)
 
 
 @router.post("/employees/{employee_id}/offboard")

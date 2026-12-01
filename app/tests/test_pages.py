@@ -1,5 +1,7 @@
 """Pages, the BFF login, sessions, health and metrics."""
+import re
 import time
+from datetime import datetime, timedelta, timezone
 
 from prometheus_client import REGISTRY
 
@@ -172,3 +174,87 @@ def test_log_lines_are_json():
     record = logging.LogRecord("uvicorn.access", logging.INFO, __file__, 1, "GET %s", ("/healthz",), None)
     line = json.loads(JsonFormatter().format(record))
     assert line["level"] == "info" and line["msg"] == "GET /healthz" and line["logger"] == "uvicorn.access"
+
+
+
+def form_with(page: str, button: str) -> tuple[str, dict]:
+    """The <form> that holds the given button text: its action and its hidden fields."""
+    form = next(f for f in page.split("<form")[1:] if button in f.split("</form>")[0]).split("</form>")[0]
+    action = form.split('action="')[1].split('"')[0]
+    fields = dict(re.findall(r'<input type="hidden" name="([^"]+)" value="([^"]*)"', form))
+    assert 'method="post"' in form
+    return action, fields
+
+
+def counters_section(page: str) -> str:
+    return page.split('<section class="counters"')[1].split("</section>")[0]
+
+
+def test_hr_and_it_see_all_four_counters_and_plain_status_text(client, oidc, repo):
+    repo.employees[repo.id_of("norole")]["status"] = "failed"
+    target = repo.id_of("finance")
+    repo.employees[target]["updated_at"] = datetime(2026, 12, 1, 10, 15, tzinfo=timezone(timedelta(hours=1)))
+    for account in ("hr", "it"):
+        sign_in(client, oidc, account)
+        page = client.get("/").text
+        # FakeRepo: hr, developer, finance, it active; norole failed; inactive offboarding.
+        counters = counters_section(page)
+        for count, label in ((4, "Active"), (0, "Being onboarded"), (1, "Being offboarded"), (1, "Need attention")):
+            assert f'<span class="count num">{count}</span> {label}' in counters
+        row = page.split(f"<td class=\"num\">{target}</td>")[1].split("</tr>")[0]
+        assert "Can sign in and work" in row and "since 01 Dec 09:15 UTC" in row  # converted to UTC
+        failed = page.split(f"<td class=\"num\">{repo.id_of('norole')}</td>")[1].split("</tr>")[0]
+        assert "press Retry" in failed
+
+
+def test_offboarded_rows_show_no_time(client, oidc, repo):
+    target = repo.id_of("finance")
+    repo.employees[target]["status"] = "offboarded"
+    sign_in(client, oidc, "hr")
+    row = client.get("/").text.split(f'<td class="num">{target}</td>')[1].split("</tr>")[0]
+    assert "Access removed" in row and "since" not in row
+
+
+def test_employee_sees_no_counters(client, oidc):
+    for account in ("developer", "finance"):
+        sign_in(client, oidc, account)
+        page = client.get("/").text
+        assert 'class="counters"' not in page and "Need attention" not in page
+
+
+def test_offboard_asks_for_confirmation_first(client, oidc, repo):
+    target = repo.id_of("finance")
+    audit_before = len(repo.audit)
+    sign_in(client, oidc, "hr")
+    page = client.get("/").text
+    assert f'href="/employees/{target}/offboard"' in page
+    assert f'action="/employees/{target}/offboard"' not in page  # no one-click offboarding in the list
+    confirm = client.get(f"/employees/{target}/offboard")
+    assert confirm.status_code == 200
+    assert repo.employees[target]["status"] == "active" and len(repo.audit) == audit_before  # GET changes nothing
+    action, fields = form_with(confirm.text, "Yes, offboard")
+    assert action == f"/employees/{target}/offboard" and set(fields) == {"csrf"}
+    assert client.post(action, data={}).status_code == 400  # without its CSRF field
+    assert repo.employees[target]["status"] == "active"
+    resp = client.post(action, data=fields)
+    assert resp.headers["location"] == "/?notice=offboarded"
+    assert repo.employees[target]["status"] == "offboarding"
+
+
+def test_offboard_question_only_for_allowed_cases(client, oidc, repo):
+    sign_in(client, oidc, "developer")
+    assert client.get(f"/employees/{repo.id_of('finance')}/offboard").status_code == 403
+    sign_in(client, oidc, "hr")
+    assert client.get("/employees/999/offboard").status_code == 404
+    assert client.get(f"/employees/{repo.id_of('hr')}/offboard").status_code == 409  # own row
+    assert client.get(f"/employees/{repo.id_of('inactive')}/offboard").status_code == 409  # already leaving
+
+
+def test_nobody_offboards_themselves(client, oidc, repo):
+    own = repo.id_of("hr")
+    audit_before = len(repo.audit)
+    sign_in(client, oidc, "hr")
+    _, fields = form_with(client.get("/").text, "Sign out")
+    assert client.post(f"/employees/{own}/offboard", data=fields).status_code == 409
+    assert client.post(f"/api/employees/{own}/offboard", headers={"Authorization": "Bearer hr"}).status_code == 409
+    assert repo.employees[own]["status"] == "active" and len(repo.audit) == audit_before

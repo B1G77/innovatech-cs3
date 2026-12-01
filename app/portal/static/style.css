@@ -68,3 +68,14 @@ form.inline { display: inline; margin: 0; }
 .notice { margin: 0; padding: .75rem 1rem; border-radius: var(--radius); background: var(--ok-bg); color: var(--ok); }
 .errors { margin: 0; padding: .75rem 1rem .75rem 2rem; border-radius: var(--radius); background: var(--bad-bg); color: var(--bad); }
 .status-code { font-size: 3rem; font-weight: 700; color: var(--muted); margin: 0; }
+
+.counters { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: 1rem; }
+.counter { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+  padding: 1rem 1.25rem; color: var(--muted); }
+.counter .count { display: block; font-size: 2rem; font-weight: 700; line-height: 1.1; color: var(--text); }
+.counter-active .count { color: var(--ok); }
+.counter-onboarding .count, .counter-offboarding .count { color: var(--warn); }
+.counter-failed .count { color: var(--bad); }
+.progress { font-size: .9rem; max-width: 22rem; }
+.btn-danger-solid { background: var(--danger); color: #fff; }
+.btn-danger-solid:hover { background: #912018; }
