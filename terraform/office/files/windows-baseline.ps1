@@ -41,6 +41,12 @@ foreach ($kv in @{ NoAutoUpdate = 0; AUOptions = 4; ScheduledInstallDay = 0; Sch
 }
 try { Set-MpPreference -DisableRealtimeMonitoring $false } catch { Write-Output "Defender: $($_.Exception.Message)" }
 
+# A desktop VM never sleeps: a sleeping guest drops its Systems Manager link and the remote desktop
+# (ws-1 and ws-3 went to standby 30 to 60 minutes after creation, 2 Dec).
+& powercfg.exe /change standby-timeout-ac 0
+& powercfg.exe /change hibernate-timeout-ac 0
+& powercfg.exe /hibernate off
+
 # The employee signs in through Guacamole only: no first-sign-in animation or privacy wizard covering
 # the remote desktop (the Ubuntu baseline skips GNOME's wizard for the same reason).
 New-Item 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\OOBE' -Force | Out-Null
