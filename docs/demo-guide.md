@@ -22,10 +22,10 @@ Each role has its own account and desktop, named after the role. To sign one in,
 
 | Employee | Role | Command | What they can do |
 |---|---|---|---|
-| HR (`hr@innovatech.test`) | HR | `scripts/demo-login.sh hr` | Counters, employee list, **Onboard employee**, **Offboard**; desktop with LibreOffice Writer and Thunderbird |
-| Developer (`developer@innovatech.test`) | Developer | `scripts/demo-login.sh developer` | Own record only; desktop with VS Code, Docker and Git |
-| Finance (`finance@innovatech.test`) | Finance | `scripts/demo-login.sh finance` | Own record only; desktop with LibreOffice Calc and GnuCash |
-| IT Admin (`it@innovatech.test`) | IT admin | `scripts/demo-login.sh it` | Everything HR sees, the audit log and Grafana as Admin; desktop with htop, nmap, Remmina and tcpdump |
+| HR (`hr@innovatech.test`) | HR | `scripts/demo-login.sh hr` | Counters, employee list, **Onboard employee**, **Offboard**; Windows 10 desktop ws-1 with LibreOffice Writer, Thunderbird and Edge |
+| Developer (`developer@innovatech.test`) | Developer | `scripts/demo-login.sh developer` | Own record only; Ubuntu desktop ws-2 with VS Code, Docker and Git |
+| Finance (`finance@innovatech.test`) | Finance | `scripts/demo-login.sh finance` | Own record only; Windows 10 desktop ws-3 with LibreOffice Calc, GnuCash and Edge |
+| IT Admin (`it@innovatech.test`) | IT admin | `scripts/demo-login.sh it` | Everything HR sees, the audit log and Grafana as Admin; Ubuntu desktop ws-4 with htop, nmap, Remmina and tcpdump |
 
 After one sign-in, the same window opens the portal, the desktop and Grafana without a new login.
 
@@ -50,7 +50,7 @@ After one sign-in, the same window opens the portal, the desktop and Grafana wit
 1. **Design.** I show the architecture diagram: AWS with the k3s cluster, the database, Keycloak and Guacamole, and the office in Netlab with fw01, mgmt01 and the workstations.
 2. **Onboard.** As HR, I press **Onboard employee** and enter `Sophie Hall`, `sophie.hall@innovatech.test`, department `Finance`, role `finance`. The new row shows `onboarding` and the counter **Being onboarded** goes up. I note its id.
 3. **Workflow.** In Step Functions I open the newest `onboard-<id>-...` run and follow the steps: CreateIdentity, CreateWorkstation, the baseline checks, ReleaseQuarantine, CreateDesktopAccess, Activate and NotifyFinished. As IT Admin, I open `/audit` and show HR's request.
-4. **Roles.** As Developer, I show that the portal lists only that account's own record, and the desktop has VS Code and no finance apps. As Finance, I open the desktop with GnuCash.
+4. **Roles.** As Developer, I show that the portal lists only that account's own record, and the desktop has VS Code and no finance apps. As Finance, I open the Windows 10 desktop with GnuCash on the taskbar.
 5. **Monitoring.** As IT Admin, I open Grafana. Then I try Grafana as HR: it refuses HR with "IdP did not return a role attribute". That refusal is the rights check working.
 6. **Logs.** In CloudWatch Logs Insights I query `/innovatech-cs3/containers` and show `***@innovatech.test` in place of the e-mail addresses.
 7. **First login.** After 8 to 16 minutes Sophie shows `active`. I run `scripts/demo-login.sh temp <id>`, sign in as `sophie.hall@innovatech.test` in a new private window, scan the QR code with my phone, type the code and set a new password. Her desktop opens at `/desktop/`. My inbox has "Onboarding finished".

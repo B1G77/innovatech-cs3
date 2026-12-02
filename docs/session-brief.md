@@ -11,8 +11,8 @@ the design spec and the detail is in the week plan.
 
 **State on 2 Dec, 00:30 local.** All work is on `main`. 47 of 50 test cases pass, 3 pass in part, none fail or are
 blocked (`docs/test-plan.md` §4, evidence in `docs/evidence/2026-11-29-session/`). All 26 defects are fixed
-(D-19 and D-25 retested in part). Demo accounts, named after their role (2 Dec): HR 36, Developer 37, Finance 38,
-IT Admin 39 (`hr@`, `developer@`, `finance@`, `it@innovatech.test`, desktops ws-36 to ws-39, `scripts/demo-login.sh <role>`);
+(D-19 and D-25 retested in part). Demo accounts, named after their role (2 Dec): HR 1, Developer 2, Finance 3,
+IT Admin 4 (`hr@`, `developer@`, `finance@`, `it@innovatech.test`, desktops ws-1 to ws-4; HR and Finance on Windows 10, Developer and IT Admin on Ubuntu, `scripts/demo-login.sh <role>`);
 Emma, James, Olivia and Liam (32-35) were offboarded on 2 Dec. Gonçalo onboards any others. vSphere: folder I544337 with
 `Network` (fw01, mgmt01, srv01) and `Workstations`; ws01, ws02, attacker and all archived VMs were removed on 2 Dec.
 HR portal (2 Dec): status counters, a plain-words status column and a confirmation before offboarding.

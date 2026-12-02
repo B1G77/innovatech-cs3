@@ -260,7 +260,7 @@ def finished(employee_id):
 
 
 ARCHIVE_SETTINGS = "/etc/innovatech/archive.json"  # written by ansible/roles/mgmt
-ARCHIVE_EXCLUDES = (".cache", ".local/share/Trash", "thinclient_drives")  # rebuildable, deleted, or xrdp's mount
+ARCHIVE_EXCLUDES = (".cache", ".local/share/Trash", "thinclient_drives", ".gvfs")  # rebuildable, deleted, or a session mount
 
 
 def archive_files(env, employee_id):
