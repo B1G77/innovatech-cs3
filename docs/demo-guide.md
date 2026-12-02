@@ -90,9 +90,10 @@ After one sign-in, the same window opens the portal, the desktop and Grafana wit
 | Keycloak says the code is invalid | Run `scripts/demo-login.sh <role>` again for a fresh code |
 | A desktop stays black | Move the mouse and wait a few seconds |
 | `kubectl` says "connection refused" | Run `scripts/kubeconfig.sh` again |
+| The portal keeps loading and `kubectl` cannot connect after `scripts/kubeconfig.sh` | The k3s server node is stuck (seen once on 2 Dec): `aws ec2 reboot-instances --instance-ids <server id>`; nodes are Ready again after about 3 minutes |
 | AWS says the token expired | `aws sso login --profile Goncalo` |
 | The onboarding shows `failed` | The audit log names the failed step; press **Retry failed workflow** |
-| The workflow waits at `WaitBaseline` for more than 10 minutes | In the AWS console, Systems Manager, State Manager: select `innovatech-cs3-ansible-ws-<role>` and press **Apply association now** |
+| The workflow waits at `WaitBaseline` for more than 10 minutes | In the AWS console, Systems Manager, State Manager: select `innovatech-cs3-ansible-ws-<role>` (Windows: `innovatech-cs3-windows-ws-<role>`) and press **Apply association now** |
 
 ## 7. After the demo
 

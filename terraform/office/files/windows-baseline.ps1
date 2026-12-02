@@ -75,18 +75,21 @@ foreach ($p in $others) {
 $shell = New-Object -ComObject WScript.Shell
 $menu = "$env:ProgramData\Microsoft\Windows\Start Menu\Programs\Innovatech"
 New-Item $menu -ItemType Directory -Force | Out-Null
-Get-ChildItem 'C:\Users\Public\Desktop' -Filter *.lnk | Remove-Item -Force
 $pins = @()
 $all = [ordered]@{}
 foreach ($t in $Tools[$AppRole].GetEnumerator()) { $all[$t.Key] = $t.Value }
 foreach ($t in $Common.GetEnumerator()) { $all[$t.Key] = $t.Value }
+# Only shortcuts that are wrong are touched: with the employee signed in, Windows denies deleting a
+# shortcut on the desktop in use, and a delete-all on every run failed the baseline (2 Dec).
+foreach ($dir in $menu, 'C:\Users\Public\Desktop') {
+  Get-ChildItem $dir -Filter *.lnk | Where-Object { -not $all.Contains($_.BaseName) } | Remove-Item -Force
+}
 foreach ($t in $all.GetEnumerator()) {
   $exe = $t.Value | Where-Object { Test-Path $_ } | Select-Object -First 1
   if (-not $exe) { throw "$($t.Key) is not installed" }
-  foreach ($dir in "$menu", 'C:\Users\Public\Desktop') {
+  foreach ($dir in $menu, 'C:\Users\Public\Desktop') {
     $lnk = $shell.CreateShortcut("$dir\$($t.Key).lnk")
-    $lnk.TargetPath = $exe
-    $lnk.Save()
+    if ($lnk.TargetPath -ne $exe) { $lnk.TargetPath = $exe; $lnk.Save() }
   }
   $pins += "        <taskbar:DesktopApp DesktopApplicationLinkPath=`"%ALLUSERSPROFILE%\Microsoft\Windows\Start Menu\Programs\Innovatech\$($t.Key).lnk`" />"
 }
