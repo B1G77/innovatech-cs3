@@ -2,7 +2,7 @@
 # workflow (Systems Manager Run Command: /opt/innovatech/workstation.sh create|destroy).
 - name: Tools for the workstation builder (age and rsync archive the work files at offboarding)
   ansible.builtin.apt:
-    name: [python3-boto3, jq, curl, age, rsync]
+    name: [python3-boto3, python3-venv, jq, curl, age, rsync]
     state: present
 
 - name: govc release (pinned, checked against the published checksum)
@@ -27,6 +27,15 @@
     state: directory
     mode: "0755"
 
+# pyvmomi customises the Windows desktops (windows_guest.py); Ubuntu's python3-pyvmomi is from 2018.
+# The venv also sees the system packages, so workstation.py keeps using apt's boto3.
+- name: vSphere SDK for the workstation builder (pinned)
+  ansible.builtin.pip:
+    name: pyvmomi==9.1.2.0
+    virtualenv: /opt/innovatech/venv
+    virtualenv_command: python3 -m venv
+    virtualenv_site_packages: true
+
 - name: Workstation builder
   ansible.builtin.copy:
     src: "{{ item.src }}"
@@ -35,6 +44,7 @@
   loop:
     - { src: workstation.sh, mode: "0755" }
     - { src: workstation.py, mode: "0644" }
+    - { src: windows_guest.py, mode: "0644" }
 
 # Offboarding archives the employee's home folder on srv01 (workstation.py archive). Only public
 # values: the archive server's address and host key, and the key the archives are encrypted for.

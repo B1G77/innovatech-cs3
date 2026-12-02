@@ -11,5 +11,12 @@ role_snap:
   developer: [{name: code, classic: true}]
   finance: []
   it-admin: []
+# The tools of the role in the dock and as icons on the desktop (launcher names; missing ones are skipped).
+role_desktop:
+  hr: [firefox_firefox.desktop, thunderbird_thunderbird.desktop, libreoffice-writer.desktop, org.gnome.Nautilus.desktop]
+  developer: [firefox_firefox.desktop, code_code.desktop, org.gnome.Terminal.desktop, org.gnome.Nautilus.desktop]
+  finance: [firefox_firefox.desktop, libreoffice-calc.desktop, gnucash.desktop, org.gnome.Nautilus.desktop]
+  it-admin: [firefox_firefox.desktop, org.gnome.Terminal.desktop, org.remmina.Remmina.desktop, htop.desktop,
+             org.gnome.Nautilus.desktop, org.gnome.Settings.desktop]
 
 rdp_sources: [10.50.10.0/23]   # guacd in the k3s cluster (app subnets), through the VPN

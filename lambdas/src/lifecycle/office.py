@@ -102,8 +102,9 @@ def baseline(managed_instance_id, role, attempt, max_attempts):
                 break
     except ssm.exceptions.InvalidInstanceId:
         infos = []  # the VM has not registered with SSM yet
-    required = f"innovatech-cs3-ansible-ws-{role}"
-    done = (any(i.get("AssociationName") == required for i in infos)
+    # Ubuntu desktops run the Ansible baseline, Windows desktops the PowerShell one (ssm.tf).
+    required = {f"innovatech-cs3-ansible-ws-{role}", f"innovatech-cs3-windows-ws-{role}"}
+    done = (any(i.get("AssociationName") in required for i in infos)
             and all(i["Status"] == "Success" for i in infos))
     return {"done": done, "attempt": attempt + 1, "associations": len(infos)}
 

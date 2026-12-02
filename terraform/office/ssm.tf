@@ -1,7 +1,8 @@
 # Configuration management of the office VMs (P3-02, P3-03): State Manager runs the Ansible playbook in
-# ansible/ on every office node, chosen by its Role tag, and on workstations also by its AppRole tag
-# (the employee's role, which decides the applications). A workstation's baseline runs when it
-# registers and every 30 minutes after, so a removed or added application is put right again.
+# ansible/ on every office node, chosen by its Role tag, and on workstations also by its AppRole and
+# Platform tags (the employee's role decides the applications; Windows desktops get a PowerShell
+# baseline instead). A workstation's baseline runs when it registers and every 30 minutes after, so a
+# removed or added application is put right again.
 # The onboarding workflow waits until all associations of a new workstation report Success.
 
 resource "aws_s3_bucket" "artifacts" {
@@ -104,11 +105,15 @@ resource "aws_ssm_document" "ansible" {
 }
 
 locals {
+  # The desktop platform per employee role, as PLATFORM in ansible/roles/mgmt/files/workstation.py:
+  # Windows 10 for the office roles, Ubuntu for Developer (Docker) and IT Admin (Linux tools).
+  role_platform = { hr = "windows", developer = "linux", finance = "windows", it-admin = "linux" }
   # association => target tags and parameters
   associations = merge(
     { for r in ["firewall", "server", "mgmt"] : r => { tags = { Role = r }, node_role = r, app_role = "none", schedule = "cron(0 3 ? * SUN *)" } },
-    { for a in ["hr", "developer", "finance", "it-admin"] : "ws-${a}" => { tags = { Role = "workstation", AppRole = a }, node_role = "workstation", app_role = a, schedule = "rate(30 minutes)" } },
+    { for a, p in local.role_platform : "ws-${a}" => { tags = { Role = "workstation", AppRole = a, Platform = "linux" }, node_role = "workstation", app_role = a, schedule = "rate(30 minutes)" } if p == "linux" },
   )
+  windows_roles = [for a, p in local.role_platform : a if p == "windows"]
 }
 
 resource "aws_ssm_association" "ansible" {
@@ -133,6 +138,54 @@ resource "aws_ssm_association" "ansible" {
       key    = "tag:${targets.key}"
       values = [targets.value]
     }
+  }
+}
+
+# Windows desktops: the same gate with a PowerShell baseline (files/windows-baseline.ps1), run as SYSTEM.
+resource "aws_ssm_document" "windows" {
+  name            = "innovatech-cs3-WindowsBaseline"
+  document_type   = "Command"
+  document_format = "YAML"
+  content = yamlencode({
+    schemaVersion = "2.2"
+    description   = "Innovatech Windows workstation baseline and the applications of the employee's role."
+    parameters = {
+      AppRole = { type = "String", allowedValues = local.windows_roles }
+    }
+    mainSteps = [{
+      action       = "aws:runPowerShellScript"
+      name         = "baseline"
+      precondition = { StringEquals = ["platformType", "Windows"] }
+      inputs = {
+        timeoutSeconds = "3600"
+        runCommand     = concat(["$AppRole = '{{ AppRole }}'"], split("\n", file("${path.module}/files/windows-baseline.ps1")))
+      }
+    }]
+  })
+}
+
+resource "aws_ssm_association" "windows" {
+  for_each = toset(local.windows_roles)
+
+  name                = aws_ssm_document.windows.name
+  association_name    = "innovatech-cs3-windows-ws-${each.key}"
+  schedule_expression = "rate(30 minutes)"
+  max_concurrency     = "50%"
+  max_errors          = "100%"
+  compliance_severity = "HIGH"
+  parameters          = { AppRole = each.key }
+
+  targets {
+    key    = "tag:Role"
+    values = ["workstation"]
+  }
+  targets {
+    key    = "tag:AppRole"
+    values = [each.key]
+  }
+  targets {
+    key    = "tag:Platform"
+    values = ["windows"]
   }
 }
 

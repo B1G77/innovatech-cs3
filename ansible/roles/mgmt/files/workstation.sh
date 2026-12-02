@@ -4,4 +4,4 @@
 #   workstation.sh destroy <employee_id>          archive the work files on srv01, then snapshot,
 #                                                 power off and archive ws-<id>
 #   workstation.sh purge <days>                   delete archived workstations older than <days>
-exec python3 /opt/innovatech/workstation.py "$@"
+exec /opt/innovatech/venv/bin/python3 /opt/innovatech/workstation.py "$@"

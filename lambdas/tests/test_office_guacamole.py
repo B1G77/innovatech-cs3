@@ -109,6 +109,10 @@ ROLE_ASSOC = "innovatech-cs3-ansible-ws-hr"
     ([(ROLE_ASSOC, "Success"), ("other", "Success")], True),
     # Another role's or an unrelated association alone must not release the VM.
     ([("innovatech-cs3-ansible-ws-developer", "Success")], False),
+    # A Windows desktop passes with the PowerShell baseline of its role, not with another role's.
+    ([("innovatech-cs3-windows-ws-hr", "Success")], True),
+    ([("innovatech-cs3-windows-ws-hr", "Failed")], False),
+    ([("innovatech-cs3-windows-ws-finance", "Success")], False),
 ])
 def test_baseline(aws, assocs, done):
     aws["ssm"] = fake_client(describe_instance_associations_status=lambda InstanceId: {

@@ -68,6 +68,19 @@
     - { line: "auth optional pam_gnome_keyring.so", after: "^@include common-auth" }
     - { line: "session optional pam_gnome_keyring.so auto_start", after: "^@include common-session" }
 
+# Without these variables the xrdp login started plain GNOME: no dock and no desktop icons, because
+# the Ubuntu extensions (ubuntu-dock, ding) load only in the Ubuntu session mode.
+- name: Remote desktop starts the Ubuntu session (dock and desktop icons)
+  ansible.builtin.blockinfile:
+    path: /etc/xrdp/startwm.sh
+    insertbefore: "^test -x /etc/X11/Xsession"
+    marker: "# {mark} innovatech: Ubuntu session"
+    block: |
+      export GNOME_SHELL_SESSION_MODE=ubuntu
+      export XDG_CURRENT_DESKTOP=ubuntu:GNOME
+      export XDG_SESSION_DESKTOP=ubuntu
+      export XDG_CONFIG_DIRS=/etc/xdg/xdg-ubuntu:/etc/xdg
+
 - name: No guest sessions and no automatic login
   ansible.builtin.copy:
     dest: /etc/gdm3/custom.conf
@@ -112,6 +125,11 @@
         /org/gnome/desktop/screensaver/lock-enabled
         /org/gnome/desktop/session/idle-delay
         /org/gnome/desktop/lockdown/disable-lock-screen
+    - dest: /etc/dconf/db/local.d/01-innovatech-dock
+      content: |
+        # Managed by Ansible (innovatech): the tools of the role in the dock (not locked)
+        [org/gnome/shell]
+        favorite-apps={{ role_desktop[app_role] | to_json }}
   register: dconf_files
 
 - name: Compile the dconf defaults
@@ -161,6 +179,27 @@
   args:
     removes: "/snap/bin/{{ item }}"
   loop: "{{ role_snap | dict2items | rejectattr('key', 'equalto', app_role) | map(attribute='value') | flatten | map(attribute='name') | difference(role_snap[app_role] | map(attribute='name')) }}"
+
+# Copied as the employee (see the first-login wizard task) and marked trusted, so the desktop shows a
+# working icon and not "Allow launching". Each launcher is copied once: a removed icon stays removed.
+- name: The tools of the role as icons on the employee's desktop
+  ansible.builtin.command:
+    # No GVFS FUSE mount: without a login session it fell back to ~/.gvfs and the stale mount hung the
+    # run (found on ws-39, 2 Dec). The time limit guards against any other wait on the session bus.
+    argv: [timeout, "120", runuser, -u, "{{ employee.username }}", --, env, GVFS_DISABLE_FUSE=1,
+           dbus-run-session, --, sh, -c, "{{ script }}", sh, "{{ role_desktop[app_role] | join(' ') }}"]
+  vars:
+    script: >-
+      mkdir -p "$HOME/Desktop" && for f in $1; do
+      src=/var/lib/snapd/desktop/applications/$f; [ -f "$src" ] || src=/usr/share/applications/$f;
+      [ -f "$src" ] && [ ! -e "$HOME/Desktop/$f" ] || continue;
+      cp "$src" "$HOME/Desktop/$f" && chmod 755 "$HOME/Desktop/$f" &&
+      gio set "$HOME/Desktop/$f" metadata::trusted true && echo "added $f"; done
+  environment:
+    HOME: "/home/{{ employee.username }}"
+  register: desktop_icons
+  changed_when: "'added' in desktop_icons.stdout"
+  when: employee.username is defined
 
 - name: Administrator rights only for IT admins
   ansible.builtin.user:

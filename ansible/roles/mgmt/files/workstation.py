@@ -28,6 +28,9 @@ import boto3
 
 REGION = "eu-central-1"
 ROLES = ("hr", "developer", "finance", "it-admin")
+# Office roles get Windows 10 (windows_guest.py); Developer keeps Ubuntu for Docker, IT Admin for its
+# Linux tools. terraform/office/ssm.tf picks the baseline by the same split (tag Platform).
+PLATFORM = {"hr": "windows", "developer": "linux", "finance": "windows", "it-admin": "linux"}
 # One desktop per employee, plus the archived ones during their safety net. fw01, mgmt01 and srv01
 # sit in the sibling folder Network.
 FOLDER = "/Netlab-DC/vm/_Courses/MA-NCA1/I544337/Workstations"
@@ -104,6 +107,12 @@ def address_in_use(env, employee_id):
 def create(employee_id, role):
     name, ip = f"ws-{employee_id}", address(employee_id)
     env = govc_env()
+    windows = PLATFORM[role] == "windows"
+    template = TEMPLATE
+    if windows:
+        import windows_guest as wg  # needs pyvmomi (the venv on mgmt01)
+        template = wg.TEMPLATE
+        admin_password = secrets.token_urlsafe(18) + "aA1!"  # only in memory; the baseline disables the account
     # The address follows from the id (150 addresses); two active VMs must never share one, because
     # the desktop connection and the firewall clearance both go by address.
     # One lock for the check and the clone: two workflows can run workstation.sh at the same time
@@ -115,15 +124,21 @@ def create(employee_id, role):
         if clash:
             raise RuntimeError(f"{ip} is in use by {clash}; offboard it or extend the address range")
         new_vm = govc(env, "vm.info", vm_path(name), check=True).stdout.strip() == ""
+        if windows and not new_vm and not finished(employee_id):
+            # The Administrator password of an unfinished Windows clone is gone: start again.
+            log(f"[{name}] unfinished Windows set-up; cloning again")
+            govc(env, "vm.power", "-off", "-force", vm_path(name), check=False)
+            govc(env, "vm.destroy", vm_path(name))
+            new_vm = True
         # The cluster has a host this account may not read, and it may not choose the host itself.
         # On that host govc cannot build the file transfer address that guest.run needs (defect
         # D-16), so a clone placed there is deleted and cloned again. Six tries: on 2 Dec vCenter put
         # three clones of ws-39 in a row on that host.
         for attempt in range(6 if new_vm else 0):
             log(f"[{name}] cloning the desktop template")
-            govc(env, "vm.clone", "-vm", TEMPLATE, "-folder", FOLDER, "-pool", POOL,
+            govc(env, "vm.clone", "-vm", template, "-folder", FOLDER, "-pool", POOL,
                  "-datastore-cluster", "DataCluster-Students", "-net", NETWORK, "-c", "2", "-m", "4096",
-                 "-on=true", name)
+                 f"-on={'false' if windows else 'true'}", name)  # Windows: customise before the first boot
             host = govc(env, "object.collect", "-s", vm_path(name), "runtime.host").stdout.strip()
             if govc(env, "object.collect", "-s", host, "name", check=False).returncode == 0:
                 break
@@ -139,19 +154,44 @@ def create(employee_id, role):
             return done
         log(f"[{name}] exists, continuing its set-up")
         govc(env, "vm.power", "-on", vm_path(name), check=False)
+    elif windows:
+        log(f"[{name}] Windows customisation: name, address {ip}, Administrator password")
+        wg.customize(env, vm_path(name), name, ip, admin_password)
+        govc(env, "vm.power", "-on", vm_path(name))
 
-    wait("VMware Tools", lambda: govc(env, "guest.run", "-l", GUEST_LOGIN, "-vm", vm_path(name), "/bin/true",
-                                      check=False).returncode == 0, timeout=900)
+    password = secrets.token_urlsafe(18) + ("aA1!" if windows else "")  # Windows: meets any complexity rule
+    username = "employee" if windows else name  # Windows: an account named after the computer does not resolve
 
-    password = secrets.token_urlsafe(18)
-    username = name
-    activation = ssm.create_activation(
-        IamRole=HOST_ROLE, RegistrationLimit=1, DefaultInstanceName=name,
-        ExpirationDate=datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(hours=2),
-        Tags=[{"Key": "Case", "Value": "cs3"}])
+    def activate():
+        return ssm.create_activation(
+            IamRole=HOST_ROLE, RegistrationLimit=1, DefaultInstanceName=name,
+            ExpirationDate=datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(hours=2),
+            Tags=[{"Key": "Case", "Value": "cs3"}])
 
     # The employee's login only exists inside this script and in Secrets Manager.
-    log(f"[{name}] first settings, local account and Systems Manager agent")
+    if windows:
+        genv = wg.login_env(env, "Administrator", admin_password)
+        wait("Windows set-up and VMware Tools", lambda: wg.ready(genv, vm_path(name)), timeout=1800, every=30)
+        wg.ensure_name(env, genv, vm_path(name), name, wait)
+        activation = activate()
+        log(f"[{name}] first settings, local account and Systems Manager agent")
+        wg.run_ps(genv, vm_path(name), wg.first_settings(username, password, employee_id, role, activation, REGION),
+                  f"set-up inside {name}")
+    else:
+        wait("VMware Tools", lambda: govc(env, "guest.run", "-l", GUEST_LOGIN, "-vm", vm_path(name), "/bin/true",
+                                          check=False).returncode == 0, timeout=900)
+        activation = activate()
+        log(f"[{name}] first settings, local account and Systems Manager agent")
+        linux_first_settings(env, name, ip, username, password, employee_id, role, activation)
+    finish = register(name, employee_id, role, activation, username, password, ip)
+    if not windows:
+        # The template login stays usable for VMware Tools only until here; the baseline also locks it.
+        # The lock runs 30 s later: govc deletes its temporary files with this login after the script ends.
+        guest_run(env, name, "set -e\nsystemd-run --on-active=30 --unit=innovatech-lock-student usermod -L student\n")
+    return finish
+
+
+def linux_first_settings(env, name, ip, username, password, employee_id, role, activation):
     guest_run(env, name, f"""set -e
 hostnamectl set-hostname {name}
 grep -q " {name}$" /etc/hosts || echo "127.0.1.1 {name}" >> /etc/hosts
@@ -178,6 +218,8 @@ snap stop amazon-ssm-agent
 snap start amazon-ssm-agent
 """)
 
+
+def register(name, employee_id, role, activation, username, password, ip):
     def registered():
         info = ssm.describe_instance_information(
             Filters=[{"Key": "ActivationIds", "Values": [activation["ActivationId"]]}])["InstanceInformationList"]
@@ -189,7 +231,8 @@ snap start amazon-ssm-agent
     # The tags pick the State Manager association: baseline + the applications of this role.
     ssm.add_tags_to_resource(ResourceType="ManagedInstance", ResourceId=mi, Tags=[
         {"Key": "Name", "Value": name}, {"Key": "Role", "Value": "workstation"},
-        {"Key": "AppRole", "Value": role}, {"Key": "EmployeeId", "Value": str(employee_id)},
+        {"Key": "AppRole", "Value": role}, {"Key": "Platform", "Value": PLATFORM[role]},
+        {"Key": "EmployeeId", "Value": str(employee_id)},
         {"Key": "Site", "Value": "office"}, {"Key": "Case", "Value": "cs3"}])
     ssm.put_parameter(Name=f"/innovatech/onprem/{name}-id", Value=mi, Type="String", Overwrite=True)
 
@@ -199,10 +242,6 @@ snap start amazon-ssm-agent
                          Tags=[{"Key": "Case", "Value": "cs3"}])
     except sm.exceptions.ResourceExistsException:
         sm.put_secret_value(SecretId=f"innovatech-cs3/workstation/{name}", SecretString=secret)
-
-    # The template login stays usable for VMware Tools only until here; the baseline also locks it.
-    # The lock runs 30 s later: govc deletes its temporary files with this login after the script ends.
-    guest_run(env, name, "set -e\nsystemd-run --on-active=30 --unit=innovatech-lock-student usermod -L student\n")
     return {"vm": name, "ip": ip, "managed_instance_id": mi}
 
 
@@ -245,8 +284,13 @@ def archive_files(env, employee_id):
     state = govc(env, "object.collect", "-s", vm_path(name), "runtime.powerState", check=False).stdout.strip()
     if state != "poweredOn":
         govc(env, "vm.power", "-on", vm_path(name))
-    wait("VMware Tools", lambda: govc(genv, "guest.run", "-vm", vm_path(name), "/bin/true",
-                                      check=False).returncode == 0, timeout=600)
+    windows = govc(env, "object.collect", "-s", vm_path(name), "config.guestId").stdout.strip().startswith("windows")
+    if windows:
+        import windows_guest as wg
+        wait("VMware Tools", lambda: wg.ready(genv, vm_path(name)), timeout=600)
+    else:
+        wait("VMware Tools", lambda: govc(genv, "guest.run", "-vm", vm_path(name), "/bin/true",
+                                          check=False).returncode == 0, timeout=600)
 
     stamp = datetime.datetime.now(datetime.timezone.utc).strftime("%Y%m%dT%H%M%SZ")
     archive = f"{name}-{stamp}.tar.gz.age"
@@ -256,17 +300,21 @@ def archive_files(env, employee_id):
     try:
         # A new directory of the employee's own, created by VMware Tools; only it is cleaned up.
         gdir = govc(genv, "guest.mktemp", "-d", "-vm", vm_path(name), "-t", "innovatech-archive").stdout.strip()
-        # tar exits 1 when a file changed while it was read (a session may still be open): accepted.
-        script = (f"umask 077\ntar --create --gzip --file {gdir}/files.tar.gz --directory /home --one-file-system "
-                  f"--warning=no-file-changed {excludes} {user}\nrc=$?\n[ $rc -le 1 ] || exit $rc\n")
-        with open(f"{work}/pack.sh", "w") as f:
-            f.write(script)
-        govc(genv, "guest.upload", "-f", "-vm", vm_path(name), f"{work}/pack.sh", f"{gdir}/pack.sh")
-        res = govc(genv, "guest.run", "-vm", vm_path(name), "/bin/sh", f"{gdir}/pack.sh", check=False)
-        if res.returncode != 0:
-            raise RuntimeError(f"packing the files of {name} failed: {res.stderr.strip()[-300:]}")
+        if windows:  # the work folders of the profile, same archive layout (windows_guest.pack_files)
+            wg.run_ps(genv, vm_path(name), wg.pack_files(gdir, user), f"packing the files of {name}")
+        else:
+            # tar exits 1 when a file changed while it was read (a session may still be open): accepted.
+            script = (f"umask 077\ntar --create --gzip --file {gdir}/files.tar.gz --directory /home --one-file-system "
+                      f"--warning=no-file-changed {excludes} {user}\nrc=$?\n[ $rc -le 1 ] || exit $rc\n")
+            with open(f"{work}/pack.sh", "w") as f:
+                f.write(script)
+            govc(genv, "guest.upload", "-f", "-vm", vm_path(name), f"{work}/pack.sh", f"{gdir}/pack.sh")
+            res = govc(genv, "guest.run", "-vm", vm_path(name), "/bin/sh", f"{gdir}/pack.sh", check=False)
+            if res.returncode != 0:
+                raise RuntimeError(f"packing the files of {name} failed: {res.stderr.strip()[-300:]}")
 
-        dl = subprocess.Popen(["govc", "guest.download", "-vm", vm_path(name), f"{gdir}/files.tar.gz", "-"],
+        sep = "\\" if windows else "/"
+        dl = subprocess.Popen(["govc", "guest.download", "-vm", vm_path(name), f"{gdir}{sep}files.tar.gz", "-"],
                               env=genv, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
         enc = subprocess.run(["age", "-r", cfg["recipient"], "-o", f"{work}/{archive}"], stdin=dl.stdout,
                              capture_output=True)
@@ -305,7 +353,10 @@ def archive_files(env, employee_id):
     finally:
         shutil.rmtree(work, ignore_errors=True)
         if gdir:
-            govc(genv, "guest.run", "-vm", vm_path(name), "/bin/rm", "-rf", gdir, check=False)
+            if windows:
+                govc(genv, "guest.rmdir", "-r", "-vm", vm_path(name), gdir, check=False)
+            else:
+                govc(genv, "guest.run", "-vm", vm_path(name), "/bin/rm", "-rf", gdir, check=False)
     log(f"[{name}] work files archived on srv01 as {archive} ({size} bytes)")
     return {"archive": archive, "sha256": sha256, "bytes": size}
 
