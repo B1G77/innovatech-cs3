@@ -89,6 +89,7 @@ After one sign-in, the same window opens the portal, the desktop and Grafana wit
 |---|---|
 | Keycloak says the code is invalid | Run `scripts/demo-login.sh <role>` again for a fresh code |
 | A desktop stays black | Move the mouse and wait a few seconds |
+| Grafana opens with no dashboards (seen after the server outage on 2 Dec) | `kubectl -n observability rollout restart deploy/kps-grafana`, then sign in again; the dashboards come back from their ConfigMaps |
 | `kubectl` says "connection refused" | Run `scripts/kubeconfig.sh` again |
 | The portal keeps loading and `kubectl` cannot connect after `scripts/kubeconfig.sh` | The k3s server node is stuck (seen once on 2 Dec): `aws ec2 reboot-instances --instance-ids <server id>`; nodes are Ready again after about 3 minutes |
 | AWS says the token expired | `aws sso login --profile Goncalo` |
