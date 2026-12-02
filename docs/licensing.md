@@ -66,6 +66,8 @@ The one commercial licence in the design is VMware vSphere. Fontys provides it f
 | Ansible (ansible-core) | Configuration of the office VMs | GPL v3 | Free |
 | Terraform | Infrastructure as code | Business Source Licence 1.1 | Free for this use: Innovatech does not sell a competing product. OpenTofu (MPL 2.0) is the open-source drop-in |
 | VMware vSphere | Office VMs | Commercial subscription per CPU core | Paid by Fontys in this project |
+| Windows 10 Education 22H2 | HR and Finance workstations (since 2 December) | Microsoft volume licence for education, through the Fontys Netlab template | Covered by Fontys for this project. Innovatech needs its own Windows Pro or Enterprise licence per desktop. Microsoft ended Windows 10 support on 14 October 2025, so in production the desktops move to Windows 11 |
+| Chocolatey (community edition) | Installs the apps on the Windows workstations | Apache 2.0 | Free; the business edition adds a private package source |
 
 ## 4. The commercial alternative
 

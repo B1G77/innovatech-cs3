@@ -5,6 +5,7 @@
 #   2 Documents/       the deliverables (PDF, with Word copies in Word/) and the diagrams
 #   3 Evidence/        the raw test output that the test plan and the reports point to
 #   4 Git repository/  the exported repository with its full history (git bundle)
+#   5 Portfolio/       the Portflow evidence per learning outcome and the collection description
 # Never edit the Desktop copy: change the repository and run this again. An existing pack goes to
 # the Trash first. Needs LibreOffice (soffice) and a Python with python-docx (PYTHON, default: the CS2
 # repository's .venv). The reflection is added only once docs/reflection.md has text under its headings.
@@ -17,7 +18,8 @@ if [ -e "$PACK" ]; then
   mv "$PACK" "$HOME/.Trash/Innovatech CS3 ($(date '+%Y-%m-%d %H.%M.%S'))"
 fi
 CODE="$PACK/1 Code" DOCS="$PACK/2 Documents" EVID="$PACK/3 Evidence" GIT="$PACK/4 Git repository"
-mkdir -p "$CODE" "$DOCS/Diagrams" "$EVID" "$GIT"
+PORT="$PACK/5 Portfolio"
+mkdir -p "$CODE" "$DOCS/Diagrams" "$EVID" "$GIT" "$PORT"
 
 # Code: the files git tracks or would track, minus documentation and doc tooling.
 git ls-files --cached --others --exclude-standard | grep -v -E '^(docs|scripts/docs)/' |
@@ -31,6 +33,12 @@ if grep -v -E '^(#|---|title:|author:|date:|\s*$)' docs/reflection.md | grep -q 
   names+=(reflection)
 fi
 "$PYTHON" scripts/docs/build_docs.py --out "$DOCS" "${names[@]}" >/dev/null
+
+# Portflow: the six learning-outcome documents and the collection description (also as text to paste).
+"$PYTHON" scripts/docs/build_docs.py --out "$PORT" portfolio/LO1-interoperability portfolio/LO2-securing \
+  portfolio/LO3-automation portfolio/LO4-manage-and-control portfolio/LO5-professional-standard \
+  portfolio/LO6-personal-leadership portfolio/collection-description >/dev/null
+cp docs/portfolio/collection-description.md "$PORT/CS3 - Collection description.txt"
 
 # The start page sits at the top of the pack, as a PDF only.
 tmp=$(mktemp -d)

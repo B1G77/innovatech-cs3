@@ -44,6 +44,14 @@ DELIVERABLES = {
     "reflection": "Innovatech CS3 - 16 Individual Reflection",
     "review-and-demo": "Innovatech CS3 - Review, demo and how it works",
     "demo-guide": "Innovatech CS3 - Demo guide",
+    # Portflow: one evidence document per learning outcome, and the collection description.
+    "portfolio/LO1-interoperability": "CS3 - LO1 Interoperability",
+    "portfolio/LO2-securing": "CS3 - LO2 Securing",
+    "portfolio/LO3-automation": "CS3 - LO3 Automation",
+    "portfolio/LO4-manage-and-control": "CS3 - LO4 Manage and Control",
+    "portfolio/LO5-professional-standard": "CS3 - LO5 Professional Standard",
+    "portfolio/LO6-personal-leadership": "CS3 - LO6 Personal Leadership",
+    "portfolio/collection-description": "CS3 - Collection description",
 }
 INLINE = re.compile(r"(\*\*[^*]+\*\*|`[^`]+`|\*[^*]+\*|\[[^\]]+\]\([^)]+\))")
 
