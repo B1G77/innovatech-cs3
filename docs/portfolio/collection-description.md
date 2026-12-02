@@ -23,3 +23,7 @@ I ran the test plan on the live platform and broke parts of it on purpose. I fou
 ## Phase 5: Demo readiness and delivery (week 13)
 
 I added status counters and a confirmation page to the HR portal, and offboarding now keeps the employee's work files in an encrypted archive on srv01 for 90 days. For the demo I kept four employees, one per role: HR and Finance work on Windows 10 desktops, and Developer and IT Admin on Ubuntu desktops. I recorded the feedback I received and my next steps. See CS3 - LO6 Personal Leadership.pdf and CS3 - LO5 Professional Standard.pdf.
+
+## Phase 6: Design review and revision (2 and 3 December)
+
+In the review of 2 December Toon found a missing central identity component: the workstations only had local accounts. Keycloak already held every employee, but nothing connected it to the desktops. I revised the design: Keycloak writes each employee to a central directory dc01 (Samba AD) on the office server network, and mgmt01 joins every new workstation to that domain, so the employee signs in on the desktop with the same account. The revision is in the Architecture Design §5.5 and the architecture diagram, with a build order; I have not built it yet. On the same day I fixed the Keycloak admin console, which the edge blocked with a 403. See CS3 - LO1 Interoperability.pdf and CS3 - LO6 Personal Leadership.pdf.

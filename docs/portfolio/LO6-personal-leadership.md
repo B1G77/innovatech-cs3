@@ -70,6 +70,7 @@ code_font: Arial
 | 23 Nov | Design meeting, Toon, point 1 | Different privileges per account type (IT, HR, ...) | A privilege matrix per account type: portal, desktop, apps, `sudo`, MFA, Grafana, AWS, Kubernetes, vCenter. MFA made the same for every account | Architecture Design §5.4; commit 55ec83e |
 | 23 Nov | Design meeting, Toon, point 2 | Is user information in a database or local? | A table "Where user information lives": central in Keycloak and the `hr` database on RDS; the one local account per workstation is used by Guacamole for the desktop, and by mgmt01 to archive the work files at offboarding | Architecture Design §5.4 |
 | 23 Nov | Design meeting, Toon, point 3 | Show the privileges and reachability of each account type | A reachability matrix per port. On 27 November I decided that IT admins reach only their own desktop. One test account per type and a `verify.sh` check per row | Architecture Design §5.4; commits d4363fe, 7d8a87d |
+| 2 Dec | Review, Toon | Missing central identity component: the setup creates only local accounts on the workstations. Connect a Keycloak-based identity service to the management VM and revise the architecture diagram | Revised design: Keycloak writes employees to a central directory dc01 (Samba AD) through LDAP federation, and mgmt01 joins each workstation to the domain. Diagram updated, build order written down; not built yet. Follow-up meeting on 3 December | Architecture Design §5.5; commit dac8d23 |
 
 # 3. What I carried over from Case Study 2
 

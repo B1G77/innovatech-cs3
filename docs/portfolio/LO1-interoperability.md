@@ -58,6 +58,8 @@ AWS (eu-central-1) runs the container platform, identity, workflow, data and mon
 
 **Change on 2 December.** I added Windows 10 desktops for the HR and Finance roles; the Developer and IT Admin keep Ubuntu, the developer for Docker. The analysis listed Windows desktops as out of scope (section 8), so this changes the design of the office.
 
+**Revision after the review of 2 December.** The workstations had only local accounts, so the desktop sign-in did not use the central identity. In the revised design Keycloak writes each employee to a directory dc01 (Samba AD, 10.10.20.30) over LDAPS 636 through the VPN, and mgmt01 joins each new workstation to the domain. The desktop then accepts the same account as the portal. The diagram shows dc01 in red because I have not built it yet (Architecture Design §5.5).
+
 # 3. Realization and tests
 
 ## 1.1 A platform the sandbox allows, built from code
