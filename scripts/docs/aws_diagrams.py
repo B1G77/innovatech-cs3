@@ -228,7 +228,7 @@ def network():
 def architecture():
     d = Diagram("CS3 logical architecture")
     d.header("INNOVATECH CS3 · LOGICAL ARCHITECTURE",
-             "Services in AWS, workstations in the Fontys netlab · target design, 23 November 2026 · built now: k3s cluster (hr-portal, hr-test), RDS (database hr), Secrets Manager, Systems Manager · solid = request flow, dashed = automation")
+             "Services in AWS, workstations in the Fontys netlab · revised 2 December 2026: central directory dc01 behind Keycloak (red, not built yet) · solid = request flow, dashed = automation")
 
     d.frame("User access layer", 20, 76, 1780, 104, MUTED, dashed=True)
     d.icon("<b>HR STAFF (3)</b><br><span style='color:#9DA7B3'>start onboarding and offboarding</span>",
@@ -247,25 +247,28 @@ def architecture():
     d.add("<b>TRAEFIK INGRESS</b><br><span style='color:#9DA7B3;font-size:11px'>/ · /api · /auth · /desktop</span>",
           BASE + f"rounded=1;arcSize=6;strokeColor={COMP};fillColor=#161B22;fontColor={FG};fontSize=12;horizontal=0;strokeWidth=1.5;",
           395, 330, 60, 470, cid="traefik")
-    d.box("identity", "Keycloak · SSO, roles, MFA · P3-10", 480, 360, 330, 110, COMP, cid="kc")
     d.box("observability", "Prometheus · Grafana · Fluent Bit<br>P3-05, P3-11", 830, 360, 330, 110, COMP, cid="obs")
+    d.text("1 server (control plane) + 2 agents in zones a and b<br>default-deny NetworkPolicy in every namespace · P3-06<br>"
+           "Pod Security: restricted for hr-*, baseline for the rest", 480, 360, 330, 110, size=11, color=MUTED)
     d.box("hr-test", "the same app, acceptance (DTAP)", 480, 500, 330, 110, COMP)
     d.box("hr-portal", "portal + API, production · P3-04", 830, 500, 330, 110, COMP, cid="portal")
-    d.box("desktop", "Guacamole · desktop in the browser · P3-10", 830, 640, 330, 110, COMP, cid="gua")
-    d.text("1 server (control plane) + 2 agents in zones a and b<br>default-deny NetworkPolicy in every namespace · P3-06<br>"
-           "Pod Security: restricted for hr-*, baseline for the rest", 480, 640, 330, 110, size=11, color=MUTED)
+    d.box("desktop", "Guacamole · desktop in the browser · P3-10", 480, 640, 330, 110, COMP, cid="gua")
+    d.box("identity", "Keycloak · the one identity: SSO, roles, MFA<br>writes users to the directory · P3-10", 830, 640, 330, 110, COMP, cid="kc")
 
     d.box("CloudWatch · Budgets · SNS", "logs · alarms · cost · e-mail · P3-11, P3-12", 1320, 300, 440, 80, INTEG, cid="cw", icon="cloudwatch_2")
-    d.box("RDS PostgreSQL", "db hr now, keycloak later · gp2 · P3-04", 1320, 420, 440, 80, DB, cid="rds", icon="rds")
+    d.box("RDS PostgreSQL", "databases hr + keycloak · gp2 · P3-04", 1320, 420, 440, 80, DB, cid="rds", icon="rds")
     d.box("Secrets Manager + IAM", "DB password · least-privilege roles · P3-09", 1320, 540, 440, 80, SEC, icon="secrets_manager")
     d.box("Step Functions + Lambda", "onboard · offboard · audit trail · P3-01", 1320, 660, 440, 80, INTEG, cid="sfn", icon="step_functions")
     d.box("Systems Manager", "Run Command · State Manager · P3-02", 1320, 780, 440, 80, INTEG, cid="ssm", icon="systems_manager")
 
-    d.frame("Fontys netlab vSphere · the office", 20, 950, 1780, 230, MUTED, icon="onprem", at="bottom")
+    d.frame("Fontys netlab vSphere · the office", 20, 950, 1780, 260, MUTED, icon="onprem", at="bottom")
     d.box("fw01 firewall", "VPN · nftables · quarantine · P3-07", 60, 1030, 260, 90, NET, cid="fw01", icon="customer_gateway", service=False)
-    d.box("Workstations ws-&lt;employee&gt;", "Ubuntu Desktop 24.04, one per employee<br>quarantine → baseline → role apps · P3-02, P3-03",
-          755, 1020, 480, 110, FG, cid="ws")
-    d.box("Management VM", "Terraform for vSphere · Ansible", 1400, 1030, 360, 90, FG, cid="mgmt", icon="traditional_server", service=False)
+    d.box("Workstations ws-&lt;employee&gt;", "Windows 10 (HR, Finance) · Ubuntu 24.04 (Developer, IT)<br>"
+          "domain members · quarantine → baseline → role apps · P3-02, P3-03", 440, 1020, 410, 110, FG, cid="ws")
+    d.box("Directory dc01", "Samba AD · 10.10.20.30 · Kerberos + LDAP<br>accounts come from Keycloak · P3-10",
+          930, 1020, 320, 110, SEC, cid="dc", icon="traditional_server", service=False)
+    d.box("Management VM mgmt01", "workstation.py · govc · pyvmomi<br>domain member · 10.10.20.20",
+          1400, 1020, 360, 110, FG, cid="mgmt", icon="traditional_server", service=False)
 
     d.link("hr", "cf", WEB, exit=(0.5, 1), entry=(0.5, 0))
     d.tag("HTTPS 443", 196, 250, 90, WEB, h=18)
@@ -278,20 +281,26 @@ def architecture():
     d.tag("5432", 1255, 438, 50, DB, h=18)
     d.link("portal", "sfn", INTEG, dashed=True, exit=(1, 0.8), entry=(0, 0.5), pts=[(1200, 588), (1200, 700)])
     d.tag("start onboarding", 1203, 678, 116, INTEG, h=18)
-    d.link("sfn", "kc", INTEG, dashed=True, exit=(1, 0.5), entry=(0.85, 0), pts=[(1785, 700), (1785, 250), (760.5, 250)])
-    d.tag("Keycloak admin API: create user, set groups · P3-01", 800, 230, 360, INTEG, h=18)
+    d.link("sfn", "kc", INTEG, dashed=True, exit=(0, 0.75), entry=(1, 0.7364))
+    d.tag("create user,<br>set groups · P3-01", 1194, 726, 124, INTEG)
     d.link("sfn", "ssm", INTEG, dashed=True)
     d.tag("Run Command", 1550, 750, 120, INTEG, h=18)
     d.link("ssm", "mgmt", INTEG, dashed=True, exit=(0.5, 1), entry=(0.389, 0))
     d.tag("build or remove the workstation", 1550, 922, 230, INTEG, h=18)
-    d.link("mgmt", "ws", OPS, dashed=True)
-    d.tag("vCenter 443<br>Ansible", 1270, 1036, 110, OPS)
+    d.link("mgmt", "ws", OPS, dashed=True, exit=(0.5, 1), entry=(0.75, 1), pts=[(1580, 1160), (747.5, 1160)])
+    d.tag("clone, first settings, join to the domain · vCenter 443", 1000, 1164, 380, OPS, h=18)
     d.link("gua", "ws", FG)
-    d.tag("RDP 3389 over the VPN, via fw01 · P3-10", 1005, 922, 300, FG, h=18)
+    d.tag("RDP 3389 over the VPN, via fw01 · P3-10", 655, 922, 300, FG, h=18)
+    d.link("kc", "dc", SEC, exit=(0.5, 1), entry=(0.203, 0))
+    d.tag("LDAPS 636 over the VPN · user federation", 1005, 922, 300, SEC, h=18)
+    d.link("ws", "dc", SEC)
+    d.tag("sign-in<br>Kerberos", 856, 1036, 70, SEC)
+    d.link("mgmt", "dc", SEC, dashed=True)
+    d.tag("computer account<br>LDAPS 636", 1262, 1036, 130, SEC)
     d.link("vpn", "fw01", VPN, both=True, width=3)
     d.tag("IPsec", 200, 922, 50, VPN, h=18)
     d.link("fw01", "ws", NET)
-    d.tag("allows a workstation only after its baseline", 336, 1050, 340, NET, h=18)
+    d.tag("opens after<br>the baseline", 330, 1036, 100, NET)
     d.write(OUT / "architecture.drawio")
 
 

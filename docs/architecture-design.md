@@ -2,7 +2,7 @@
 title: Innovatech Case Study 3: Architecture Design
 subtitle: Container platform, identity and access, Zero Trust, data and the IaC foundation
 author: Gonçalo Garcia Queiroz Barradas
-date: 30 November 2026
+date: 2 December 2026
 ---
 
 I used AI as a writing assistant for this document (amber zone of the Fontys AI policy). The AI usage log in docs/ai-usage-log.md records how.
@@ -16,12 +16,12 @@ The solution has two locations. **AWS (eu-central-1)** runs everything that can 
 | Part | Choice |
 |---|---|
 | Container platform | k3s (lightweight Kubernetes) on EC2: 1 server + 2 agents |
-| Identity provider | Keycloak, in the cluster |
+| Identity provider | Keycloak, in the cluster; it writes every account to the office directory `dc01` (Samba AD), so the workstations sign in with the same account (section 5.5, added 2 December 2026) |
 | Desktop access | Apache Guacamole (remote desktop in the browser, login through Keycloak) |
 | Lifecycle workflow | AWS Step Functions + Lambda; workstation build through Systems Manager Run Command |
 | Database | Amazon RDS for PostgreSQL 18, gp2, in its own persistent Terraform root |
 | Logs / metrics / cost | Fluent Bit → CloudWatch Logs; Prometheus + Grafana; Budgets + Cost Explorer |
-| Workstations | Ubuntu Desktop 24.04 VMs on vSphere, built by Terraform, configured by Ansible through SSM State Manager; reused from CS2 |
+| Workstations | VMs on vSphere: Windows 10 for HR and Finance, Ubuntu Desktop 24.04 for Developer and IT. mgmt01 clones them and joins them to the domain; SSM State Manager applies the baseline (Ansible on Ubuntu, PowerShell on Windows) |
 | Flavor | None, confirmed: I spend all my time on the core assignment |
 
 ## 2. Platform choice
@@ -169,14 +169,14 @@ The design meeting of 23 November 2026 gave this feedback: show what each type o
 
 | Information | Stored in | Local copy |
 |---|---|---|
-| Login: user name, password hash, MFA secret, group | Keycloak, database `keycloak` on RDS | None |
+| Login: user name, password hash, MFA secret, group | Keycloak, database `keycloak` on RDS | `dc01` holds the account, password hash and groups that Keycloak writes to it (section 5.5); no MFA secret |
 | HR record: name, e-mail, department, role, status | Table `employees`, database `hr` on RDS (built) | None |
 | Who did what, and when | Table `audit_log`, database `hr` on RDS (built) | None |
 | Desktop connection of each employee | Guacamole, database `guacamole` on RDS | None |
-| Operating-system account on the workstation | `ws-<id>`: Ansible creates it with a random password that only Guacamole holds | One per VM; the employee never sees the password |
+| Operating-system account on the workstation | The employee's directory account in `dc01` (section 5.5). Until 2 December: a local account per VM with a random password that only Guacamole held | Cached sign-in on the VM only |
 | Platform admins | AWS IAM Identity Center (the sandbox SSO) | None |
 
-I keep user information central. Keycloak holds every login and the `hr` database holds every employee record. The one local account is the operating-system account on the employee's own workstation, and Guacamole uses it on the employee's behalf. IT or the offboarding workflow can disable the user in Keycloak. During offboarding, the portal checks the employee status on each request, the workflow ends desktop access and it archives the powered-off VM. I considered two other options. Local accounts in every system is the as-is problem (PP3), so I rejected it. A directory server (FreeIPA or Active Directory) would also let the workstation check each login against one central directory, but it adds a second identity system to run, so it stays an option if time allows.
+I keep user information central. Keycloak holds every login and the `hr` database holds every employee record. The workstations use the same account through the directory `dc01`, which Keycloak fills (section 5.5). IT or the offboarding workflow disables the user once, in Keycloak, and Keycloak writes that to the directory. During offboarding, the portal checks the employee status on each request, the workflow ends desktop access and it archives the powered-off VM. I considered two other options. Local accounts in every system is the as-is problem (PP3), so I rejected it. The first version kept a local account on each workstation and named a directory server as an option for later. The design review of 2 December 2026 showed that this leaves the workstation accounts outside the central identity, so section 5.5 adds the directory.
 
 **Privileges per account type**
 
@@ -206,6 +206,25 @@ I keep user information central. Keycloak holds every login and the `hr` databas
 | Internet from the workstation | HTTP/HTTPS through fw01 after quarantine | Same | Same | Same | fw01 nftables |
 
 **How I show it.** Phase 2 added one invented test account per type (`test-hr`, `test-developer`, `test-finance`, `test-it`) and a check in `scripts/verify.sh` for each table row: the allowed action succeeds, and the forbidden one returns HTTP 403 or a BLOCKED probe, the same way the hr-test check proves the database segmentation.
+
+### 5.5 Central directory for the workstations (revision of 2 December 2026)
+
+The design review of 2 December 2026 found a gap. Keycloak gives single sign-on to the portal, Guacamole and Grafana, but mgmt01 gave every workstation a local account that Keycloak did not know. IT could not see, reset or disable those accounts in one place. I add a central directory, `dc01`, and connect Keycloak and mgmt01 to it. Keycloak stays the one place where IT creates, changes and disables an account.
+
+| Part | Design |
+|---|---|
+| Directory | `dc01`: a Samba Active Directory domain controller at 10.10.20.30, in the office server subnet. Internal domain `corp.innovatech.test`, which needs no public domain name. Organisational units `Employees`, `Workstations` and `Groups` |
+| Keycloak to the directory | The realm `innovatech` gets an LDAP user federation in edit mode WRITABLE with "sync registrations" on. The user that the onboarding Lambda creates in Keycloak lands in `Employees`; group mappers write the four groups, and the MSAD account-controls mapper writes the enabled flag. Keycloak connects with LDAPS 636 over the VPN and trusts the `dc01` certificate through its truststore |
+| Password | The directory account starts without a password, so it stays disabled until the employee sets the password at the first Keycloak login. Keycloak writes it to the directory over LDAPS and the account becomes active; from then on the portal, Guacamole, Grafana and the desktop share one account and one password. The directory must accept every password that Keycloak accepts. Samba AD demands complexity by default, so the realm policy `length(12) and notUsername and notEmail` gets `upperCase(1) and lowerCase(1) and digits(1)` added. MFA stays in Keycloak |
+| mgmt01 | Joins the domain itself, so IT admins sign in to it with their directory account. The join account `svc-join` (password in Secrets Manager, rights on the unit `Workstations` only) creates the computer account `ws-<id>` in the right unit. The first settings then join the VM: `Add-Computer` on Windows, `realm join` with SSSD on Ubuntu. Offboarding deletes the computer account |
+| Work files at offboarding | mgmt01 no longer knows the employee's password, so it packs the work folders with the service account `svc-ws-ops`: local administrator on the workstations only, denied remote-desktop sign-in, password in Secrets Manager. It keeps local sign-in, because VMware Tools guest operations need it. Windows copies with `robocopy /B` (backup rights) |
+| Who may sign in | Only the employee of that workstation, the group `it-admin` and `svc-ws-ops` (no remote desktop): a group policy per computer on Windows, `realm permit` on Ubuntu. The group `it-admin` gets local administrator rights (`sudo` on Ubuntu) |
+| Guacamole | Keeps the Keycloak sign-in with MFA. The connection uses the employee's directory account. RDP cannot take a Keycloak token, so the desktop asks for the same password once per session, and Guacamole stores no workstation password |
+| Firewall (fw01) | From the workstations 10.10.10.0/24 to `dc01`: DNS 53, Kerberos 88 and 464, LDAP 389, LDAPS 636, global catalog 3268, SMB 445, NTP 123, RPC 135 and 49152-65535. From the app subnets 10.50.10.0/23 to `dc01`: LDAPS 636 only. The workstations use `dc01` as DNS server, which forwards other names to the office resolver |
+
+I compared three other options. FreeIPA gives Linux a central login, but a Windows desktop cannot join it without a trust to Active Directory. AWS Managed Microsoft AD bills two domain controllers per hour, more than the whole CS3 budget. A Keycloak-only login module on the workstations exists for Linux but not for the Windows desktops. Samba AD serves both desktop types, is open source (GPL v3) and runs as one more VM in the netlab.
+
+**Status.** Not built yet. The build order: `dc01` (an Ansible role), the fw01 rules, the Keycloak federation in the realm import, the domain join in `workstation.py`, the Guacamole connection change, and new `scripts/verify.sh` checks (a Keycloak user exists in the directory, a disabled user cannot sign in to the desktop, another employee cannot sign in to a workstation).
 
 ## 6. Zero Trust architecture
 
@@ -258,9 +277,9 @@ Table `employees` in database `hr` (`db/schema.sql`): `id`, `name`, `email`, `de
 
 ## 8. Lifecycle flows
 
-**Onboarding** (P3-01, P3-02, P3-03, P3-10): HR (role `hr-admin`) submits the form → the API writes the employee (`onboarding`) and an audit row → the poller starts the **onboard** state machine → Lambda creates the Keycloak user in the group of the role, with "set password + TOTP" required → SSM Run Command on the netlab management VM runs `terraform/office`, which clones `ws-<id>` from the Ubuntu Desktop template with tag `Role=<role>` and registers it with SSM → the VM boots in quarantine; State Manager applies the baseline and the role's applications → the workflow waits for compliance, lifts the quarantine on fw01, creates the Guacamole connection for that user only → `status=active`, audit row, e-mail to HR (SNS). Any failure → `status=failed`, alert, and the execution graph shows the failed step.
+**Onboarding** (P3-01, P3-02, P3-03, P3-10): HR (role `hr-admin`) submits the form → the API writes the employee (`onboarding`) and an audit row → the poller starts the **onboard** state machine → Lambda creates the Keycloak user in the group of the role, with "set password + TOTP" required → SSM Run Command on the netlab management VM runs `workstation.py`, which clones `ws-<id>` from the Windows 10 or Ubuntu Desktop template, creates its computer account in `dc01`, joins it to the domain and registers it with SSM with tag `Role=<role>` → the VM boots in quarantine; State Manager applies the baseline and the role's applications → the workflow waits for compliance, lifts the quarantine on fw01, creates the Guacamole connection for that user only → `status=active`, audit row, e-mail to HR (SNS). Any failure → `status=failed`, alert, and the execution graph shows the failed step.
 
-**Offboarding:** disable the Keycloak user and end their sessions → end active Guacamole sessions and remove the connection → save the employee's work files on srv01 → snapshot, power off and archive the VM → `status=offboarded`, audit row → anonymisation after the retention period.
+**Offboarding:** disable the Keycloak user and end their sessions; Keycloak writes the disabled account to `dc01`, so the desktop sign-in stops too → end active Guacamole sessions and remove the connection → save the employee's work files on srv01 → snapshot, power off and archive the VM, and delete its computer account in `dc01` → `status=offboarded`, audit row → anonymisation after the retention period.
 
 **Work files after offboarding:** the company keeps what an employee made after they leave, but not on a desktop that nobody uses. mgmt01 packs the home folder inside the VM with the employee's own account (VMware Tools, no network path), encrypts it with `age` for the archive key and hands it to srv01 over a write-only `rrsync` account. srv01 keeps each archive read-only and immutable for 90 days, with its SHA-256; the workflow writes the name and hash into the audit log and the mail. Only an admin can read the decryption key in Secrets Manager (`scripts/archive-files.sh restore`). The powered-off VM stays for 3 days as a safety net, then a daily timer on mgmt01 deletes it. I chose an archive at offboarding over live home folders on a file server: the snap applications (Thunderbird, VS Code) break on an NFS home, NFS without Kerberos sends files unencrypted, and one file server would become a single point of failure for every login. A second copy outside the office (S3) is future work.
 
@@ -296,6 +315,9 @@ Terraform keeps its state in the existing S3 bucket with locking (`cs3/<root>.tf
 | `kube-system` is not isolated by NetworkPolicy | It holds only the k3s add-ons (CoreDNS, Traefik, metrics); isolating it needs explicit allows for each, planned with the micro-segmentation work in Phase 4 |
 | A new pod is unfiltered for about a second after it starts, until kube-router installs its rules (the segmentation test found this on 18 Nov) | The AWS layer still applies (database SG accepts only the nodes, data subnets have no internet route); workloads must not trust the network in that window. To evaluate in Phase 4: a CNI that applies policy before the pod starts (Calico or Cilium) |
 | Before the fix, `deploy.sh` copied the RDS master password into `db-credentials` only at deploy time. RDS rotates the password every 7 days, so `psql.sh` could read a stale copy | Resolved (defect D-12, 30 Nov): the portal and the lifecycle Lambdas sign in as the restricted role `hr_app`. The master login is in the cluster only while the schema Job, the role Job or `scripts/psql.sh` runs (`scripts/db-master.sh` reads the current value from Secrets Manager each time and deletes the Secret after), so a rotation needs no refresh |
+| One domain controller (`dc01`) | Workstations sign in with cached credentials while `dc01` is down, but a new employee or a changed password waits for it. A second controller in the netlab removes that risk; nightly Samba backups to srv01 cover a lost VM |
+| The desktop asks for the password once more | RDP cannot take a Keycloak token. The employee types the same password, and Guacamole no longer stores one. Single sign-on without that prompt needs a smart-card or certificate sign-in, which is out of scope |
+| Keycloak and the directory can drift if someone edits the directory by hand | Only Keycloak writes accounts; IT admins get no write rights on `Employees`. A nightly Keycloak sync shows differences |
 | One NAT gateway | If zone a fails, the portal stays up but loses internet access for updates. One NAT gateway per zone doubles the monthly gateway cost |
 
 ## 12. References
