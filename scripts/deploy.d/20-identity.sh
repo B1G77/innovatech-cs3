@@ -74,4 +74,12 @@ hash=$({ printf '%s|%s|%s' "$identity" "$public_url" "$endpoint"; cat k8s/identi
 kubectl -n identity patch deployment keycloak --type=merge \
   -p "{\"spec\":{\"template\":{\"metadata\":{\"annotations\":{\"innovatech/config-hash\":\"$hash\"}}}}}"
 kubectl -n identity rollout status deployment/keycloak --timeout=600s
+
+# The admin console signs in through realm master, which the ALB blocks on the public address.
+# Its frontend URL points at the port-forward instead (runbook R7). The password stays in the pod.
+kubectl -n identity exec deploy/keycloak -- sh -c 'cfg=/tmp/kcadm.config
+  KC_CLI_PASSWORD="$KC_BOOTSTRAP_ADMIN_PASSWORD" /opt/keycloak/bin/kcadm.sh config credentials --config $cfg \
+    --server http://localhost:8080/auth --realm master --user admin >/dev/null &&
+  /opt/keycloak/bin/kcadm.sh update realms/master --config $cfg -s attributes.frontendUrl=http://localhost:8080/auth
+  rc=$?; rm -f $cfg; exit $rc'
 echo "Keycloak ready: $public_url/auth/realms/innovatech"

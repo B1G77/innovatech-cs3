@@ -45,6 +45,10 @@ spec:
             # Tokens always carry the public issuer, but the portal, Grafana and the Lambdas may
             # call the token and JWKS endpoints on an internal address.
             - {name: KC_HOSTNAME_BACKCHANNEL_DYNAMIC, value: "true"}
+            # The ALB blocks /auth/admin on the public address, so the admin console lives on the
+            # internal path only: kubectl port-forward svc/keycloak 8080 (runbook R7). Without this,
+            # the console sent its login to the public address and got 403 (found 2 Dec).
+            - {name: KC_HOSTNAME_ADMIN, value: "http://localhost:8080/auth"}
             - {name: KC_HEALTH_ENABLED, value: "true"}
             - {name: KC_METRICS_ENABLED, value: "true"}
             - {name: KC_CACHE, value: ispn}
