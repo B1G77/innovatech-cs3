@@ -13,7 +13,7 @@ code_font: Arial
 
 **Learning outcome.** LO6 Personal Leadership (MA-NCA, Bsc.): "You are aware of your own strengths and weaknesses, both in the field of ICT and in your personal development. You choose actions in line with your core values to promote your personal growth and develop your learning attitude."
 
-**How it was produced.** The facts come from my session brief, the design spec and its plan, the commit history (18 November to 2 December), the test plan, the cost report and the AI usage log. My individual reflection is in `docs/reflection.md`.
+**How it was produced.** The facts come from my session brief, the design spec and its plan, the commit history (18 November to 2 December), the test plan, the cost report and the AI usage log. My reflection per phase is in this document; `docs/reflection.md` is still an outline.
 
 **What I take from the feedback.** The design meeting of 23 November gave me three concrete points, and each one became a table in the Architecture Design and a check I can run. My records hold one teacher meeting for CS3, while my own way of working asked for one teacher contact per week. That gap is my first next step.
 
@@ -39,7 +39,7 @@ code_font: Arial
 
 - **Planned:** the design spec put lifecycle automation and IAM on 21 to 25 November, and the portal, operations and testing on 26 to 29 November.
 - **What happened:** the build ran in one overnight session on 28 and 29 November. Claude Code worked as lead with three teammate sessions, with my permission for applies, Netlab changes, commits and pushes. A requirements audit against the code then found defects before the first integrated deploy.
-- **What I decided:** fix the audit defects before any test run. Eight were fixed and reviewed again (commits 9413f6a, c6feb57).
+- **What I decided:** fix the audit defects before the first full deploy. Eight were fixed and reviewed again (commits 9413f6a, c6feb57).
 - **What I learned:** the plan slipped by several days, and the dated plan in the spec made that visible.
 
 ## Phase 4 · Test and fix (weeks 12 and 13, 29 and 30 November)
@@ -68,7 +68,7 @@ code_font: Arial
 |---|---|---|---|---|
 | Before CS3 | Week-5 rubric (CS2) | LO1 to LO4 "Undefined" because work was not shown or explained; FeedPulse low-engagement warning | CS3 plan built on small steps I can explain, evidence captured during the work, and one teacher contact per week. Toon agreed to two or three meetings for CS3 | Design spec §1; session brief §5 |
 | 23 Nov | Design meeting, Toon, point 1 | Different privileges per account type (IT, HR, ...) | A privilege matrix per account type: portal, desktop, apps, `sudo`, MFA, Grafana, AWS, Kubernetes, vCenter. MFA made the same for every account | Architecture Design §5.4; commit 55ec83e |
-| 23 Nov | Design meeting, Toon, point 2 | Is user information in a database or local? | A table "Where user information lives": central in Keycloak and the `hr` database on RDS; the one local account per workstation is used only by Guacamole | Architecture Design §5.4 |
+| 23 Nov | Design meeting, Toon, point 2 | Is user information in a database or local? | A table "Where user information lives": central in Keycloak and the `hr` database on RDS; the one local account per workstation is used by Guacamole for the desktop, and by mgmt01 to archive the work files at offboarding | Architecture Design §5.4 |
 | 23 Nov | Design meeting, Toon, point 3 | Show the privileges and reachability of each account type | A reachability matrix per port. On 27 November I decided that IT admins reach only their own desktop. One test account per type and a `verify.sh` check per row | Architecture Design §5.4; commits d4363fe, 7d8a87d |
 
 # 3. What I carried over from Case Study 2
@@ -77,7 +77,7 @@ code_font: Arial
 |---|---|---|
 | Ask for feedback during the case, one FeedPulse entry per week | Wrote "one teacher contact per week, logged in FeedPulse the same day" into my way of working; held the design meeting on 23 November | Partly: the week-10 contact was not booked |
 | Deploy only through the pipeline | GitHub Actions runs the tests and `terraform validate` on every push, and only `main` pushes the portal image to ECR; the pipeline role trusts only `main` (commit 5c60aae) | Partly: `terraform apply` still runs from my laptop, through `scripts/deploy.sh` and by hand for the persistent roots |
-| Repeat the failure tests after every big change | `scripts/verify.sh` after deploys (seven saved runs; the demo guide requires 81 PASS); after D-10, D-12, D-20 and D-22 I repeated a full onboarding (employee 26) | Done |
+| Repeat the failure tests after every big change | `scripts/verify.sh` after deploys (seven saved runs; the demo guide requires 81 PASS); after D-10, D-12, D-20 and D-22 I repeated a full onboarding (employee 26). T-LC-04 and T-LC-06 still need a run on the 2 December desktops ws-1 to ws-4 | In progress |
 
 # 4. Personal leadership
 

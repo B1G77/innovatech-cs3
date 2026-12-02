@@ -26,7 +26,7 @@ code_font: Arial
 
 # 1. Research and analysis
 
-The case asks for automated, auditable onboarding and offboarding, an HR application in containers and a working environment per employee (Fontys ICT, 2026). Today HR e-mails IT, and IT creates accounts in each system by hand (pain points PP1 to PP7 in the analysis). So the solution must connect many parts: a web application, an identity provider, a workflow engine, a database, a hypervisor and the desktops. Before I designed anything, I ran a read-only probe of the AWS sandbox on 11 and 16 November (`scripts/probe-sandbox.sh`, output in `docs/evidence/raw/`). It showed that a service control policy denies every EKS action in every region. RDS gp2, EC2, the ALB, the NAT gateway, SSM hybrid activations, Step Functions and CloudFront were allowed.
+The case asks for automated, auditable onboarding and offboarding, an HR application in containers and a working environment per employee (Fontys ICT, 2026). Today HR e-mails IT, and IT creates accounts in each system by hand (pain points PP1 to PP7 in the analysis). So the solution must connect many parts: a web application, an identity provider, a workflow engine, a database, a hypervisor and the desktops. I ran a read-only probe of the AWS sandbox on 11 and 16 November (`scripts/probe-sandbox.sh`, output in `docs/evidence/raw/`) and changed my first design with the results. It showed that a service control policy denies the EKS actions I tried, in every region I tried. RDS gp2, EC2, the ALB, the NAT gateway, SSM hybrid activations, Step Functions and CloudFront were allowed.
 
 | Question | Options I compared | Choice | Why |
 |---|---|---|---|

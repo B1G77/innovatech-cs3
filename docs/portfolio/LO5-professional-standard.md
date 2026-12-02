@@ -31,7 +31,7 @@ I sort my research below by the strategies of the DOT framework (HBO-i, 2018).
 | Library | Copied the Canvas pages into `docs/brief/` on 11 November and checked on 16 November that they had not changed. Read the official documentation of k3s, Kubernetes network policies, Amazon RDS and NIST SP 800-207. Had Claude Code check the key facts of a Codex research pass against official documentation | k3s enforces NetworkPolicy by default; the Guacamole OpenID extension only authenticates, so connections come from its database |
 | Field | Probed the Fontys sandbox on 11 and 16 November with `scripts/probe-sandbox.sh`. Each call is read-only, a dry run, or points at a resource that does not exist, so the answer shows the permission and the script creates nothing. On 16 November I also checked the Netlab VMs and templates with govc | EKS denied by a service control policy in every region tried; RDS gp3 denied; ALB, NAT gateway, IAM roles, SSM hybrid activation, Secrets Manager and Step Functions allowed. Output in `docs/evidence/raw/` |
 | Workshop | Compared four platform options with their pros and cons: k3s on EC2, Kubernetes on Netlab vSphere, GKE or AKS, and Amazon ECS | Decision of 18 November: k3s on EC2, because the sandbox allows it, it keeps the cluster in the same cloud as identity, data, logs and cost, and it has no control-plane fee |
-| Lab | Tested every requirement on the deployed system, including failures I caused on purpose, and ran `scripts/verify.sh` with 81 automatic checks | Test plan with 50 cases; the segmentation test of 18 November found that a new pod is unfiltered for about one second |
+| Lab | Tested the requirements on the deployed system and in CI, including failures I caused on purpose, and ran `scripts/verify.sh` with 81 automatic checks | Test plan with 50 cases; the segmentation test of 18 November found that a new pod is unfiltered for about one second |
 
 The sandbox denies the AWS Pricing API, so I checked every price in the public AWS price list files (effective 1 November 2026) for the cost report and the licensing overview.
 
@@ -79,7 +79,7 @@ The `ci` workflow runs on every push and pull request. It runs the portal and li
 
 ## Ethical aspects and cost
 
-Innovatech has no real employees, so I built and tested with invented people only (assumption A1). No personal data goes into AI prompts. Offboarded records are anonymised after 30 days without manual action (FR-13, test T-LC-13). For cost, the cluster, NAT gateway and ALB exist only during a working session, and the database stops after each one. On 30 November I decided to keep the platform running until the delivery on 2 December.
+Innovatech has no real employees, so I built and tested with invented people only (assumption A1). No personal data goes into AI prompts. A daily job at 06:00 UTC anonymises offboarded records after 30 days (FR-13); for test T-LC-13 I started the job by hand and it changed only the expired record. For cost, the cluster, NAT gateway and ALB exist only during a working session, and the database stops after each one. On 30 November I decided to keep the platform running until the delivery on 2 December.
 
 ## 5.5 Honest reporting
 
@@ -101,7 +101,7 @@ I made the decisions: the hybrid AWS and Netlab platform, k3s on EC2, taking ove
 
 # 4. What I learned
 
-Research before design saved me a design that the sandbox would have refused: the probes showed on 11 November that EKS was denied. An independent review adds a second view: the code audit found six defects, among them fw01 accepting SSH from any source (D-04). A demo rehearsal in a browser finds problems that the automatic checks do not see, as D-23 showed. Reporting partial results and correcting my own notes took more effort, and it made the test plan a document someone else can check.
+Research before design saved me a design that the sandbox would have refused: the probes showed on 11 November that EKS was denied. An independent review adds a second view: the code audit led to eight fixes, six of them in the defect register (D-01 to D-06), among them fw01 accepting SSH from any source (D-04). A demo rehearsal in a browser finds problems that the automatic checks do not see, as D-23 showed. Reporting partial results and correcting my own notes took more effort, and it made the test plan a document someone else can check.
 
 # Sources
 

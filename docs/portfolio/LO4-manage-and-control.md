@@ -21,7 +21,7 @@ code_font: Arial
 | T-LC-14 | One request traced from the portal to CloudTrail | P3-01, P3-05 (FR-11, FR-17, NFR-13) | pass |
 | T-MON-03 | Prometheus targets and two Grafana dashboards | P3-11 (FR-18) | pass after fix D-13 |
 | T-MON-04 | `PortalDown` fires and clears; the alarm e-mail arrives | P3-11 (FR-18) | pass |
-| T-COST-01 to 03 | Budget, cost per service and per environment, nothing left after a session | P3-11, P3-12 (FR-19, NFR-15) | 2 pass, T-COST-01 partly |
+| T-COST-01 to 03 | Budget, cost per service and per environment, no session parts left after a teardown | P3-11, P3-12 (FR-19, NFR-15) | 2 pass, T-COST-01 partly |
 | T-FAIL-01 to 05 | Failure tests with measured recovery | Design for failure (NFR-07 to NFR-09) | 5 pass |
 | `verify.sh` | 81 automatic checks against a deployed session | all | 81 PASS on 30 November |
 | `licensing.md` | Licence and pay-per-use model of every component | P3-08 (FR-20) | Document |
@@ -49,7 +49,7 @@ The case asks for log parsing and management for the application, Kubernetes and
 - *Changes:* through Git and CI. A new portal image runs in acceptance (`hr-test`) and passes a smoke test before production (T-PORT-05).
 - *Incidents:* a failed workflow sets the employee to `failed`, the audit log names the failed step, and HR selects **Retry failed workflow** (R5). Runbooks R10 and R11 cover secret rotation and the restore of an offboarded employee's work files.
 
-**Laws and regulations.** *GDPR* (European Parliament and Council of the European Union, 2016): logs can hold employee e-mail addresses, so a Lua filter masks them on the node before they reach AWS. Each log type has its own retention: 14 days for Lambda and flow logs, 30 days for containers, nodes and PostgreSQL, 90 days for the Kubernetes audit log, because misuse often comes to light late. A scheduled job anonymises offboarded records after 30 days (T-LC-13). All data stays in eu-central-1 and the Fontys netlab.
+**Laws and regulations.** *GDPR* (European Parliament and Council of the European Union, 2016): logs can hold employee e-mail addresses, so a Lua filter masks them on the node before they reach AWS. Each log type has its own retention: 14 days for Lambda and flow logs, 30 days for containers, nodes and PostgreSQL, 90 days for the Kubernetes audit log, because misuse often comes to light late. A scheduled job anonymises offboarded records after 30 days (T-LC-13). The data stays in eu-central-1 and the Fontys netlab; only CloudFront's edge cache may serve from North America (price class 100).
 
 **Cost and licensing.** A working session costs about 0.23 USD per hour. Between sessions the platform costs about 1.30 USD per day, 92 % of it the Site-to-Site VPN. A month with twenty four-hour sessions and the VPN always on comes to about 57 USD, above the 50 USD budget; without the VPN about 21 USD. In production, running 24/7, I estimate about 270 USD per month, or 310 USD with a NAT gateway per zone (Amazon Web Services, 2026). The budget sends its notices through the same SNS topic (Amazon Web Services, n.d.-b). All software in the cluster and on the Ubuntu workstations is free to use. The licences differ: Apache 2.0 for k3s, Keycloak, Guacamole, Prometheus and Fluent Bit, AGPL v3 for Grafana. Terraform uses the Business Source Licence, which allows this use. VMware vSphere is a commercial licence; Fontys pays it here. Since 2 December the HR and Finance desktops run Windows 10 Education, cloned from a Fontys Netlab template; `docs/licensing.md` lists that licence and the end of Windows 10 support on 14 October 2025, a risk Innovatech would close with Windows 11. The commercial alternative, Microsoft 365 Business Premium with Entra ID and Intune, lists at 22 USD per user per month with a yearly commitment.
 
@@ -61,7 +61,7 @@ The case asks for log parsing and management for the application, Kubernetes and
 
 **What I did.** Fluent Bit 5.1.5 runs as a DaemonSet on all three nodes. It ships container logs, the node journal and the Kubernetes audit log to CloudWatch, with a retention set on every log group. A probe pod in `verify.sh` logs an invented address; the check passes only when CloudWatch holds the masked form `***@innovatech.test` and no plain copy. As `test-it` I also traced employee 15: `/audit` shows all 9 rows with the HR requester, the workflow actor, UTC times and the outcome, and each execution ARN leads to Step Functions and to CloudTrail events at the same times.
 
-**What it proves.** An admin finds the logs of the whole platform in one place, and the masking happens on the node, before a record reaches AWS. Every lifecycle run is traceable from the HR request to the cloud API call (NFR-13), which is the accountability GDPR asks for. Defect D-05 was a related leak: the portal access log kept OIDC callback query strings. After the fix, 35 callback lines in 24 hours held none.
+**What it proves.** An admin finds the logs of the cluster and AWS in one place (the drop logs of fw01 and the workstations stay in their local journals), and the masking happens on the node, before a record reaches AWS. Every lifecycle run is traceable from the HR request to the cloud API call (NFR-13), which is the accountability GDPR asks for. Defect D-05 was a related leak: the portal access log kept OIDC callback query strings. After the fix, 35 callback lines in 24 hours held none.
 
 ## T-MON-03 Dashboards
 
@@ -81,7 +81,7 @@ The case asks for log parsing and management for the application, Kubernetes and
 
 **What I did.** Budget `innovatech-cs3-monthly` is 50 USD with notices at 50, 80 and 100 % actual and 100 % forecast, all to the SNS topic. In Cost Explorer the service charges for 11 to 29 November add up to the account total of 13.56 USD. From 19 to 29 November only CS3 ran, and the account cost 2.57 USD. From the CPU and memory requests, `hr-portal` and `hr-test` each take about 7.2 % of the node cost; monitoring alone takes about 39 %. After `destroy.sh` no nodes, NAT gateway, ALB or Elastic IP were left, and RDS was `stopped` 6 minutes after the destroy started.
 
-**What it proves.** Cost is visible per service and per environment, and a session leaves nothing running. T-COST-01 is only partly passed: the account spend of 103.51 USD is over budget because of CS2 (1 to 18 November). The destroy test also found a gap: CloudFront kept the deleted ALB as origin. `scripts/destroy.d/70-cloudfront.sh` now resets it.
+**What it proves.** Cost is visible per service and per environment, and a session leaves only the persistent parts running: the VPN and the stopped database cost about 1.30 USD per day. T-COST-01 is only partly passed: the account spend of 103.51 USD is over budget because of CS2 (1 to 18 November). The destroy test also found a gap: CloudFront kept the deleted ALB as origin. `scripts/destroy.d/70-cloudfront.sh` now resets it.
 
 ## `scripts/verify.sh`: one health check for the platform
 

@@ -45,7 +45,7 @@ My analysis found three security pain points in the old process (`docs/analysis-
 | Office | fw01 nftables: only addresses in the set `cleared` leave quarantine; a host firewall on each workstation | Drop |
 | Identity | Keycloak groups `hr`, `developer`, `finance`, `it-admin`; TOTP for every account; access tokens of 5 minutes | No access |
 
-**GDPR by design.** I applied the GDPR principles of data minimisation, storage limitation and EU data location (European Parliament & Council of the European Union, 2016). The `employees` table holds only the six fields the case asks for, plus two timestamps. Everything runs in the EU (eu-central-1 and the Fontys netlab). Fluent Bit replaces the part before the `@` of every e-mail address before a log line leaves the cluster. A scheduled job anonymises offboarded records after 30 days (`retention_days` in `terraform/lifecycle/variables.tf`).
+**GDPR by design.** I applied the GDPR principles of data minimisation, storage limitation and EU data location (European Parliament & Council of the European Union, 2016). The `employees` table holds only the six fields the case asks for, plus two timestamps. The workloads and the database run in eu-central-1 and the desktops in the Fontys netlab; CloudFront may also serve users from North American edge locations (price class 100). Fluent Bit replaces the part before the `@` of every e-mail address before a log line leaves the cluster. A scheduled job anonymises offboarded records after 30 days (`retention_days` in `terraform/lifecycle/variables.tf`).
 
 # 3. Realization and tests
 
@@ -79,7 +79,7 @@ My analysis found three security pain points in the old process (`docs/analysis-
 
 ## T-LC-08 and T-LC-09: access ends within minutes
 
-**What I did.** I kept the portal session, an API token and the desktop of employee 17 open, offboarded the employee as HR and checked every path every 5 seconds. HR now confirms each offboarding on a separate page first.
+**What I did.** I kept the portal session, an API token and the desktop of employee 17 open, offboarded the employee as HR and checked the session and token every 5 seconds, the desktop every 20 seconds and a fresh login every 30 seconds. HR now confirms each offboarding on a separate page first.
 
 ![HR confirms the offboarding before it starts](img/offboard-confirm.png)
 
