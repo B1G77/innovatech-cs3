@@ -17,6 +17,8 @@ class Settings:
     client_secret: str
     session_key: str  # Fernet key (urlsafe base64, 32 bytes)
     session_max_age: int = 8 * 3600
+    # Accounts the HR page leaves out of its list and counters: the verify.sh test accounts.
+    hidden_accounts: frozenset[str] = frozenset()
 
     @property
     def issuer(self) -> str:
@@ -57,4 +59,5 @@ def from_env() -> Settings:
         client_id=env.get("OIDC_CLIENT_ID", "hr-portal"),
         client_secret=env["OIDC_CLIENT_SECRET"],
         session_key=env["SESSION_KEY"],
+        hidden_accounts=frozenset(a.strip().lower() for a in env.get("HIDDEN_ACCOUNTS", "").split(",") if a.strip()),
     )

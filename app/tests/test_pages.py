@@ -258,3 +258,20 @@ def test_nobody_offboards_themselves(client, oidc, repo):
     assert client.post(f"/employees/{own}/offboard", data=fields).status_code == 409
     assert client.post(f"/api/employees/{own}/offboard", headers={"Authorization": "Bearer hr"}).status_code == 409
     assert repo.employees[own]["status"] == "active" and len(repo.audit) == audit_before
+
+
+def test_hidden_accounts_stay_off_the_hr_page_but_not_the_api(settings, repo, oidc):
+    from dataclasses import replace
+    from fastapi.testclient import TestClient
+    from portal.main import create_app
+    from tests.conftest import FakeVerifier, email
+    hidden = replace(settings, hidden_accounts=frozenset({email("norole")}))
+    client = TestClient(create_app(hidden, repo, FakeVerifier(), oidc), base_url="https://testserver",
+                        follow_redirects=False)
+    sign_in(client, oidc, "hr")
+    page = client.get("/").text
+    assert f'<td class="num">{repo.id_of("norole")}</td>' not in page
+    # FakeRepo active: hr, developer, finance, it, norole; norole is hidden.
+    assert '<span class="count num">4</span> Active' in counters_section(page)
+    ids = [e["id"] for e in client.get("/api/employees", headers={"Authorization": "Bearer hr"}).json()]
+    assert repo.id_of("norole") in ids

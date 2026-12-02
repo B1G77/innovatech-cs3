@@ -101,6 +101,9 @@ def home(request: Request, notice: str | None = None):
     except LoginRequired:
         return render(request, "landing.html")
     employees = request.app.state.repo.list_employees() if rights.can_list_employees(p.roles) else None
+    if employees is not None:  # the test accounts of verify.sh stay in the API, not on the HR page
+        hidden = request.app.state.settings.hidden_accounts
+        employees = [e for e in employees if e["email"].lower() not in hidden]
     counters, since = None, {}
     if employees is not None:
         counters = [(label, sum(e["status"] == status for e in employees), status) for status, label in COUNTERS]

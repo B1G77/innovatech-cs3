@@ -33,7 +33,8 @@ print(json.dumps({"auths": {sys.argv[1]: {"auth": auth}}}))' "$registry" |
 
   local config=(--from-literal=PUBLIC_URL="$public_url" --from-literal=BASE_PATH="$base_path")
   [ $with_db = yes ] && config+=(--from-literal=PGHOST="$endpoint" --from-literal=PGPORT=5432
-    --from-literal=PGDATABASE=hr --from-literal=PGUSER=hr_app --from-literal=PGSSLMODE=require)
+    --from-literal=PGDATABASE=hr --from-literal=PGUSER=hr_app --from-literal=PGSSLMODE=require
+    --from-literal=HIDDEN_ACCOUNTS=test-hr@innovatech.test,test-developer@innovatech.test,test-finance@innovatech.test,test-it@innovatech.test)
   kubectl -n "$ns" create configmap portal-config "${config[@]}" --dry-run=client -o yaml | kubectl apply -f -
 
   # Keep the session key across deploys, so a redeploy does not sign everybody out.
