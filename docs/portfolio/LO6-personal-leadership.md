@@ -1,6 +1,6 @@
 ---
 title: LO6 Personal Leadership: Evidence
-subtitle: Innovatech Case Study 3 · reflection per phase, the next steps from Case Study 2 and personal leadership
+subtitle: Innovatech Case Study 3 · reflection, growth and next steps
 author: Gonçalo Barradas
 org: Fontys ICT
 date: 2 December 2026

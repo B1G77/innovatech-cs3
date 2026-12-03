@@ -1,6 +1,6 @@
 ---
 title: "Innovatech Case Study 3: Test plan and results"
-subtitle: "Employee lifecycle, HR portal, workstations and design for failure (Phase 4)"
+subtitle: Test cases, results and defects
 author: Gonçalo Garcia Queiroz Barradas
 date: 30 November 2026
 ---

@@ -1,6 +1,6 @@
 ---
 title: LO5 Professional Standard: Evidence
-subtitle: Innovatech Case Study 3 · methodical research, professional products and a traceable way of working
+subtitle: Innovatech Case Study 3 · research, products and way of working
 author: Gonçalo Barradas
 org: Fontys ICT
 date: 2 December 2026

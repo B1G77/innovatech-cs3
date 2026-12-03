@@ -1,6 +1,6 @@
 ---
 title: LO4 Enhanced Manage and Control: Evidence
-subtitle: Innovatech Case Study 3 · logging, monitoring, alerts, cost control, runbooks and failure tests for the lifecycle platform
+subtitle: Innovatech Case Study 3 · logs, monitoring, cost and recovery
 author: Gonçalo Barradas
 org: Fontys ICT
 date: 2 December 2026

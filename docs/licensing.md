@@ -1,6 +1,6 @@
 ---
 title: Innovatech Case Study 3: Licensing and pay-per-use overview
-subtitle: What every component costs and under which licence it runs (REQ-NCA-P3-08, FR-20)
+subtitle: Licences and running costs per component
 author: Gonçalo Garcia Queiroz Barradas
 date: 30 November 2026
 ---

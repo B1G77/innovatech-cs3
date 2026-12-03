@@ -1,6 +1,6 @@
 ---
 title: "Innovatech Case Study 3: Security implementation report"
-subtitle: "Endpoint security and micro-segmentation as built and tested, with the security configuration guide (REQ-NCA-P3-02, P3-03, P3-06, P3-07, P3-09, P3-10)"
+subtitle: Endpoint security and network separation
 author: Gonçalo Garcia Queiroz Barradas
 date: 30 November 2026
 ---

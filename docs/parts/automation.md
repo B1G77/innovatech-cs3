@@ -1,6 +1,6 @@
 ---
 title: Innovatech Case Study 3: Lifecycle automation
-subtitle: The onboarding and offboarding workflows, step by step
+subtitle: Onboarding and offboarding, step by step
 author: Gonçalo Garcia Queiroz Barradas
 date: 30 November 2026
 ---

@@ -1,6 +1,6 @@
 ---
 title: "Innovatech Case Study 3: Runbooks"
-subtitle: "Common administrative tasks and troubleshooting"
+subtitle: Common tasks and troubleshooting
 author: Gonçalo Garcia Queiroz Barradas
 date: 30 November 2026
 ---

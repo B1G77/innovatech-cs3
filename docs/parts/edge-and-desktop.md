@@ -1,6 +1,6 @@
 ---
 title: Innovatech Case Study 3: Edge and browser desktop
-subtitle: CloudFront, the load balancer and the Guacamole desktop gateway
+subtitle: CloudFront, the load balancer and the desktop gateway
 author: Gonçalo Garcia Queiroz Barradas
 date: 30 November 2026
 ---

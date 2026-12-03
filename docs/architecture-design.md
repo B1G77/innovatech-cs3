@@ -1,6 +1,6 @@
 ---
 title: Innovatech Case Study 3: Architecture Design
-subtitle: Container platform, identity and access, Zero Trust, data and the IaC foundation
+subtitle: Platform, network, access and data
 author: Gonçalo Garcia Queiroz Barradas
 date: 2 December 2026
 ---

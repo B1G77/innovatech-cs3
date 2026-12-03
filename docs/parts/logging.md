@@ -1,6 +1,6 @@
 ---
 title: Innovatech Case Study 3: Log management configuration
-subtitle: Log collection, parsing, masking and retention
+subtitle: Collection, masking and retention
 author: Gonçalo Garcia Queiroz Barradas
 date: 30 November 2026
 ---

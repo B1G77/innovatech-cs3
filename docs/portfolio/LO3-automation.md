@@ -1,6 +1,6 @@
 ---
 title: LO3 Enhanced Automation: Evidence
-subtitle: Innovatech Case Study 3 · infrastructure as code, configuration management, lifecycle workflows and pipelines
+subtitle: Innovatech Case Study 3 · infrastructure, configuration and workflows as code
 author: Gonçalo Barradas
 org: Fontys ICT
 date: 2 December 2026

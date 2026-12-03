@@ -1,6 +1,6 @@
 ---
 title: Innovatech Case Study 3: Monitoring dashboard configuration
-subtitle: Metrics, dashboards, alerts and cost control
+subtitle: Metrics, dashboards and alerts
 author: Gonçalo Garcia Queiroz Barradas
 date: 30 November 2026
 ---

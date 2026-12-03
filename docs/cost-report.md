@@ -1,6 +1,6 @@
 ---
 title: "Innovatech Case Study 3: Cost management report"
-subtitle: "Budget, measured spend, cost per working session and the production estimate (REQ-NCA-P3-11, P3-12, FR-19, NFR-15)"
+subtitle: Budget, spend and the production estimate
 author: Gonçalo Garcia Queiroz Barradas
 date: 30 November 2026
 ---

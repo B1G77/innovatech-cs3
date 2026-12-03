@@ -1,6 +1,6 @@
 ---
 title: "Innovatech Case Study 3: Start here"
-subtitle: "What this folder holds and where each Canvas deliverable is"
+subtitle: What this folder holds
 author: Gonçalo Garcia Queiroz Barradas
 date: 3 December 2026
 ---

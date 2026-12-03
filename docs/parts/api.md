@@ -1,6 +1,6 @@
 ---
 title: Innovatech Case Study 3: HR portal and API
-subtitle: The portal's pages, its JSON API, sign-in and rights (Phase 3 API documentation)
+subtitle: Pages, API, sign-in and rights
 author: Gonçalo Garcia Queiroz Barradas
 date: 30 November 2026
 ---

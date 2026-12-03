@@ -1,6 +1,6 @@
 ---
 title: Innovatech Case Study 3: Identity provider configuration
-subtitle: Keycloak: realm, groups, roles, MFA and clients
+subtitle: Keycloak realm, groups, MFA and clients
 author: Gonçalo Garcia Queiroz Barradas
 date: 30 November 2026
 ---

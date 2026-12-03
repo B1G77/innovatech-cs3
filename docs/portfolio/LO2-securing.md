@@ -1,6 +1,6 @@
 ---
 title: LO2 Enhanced Securing: Evidence
-subtitle: Innovatech Case Study 3 · Zero Trust and least privilege for the employee lifecycle, with MFA, a device check, fast offboarding and GDPR, tested on the live platform
+subtitle: Innovatech Case Study 3 · Zero Trust for the employee lifecycle
 author: Gonçalo Barradas
 org: Fontys ICT
 date: 2 December 2026

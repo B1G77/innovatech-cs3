@@ -1,6 +1,6 @@
 ---
 title: Innovatech Case Study 3: Analysis & Requirements
-subtitle: Employee onboarding and offboarding: current process, requirements and traceability
+subtitle: The current process and the requirements
 author: Gonçalo Garcia Queiroz Barradas
 date: 30 November 2026
 ---

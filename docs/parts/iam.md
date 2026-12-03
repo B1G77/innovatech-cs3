@@ -1,6 +1,6 @@
 ---
 title: Innovatech Case Study 3: IAM implementation report
-subtitle: Access for people: AWS IAM, Kubernetes RBAC and Keycloak
+subtitle: Access for people in AWS, Kubernetes and Keycloak
 author: Gonçalo Garcia Queiroz Barradas
 date: 30 November 2026
 ---
