@@ -11,7 +11,7 @@ text_color: black
 
 # About this evidence
 
-**Purpose.** This document shows how I worked to a professional standard in Case Study 3. I researched before I designed, wrote one product for each deliverable, kept every change in Git with checks on every push, protected my own credentials, reported failures next to successes and used AI in the open. It also shows my work as Security Officer in the group project ProfsTask. The LO1 to LO4 documents hold the technical content; this one covers the way of working.
+**Purpose.** This document shows how I worked to a professional standard in Case Study 3. I researched before I designed, wrote one product for each deliverable, kept every change in Git with checks on every push, protected my own credentials, reported failures next to successes and used AI to complement my work, with all of its output reviewed by me. It also shows my work as Security Officer in the group project ProfsTask. The LO1 to LO4 documents hold the technical content; this one covers the way of working.
 
 **Learning outcome.** *Both individually and in teams, you apply a relevant methodological approach used in the professional field to formulate project goals, involve stakeholders, conduct applied research, provide advice, make decisions, and deliver reports. In doing so, you keep in view the relevant ethical, intercultural, and sustainable aspects.*
 
