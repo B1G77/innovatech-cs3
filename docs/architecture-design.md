@@ -230,7 +230,7 @@ I compared three other options. FreeIPA gives Linux a central login, but a Windo
 
 ### 6.1 NIST SP 800-207 tenets applied
 
-| Tenet (Rose et al., 2020) | How it is applied here |
+| Tenet | How it is applied here |
 |---|---|
 | All data sources and services are resources | Portal, API, Keycloak, desktops, database, cluster API: each has its own access check |
 | All communication is secured regardless of network location | HTTPS to CloudFront, TLS to RDS (`sslmode=require`), RDP only inside the VPN, SSM over HTTPS; the design does not treat the VPN as "trusted" |
