@@ -95,7 +95,7 @@ text_color: black
 
 # 5. My role in the group project ProfsTask
 
-Case Study 3 was individual work: I set the scope, the planning and every decision myself. In the group project ProfsTask I worked in Group 2 with Ibrahim, Mohammed, Keith and Konstantinos, coached by Raja, for the client Narrekappe B.V. There, Ibrahim leads the project and keeps the planning, and each member has one role. My role is Security Officer: I secure the credentials and access rights, harden the hypervisor, test the isolation between teams and write the security documentation for the client.
+Case Study 3 was individual work: I set the scope, the planning and every decision myself. In the group project ProfsTask I worked in Group 2 with Ibrahim, Mohammed, Keith and Konstantinos, coached by Raja, for the client Narrekappe B.V. There, Ibrahim leads the project and keeps the planning, and each member has one role. I am the Scrum master and the Security Officer. As Security Officer I secure the credentials and access rights, harden the hypervisor, test the isolation between teams and write the security documentation for the client.
 
 | What I did for the group | Why it matters for my development |
 |---|---|

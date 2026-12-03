@@ -74,11 +74,11 @@ AI complemented my work, and I reviewed all of its output myself before it went 
 
 I made the decisions: the hybrid platform on AWS and Fontys vSphere, k3s on EC2, taking over the office of Case Study 2, no domain name, management of the desktops through Systems Manager only, and no lock screen on the desktops.
 
-# 4. Group project ProfsTask: Security Officer in a team of five
+# 4. Group project ProfsTask: Scrum master and Security Officer in a team of five
 
 **The project.** In ProfsTask I worked in Group 2 with Ibrahim, Mohammed, Keith and Konstantinos, coached by Raja. Our client, Narrekappe B.V., wants a training environment where up to 30 security officers practise on deliberately vulnerable machines. One administrator manages the students, the machines and basic monitoring from one web portal. The teams must stay isolated from each other and from the management network, and at least five vulnerable machines must run at the same time on one older server.
 
-**How the team worked.** The Project Plan sets one main research question and eight sub-questions, ranks the requirements with MoSCoW and splits the work into six sprints of two weeks, each with a result we can demonstrate. It also lists the risks with a mitigation for each one. Every team member has one role. Ibrahim leads the project and designs the environment with Mohammed, Keith and Konstantinos are DevOps engineers, and I am the Security Officer: I secure the credentials and access rights, harden the hypervisor, test the isolation between teams and write the security documentation for the client. I took part in the meetings with the client and with our coach.
+**How the team worked.** The Project Plan sets one main research question and eight sub-questions, ranks the requirements with MoSCoW and splits the work into six sprints of two weeks, each with a result we can demonstrate. It also lists the risks with a mitigation for each one. Every team member has one role. Ibrahim leads the project and designs the environment with Mohammed. Keith and Konstantinos are DevOps engineers. I am the Scrum master and the Security Officer. As Security Officer I secure the credentials and access rights, harden the hypervisor, test the isolation between teams and write the security documentation for the client. I took part in the meetings with the client and with our coach.
 
 | Product | What I did | What it gave the team |
 |---|---|---|
