@@ -1,8 +1,9 @@
 ---
 title: LO1 Enhanced Interoperability: Evidence
 subtitle: Innovatech Case Study 3 · one hybrid platform from AWS to the office on Fontys vSphere, with one login for every application
-author: Gonçalo Garcia Queiroz Barradas (SN 5299543)
-date: 3 December 2026
+author: Gonçalo Barradas
+org: Fontys ICT
+date: 2 December 2026
 footer: Gonçalo Barradas
 code_font: Arial
 text_color: black

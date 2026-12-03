@@ -77,7 +77,7 @@ def borders(table):
 
 
 CODE_FONT = "Courier New"
-PLAIN = False  # front matter "text_color: black": every text run black, grey table headers
+PLAIN = False  # front matter "text_color: black": code and links in running text keep the text colour
 
 
 def ink(color):
@@ -122,7 +122,7 @@ def add_inline(par, text, size=None, bold_all=False, color=None):
         if bold_all:
             run.bold = True
         if color:
-            run.font.color.rgb = RGBColor.from_string(ink(color))
+            run.font.color.rgb = RGBColor.from_string(color)
 
 
 def new_document(meta):
@@ -139,7 +139,7 @@ def new_document(meta):
         pin_font(st, "Arial")
         st.font.size = Pt(size)
         st.font.bold = True
-        st.font.color.rgb = RGBColor.from_string(ink(color))
+        st.font.color.rgb = RGBColor.from_string(color)
         st.paragraph_format.space_before = Pt(14 if level == 1 else 10)
         st.paragraph_format.space_after = Pt(4)
     # title block
@@ -149,11 +149,11 @@ def new_document(meta):
         p = doc.add_paragraph()
         add_inline(p, meta["subtitle"], size=12, color=BLUE)
     p = doc.add_paragraph()
-    add_inline(p, f"{meta.get('author', '')} · Fontys ICT MA-NCA · {meta.get('date', '')}", size=9, color="666666")
+    add_inline(p, f"{meta.get('author', '')} · {meta.get('org', 'Fontys ICT MA-NCA')} · {meta.get('date', '')}", size=9, color="666666")
     footer = sec.footer.paragraphs[0]
     footer.text = meta.get("footer") or f"{meta.get('title', '')} — {meta.get('author', '')}"
     footer.runs[0].font.size = Pt(8)
-    footer.runs[0].font.color.rgb = RGBColor.from_string(ink("888888"))
+    footer.runs[0].font.color.rgb = RGBColor.from_string("888888")
     return doc
 
 
@@ -165,7 +165,7 @@ def add_table(doc, rows):
     borders(table)
     for i, text in enumerate(header):
         cell = table.rows[0].cells[i]
-        shade(cell, "D9D9D9" if PLAIN else NAVY)
+        shade(cell, NAVY)
         cell.paragraphs[0].text = ""
         add_inline(cell.paragraphs[0], text, size=8.5, bold_all=True, color="FFFFFF")
     for r, row in enumerate(body, start=1):
