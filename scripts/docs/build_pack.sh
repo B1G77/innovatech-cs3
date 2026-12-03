@@ -28,7 +28,7 @@ git ls-files --cached --others --exclude-standard | grep -v -E '^(docs|scripts/d
 # Deliverables, in Canvas order (names in scripts/docs/build_docs.py).
 names=(analysis-requirements architecture-design parts/automation parts/identity parts/iam
   parts/edge-and-desktop parts/api parts/logging parts/monitoring test-plan
-  security-implementation-report runbooks cost-report licensing ai-usage-log)
+  security-implementation-report runbooks cost-report licensing)
 if grep -v -E '^(#|---|title:|author:|date:|\s*$)' docs/reflection.md | grep -q .; then
   names+=(reflection)
 fi

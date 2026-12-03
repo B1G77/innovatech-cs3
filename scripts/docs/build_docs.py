@@ -42,7 +42,7 @@ DELIVERABLES = {
     "cost-report": "Innovatech CS3 - 13 Cost Management Report",
     "licensing": "Innovatech CS3 - 14 Licensing and Pay-per-use",
     "ai-usage-log": "Innovatech CS3 - 15 AI Usage Log",
-    "reflection": "Innovatech CS3 - 16 Individual Reflection",
+    "reflection": "Innovatech CS3 - 15 Individual Reflection",
     "review-and-demo": "Innovatech CS3 - Review, demo and how it works",
     "demo-guide": "Innovatech CS3 - Demo guide",
     # Portflow: one evidence document per learning outcome, and the collection description.

@@ -39,7 +39,7 @@ After the review of 2 December I revised the design: Keycloak writes each employ
 | 2 | Configured identity provider | 04 Identity Provider Configuration; `1 Code/k8s/identity` |
 | 2 | Device management configuration | 11 Security Implementation Report, section 3 (enrolment, baseline, application policy per role); runbook R6 in 12; `1 Code/ansible`, `1 Code/terraform/office` |
 | 2 | IAM implementation report | 05 IAM Implementation Report |
-| 2 | Reflection on planning and progress | 16 Individual Reflection, section 2 |
+| 2 | Reflection on planning and progress | 15 Individual Reflection, section 2 |
 | 3 | Self-service portal (MVP) on a container platform | `1 Code/app`, `1 Code/k8s/portal`; shown live in the demo |
 | 3 | Orchestration files | `1 Code/k8s` |
 | 3 | API documentation | 07 API Documentation |
@@ -50,7 +50,7 @@ After the review of 2 December I revised the design: Keycloak writes each employ
 | 4 | Final operational documentation | 12 Operational Documentation and Runbooks (runbooks R1 to R11); the architecture overview is 02, the security configuration guide is section 9 of 11, the cost report is 13 |
 | 4 | Final cost management report | 13 Cost Management Report, with the price list in 14 Licensing and Pay-per-use |
 | 2 to 4 | Updated and exported Git repository | `4 Git repository` |
-| 4 | Individual reflection | 16 Individual Reflection |
+| 4 | Individual reflection | 15 Individual Reflection |
 | 4 | Final presentation | Given live in the final session |
 
 ## 4. Where to start reading
