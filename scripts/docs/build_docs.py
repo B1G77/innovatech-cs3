@@ -13,7 +13,7 @@ from pathlib import Path
 
 from docx import Document
 from docx.enum.table import WD_TABLE_ALIGNMENT
-from docx.enum.text import WD_ALIGN_PARAGRAPH
+from docx.enum.text import WD_ALIGN_PARAGRAPH, WD_TAB_ALIGNMENT
 from docx.image.image import Image as DocxImage
 from docx.oxml import OxmlElement
 from docx.oxml.ns import qn
@@ -78,6 +78,7 @@ def borders(table):
 
 
 CODE_FONT = "Courier New"
+TEXT_WIDTH = 6.9  # inches between the margins
 PLAIN = False  # front matter "text_color: black": code and links in running text keep the text colour
 
 
@@ -161,7 +162,11 @@ def new_document(meta):
     p._p.get_or_add_pPr().append(pbdr)
     # footer: the name on the left, the page number on the right
     footer = sec.footer.paragraphs[0]
-    footer.text = (meta.get("footer") or f"{meta.get('title', '')} — {meta.get('author', '')}") + "\t\tPage "
+    footer.text = (meta.get("footer") or f"{meta.get('title', '')} — {meta.get('author', '')}") + "\tPage "
+    tabs = footer.paragraph_format.tab_stops  # one right tab at the margin replaces the style's centre and right tabs
+    for pos in (3.25, 6.5):
+        tabs.add_tab_stop(Inches(pos), WD_TAB_ALIGNMENT.CLEAR)
+    tabs.add_tab_stop(Inches(TEXT_WIDTH), WD_TAB_ALIGNMENT.RIGHT)
     page = OxmlElement("w:fldSimple")
     page.set(qn("w:instr"), "PAGE")
     run = OxmlElement("w:r")
@@ -181,8 +186,6 @@ def new_document(meta):
         r.font.color.rgb = RGBColor.from_string("888888")
     return doc
 
-
-TEXT_WIDTH = 6.9  # inches between the margins
 
 
 def plain_len(text):
@@ -286,11 +289,12 @@ def convert(md_path, out_dir):
             img = (md_path.parent / m.group(2)).resolve()
             if img.exists():
                 # Size by the real pixels (about 150 per inch), so a small crop is not blown up,
-                # between 3.2 inches and the text width, and at most 4.6 inches tall.
+                # between 3.2 inches and the text width, and at most 4.6 inches tall (6 for portrait shots).
                 px = DocxImage.from_file(str(img)).px_width
                 pic = doc.add_picture(str(img), width=Inches(min(6.7, max(3.2, px / 150))))
-                if pic.height > Inches(4.6):
-                    pic.width, pic.height = int(pic.width * Inches(4.6) / pic.height), Inches(4.6)
+                cap_h = Inches(6.0 if pic.height > pic.width else 4.6)  # portrait shots may use more height
+                if pic.height > cap_h:
+                    pic.width, pic.height = int(pic.width * cap_h / pic.height), cap_h
                 doc.paragraphs[-1].alignment = WD_ALIGN_PARAGRAPH.CENTER
                 doc.paragraphs[-1].paragraph_format.keep_with_next = True  # picture and caption stay together
                 doc.paragraphs[-1].paragraph_format.space_before = Pt(6)
