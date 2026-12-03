@@ -29,7 +29,7 @@ text_color: black
 
 # 1. Research and analysis
 
-My analysis found three security problems in the old process. Rights depend on what someone remembers, not on a role. Offboarding is forgotten or incomplete, so accounts stay active after someone leaves, and that is the main security risk in the case. And nobody can see who changed what. The case asks for a solution built on Zero Trust, with hardened devices, separated network segments, strict firewall rules and role-based access. I used NIST SP 800-207 as the frame: the network location gives no trust, access is decided per session, and the decision looks at the user and at the state of the device (Rose et al., 2020).
+My analysis found three security problems in the old process. Rights depend on what someone remembers, not on a role. Offboarding is forgotten or incomplete, so accounts stay active after someone leaves, and that is the main security risk in the case. And nobody can see who changed what. The case asks for a solution built on Zero Trust, with hardened devices, separated network segments, strict firewall rules and role-based access. I used NIST SP 800-207 as the frame: the network location gives no trust, access is decided per session, and the decision looks at the user and at the state of the device.
 
 | Question | Options I compared | Choice | Why |
 |---|---|---|---|
@@ -48,7 +48,7 @@ My analysis found three security problems in the old process. Rights depend on w
 | Office | fw01 releases a desktop from quarantine only after its checks pass, and each desktop has its own firewall | Drop |
 | Identity | Four groups: hr, developer, finance and it-admin. A one-time code for every account, and access tokens that expire after 5 minutes | No access |
 
-**GDPR by design.** I applied three GDPR principles: collect only what is needed, keep it only as long as needed, and keep it in the EU (European Parliament & Council of the European Union, 2016). The employee table holds only the six fields the case asks for, plus two timestamps. The services and the database run in Frankfurt and the desktops in the Fontys netlab. CloudFront may also serve users from edge locations in North America. Before a log line leaves the cluster, Fluent Bit hides the part of each e-mail address before the @. A scheduled job anonymises the records of offboarded employees after 30 days.
+**GDPR by design.** I applied three GDPR principles: collect only what is needed, keep it only as long as needed, and keep it in the EU. The employee table holds only the six fields the case asks for, plus two timestamps. The services and the database run in Frankfurt and the desktops in the Fontys netlab. CloudFront may also serve users from edge locations in North America. Before a log line leaves the cluster, Fluent Bit hides the part of each e-mail address before the @. A scheduled job anonymises the records of offboarded employees after 30 days.
 
 # 3. Realization and tests
 

@@ -50,7 +50,7 @@ All services run in AWS in Frankfurt. The office keeps its own two networks behi
 | Connection | How | What goes over it |
 |---|---|---|
 | Browser to the platform | HTTPS to CloudFront, which forwards to the load balancer and the cluster | The portal, the login page, the desktops and Grafana |
-| Applications to Keycloak | OpenID Connect, the standard login protocol (Sakimura et al., 2014) | Login tokens with the user's role |
+| Applications to Keycloak | OpenID Connect, the standard login protocol | Login tokens with the user's role |
 | Applications and workflows to the database | PostgreSQL over an encrypted connection | Employees, the audit log and the login data |
 | Workflows to Keycloak and Guacamole | Their API, inside the AWS network | Create or disable users and desktop connections |
 | Workflows to the office | Systems Manager commands; the office machines connect out, nothing connects in | Build a desktop, open or close its quarantine |

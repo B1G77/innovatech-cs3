@@ -16,7 +16,7 @@ The problem:
 - **New applications should run in containers**, starting with an HR application in which HR starts onboarding and offboarding itself.
 - **GDPR** applies to all employee data, and **cost** must stay visible and under control.
 
-In CS3 I answer this with an automated, auditable employee lifecycle, an HR portal on Kubernetes and a workstation per employee. The platform builds and hardens each workstation without manual steps and installs the applications of the employee's role. Zero Trust applies to all of it (Fontys ICT, 2026b).
+In CS3 I answer this with an automated, auditable employee lifecycle, an HR portal on Kubernetes and a workstation per employee. The platform builds and hardens each workstation without manual steps and installs the applications of the employee's role. Zero Trust applies to all of it.
 
 ## 2. Assumptions
 

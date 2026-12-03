@@ -17,9 +17,9 @@ text_color: black
 
 # 1. Research before the design
 
-I sorted my research by the strategies of the DOT framework (HBO-i, 2018). In the library I read the assignment and the official documentation of k3s, Kubernetes, Amazon RDS and NIST SP 800-207. In the field I tested the Fontys sandbox with a script that only reads, and it showed that Fontys blocks EKS. In a workshop I compared four platform options and chose k3s on EC2. In the lab I tested the requirements on the live platform with a test plan of 50 cases and 81 automatic checks.
+I sorted my research by the strategies of the DOT framework. In the library I read the assignment and the official documentation of k3s, Kubernetes, Amazon RDS and NIST SP 800-207. In the field I tested the Fontys sandbox with a script that only reads, and it showed that Fontys blocks EKS. In a workshop I compared four platform options and chose k3s on EC2. In the lab I tested the requirements on the live platform with a test plan of 50 cases and 81 automatic checks.
 
-The sandbox blocks the AWS pricing service as well. I took every price in the cost report and in the licensing overview from the public AWS price list (Amazon Web Services, 2026).
+The sandbox blocks the AWS pricing service as well. I took every price in the cost report and in the licensing overview from the public AWS price list.
 
 # 2. Professional products
 
