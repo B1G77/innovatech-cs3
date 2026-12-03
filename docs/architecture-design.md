@@ -22,7 +22,6 @@ The solution has two locations. **AWS (eu-central-1)** runs everything that can 
 | Database | Amazon RDS for PostgreSQL 18, gp2, in its own persistent Terraform root |
 | Logs / metrics / cost | Fluent Bit → CloudWatch Logs; Prometheus + Grafana; Budgets + Cost Explorer |
 | Workstations | VMs on vSphere: Windows 10 for HR and Finance, Ubuntu Desktop 24.04 for Developer and IT. mgmt01 clones them and joins them to the domain; SSM State Manager applies the baseline (Ansible on Ubuntu, PowerShell on Windows) |
-| Flavor | None, confirmed: I spend all my time on the core assignment |
 
 ## 2. Platform choice
 

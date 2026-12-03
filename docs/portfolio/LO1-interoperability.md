@@ -108,8 +108,6 @@ All services run in AWS in Frankfurt. The office keeps its own two networks behi
 
 **What I did.** Guacamole connects to the desktop over remote desktop on port 3389. Three layers limit that connection. In the cluster, a network rule lets Guacamole reach only the desktop network. On each desktop, the firewall accepts remote desktop only from the cluster. fw01 opens the connection only after the desktop's security settings have passed.
 
-![HR's Windows 10 desktop ws-1 in the browser](img/lo1-desktop-hr.png)
-
 **What it proves.** Each employee reaches only their own desktop, IT included. A direct link to another employee's desktop opens nothing, and another desktop or mgmt01 cannot connect to a desktop either. In the final setup, HR uses ws-1 and Finance ws-3 on Windows 10, and Developer uses ws-2 and IT Admin ws-4 on Ubuntu.
 
 # 4. What I learned
