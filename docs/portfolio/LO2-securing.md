@@ -70,6 +70,8 @@ My analysis found three security problems in the old process. Rights depend on w
 
 **What I did.** The automatic script checks the addresses, the firewall groups and a database test from two namespaces. I also tried SSH to fw01 from the lab VPN, the management network and a desktop. I tried remote desktop and SSH to a desktop from another desktop and from mgmt01, and I requested the internal pages through CloudFront.
 
+![The three cluster servers in EC2: no public IPv4 address, no public DNS name and no Elastic IP](img/lo2-no-public-ip.png)
+
 **What it proves.** The servers and the office machines have private addresses only, the database is not public, and no firewall group lets in the whole internet. The same database test works from the portal's namespace and gets no answer from the test namespace. fw01 accepted SSH from the lab VPN and the management network, and refused a desktop and a cluster node. Another desktop and mgmt01 could not connect to a desktop, and the admin and metrics pages returned 403 from the internet.
 
 ## 2.4 Quarantine until the security settings pass
@@ -89,6 +91,8 @@ My analysis found three security problems in the old process. Rights depend on w
 ## 2.6 GDPR and the work-file archive
 
 **What I did.** I set the offboarding date of one record 31 days back and ran the anonymisation job by hand. A test pod wrote an invented e-mail address to its log. For the archive, I put a document with a known checksum on a desktop, offboarded the employee, restored the archive and tried to attack the archive store on srv01.
+
+![Desktop sign-ins in CloudWatch: the part of the e-mail address before the @ is masked in every line](img/lo2-masked-email.png)
 
 **What it proves.** Only the old record was anonymised, and its Keycloak user was deleted; the other records kept their values. CloudWatch shows the address as ***@innovatech.test, never in full. The archive is encrypted with age before it reaches the disk of mgmt01, and srv01 keeps it unchangeable for 90 days. Reading it back, opening a shell and deleting it with the upload key all failed. Even root got "Operation not permitted", and the restored document had the same checksum.
 

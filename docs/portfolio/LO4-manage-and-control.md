@@ -61,6 +61,8 @@ All software in the cluster and on the Ubuntu desktops is free to use, under dif
 
 **What I did.** Fluent Bit runs on all three nodes. It sends the container logs, the node journal and the Kubernetes audit log to CloudWatch, with a retention on every log group. A test pod in the check script writes an invented address to its log, and the check passes only when CloudWatch holds the masked form and no full copy. With the IT test account I also traced one employee from start to end. The audit log shows each step with the HR requester, the workflow, the time and the result, and each run leads to Step Functions and to the matching CloudTrail events.
 
+![The log groups in CloudWatch, each with its own retention](img/lo4-log-groups.png)
+
 ![The audit log as IT: who did what, to which employee, and when](img/lo4-audit-log.png)
 
 **What it proves.** An admin finds the logs of the cluster and of AWS in one place. The drop logs of fw01 and the desktops stay on those machines. The masking happens on the node, before a record reaches AWS. Every lifecycle run can be traced from the HR request to the AWS API call, which is the accountability the GDPR asks for. One related leak came up: the portal access log kept the login codes from the sign-in redirects. After the fix, 35 sign-in lines over 24 hours contained none.
@@ -71,11 +73,15 @@ All software in the cluster and on the Ubuntu desktops is free to use, under dif
 
 ![The HR portal dashboard in Grafana with 10 users at the same time](../evidence/2026-11-29-session/T-MON-03-innovatech-portal.png)
 
+![The cluster health dashboard: three nodes ready, no pod down and no alert firing](img/lo4-grafana-cluster.png)
+
 **What it proves.** An operator sees the health of the portal and of the cluster on two screens. During the test Grafana itself ran out of memory and answered with errors. I raised its memory limit from 256 to 768 MiB, and it now settles at about 320 MiB.
 
 ## 4.3 Alerts reach a person
 
 **What I did.** I scaled the production portal to zero. The PortalDown alert became pending after about 1 minute and fired after about 3 minutes. When I scaled back to two pods, it cleared 30 seconds later. I also forced the CloudWatch alarm for unhealthy load balancer targets.
+
+![The eight CloudWatch alarms, all back in the OK state](img/lo4-alarms.png)
 
 **What it proves.** SNS delivered the alarm, and the e-mail arrived in the inbox. The CloudWatch path does not depend on the cluster, so it also works when the cluster is down. The first e-mail test could not run, because I had not confirmed the e-mail subscription yet. The check script now tests for a confirmed subscription on every run.
 
@@ -84,6 +90,8 @@ All software in the cluster and on the Ubuntu desktops is free to use, under dif
 **What I did.** The monthly budget is 50 USD, with notices at 50, 80 and 100 % of the actual spend and at 100 % of the forecast, all sent to the same SNS topic. In Cost Explorer the charges per service added up to the account total. In the period when only Case Study 3 ran, the account cost 2.57 USD. Based on the CPU and memory each namespace reserves, production and acceptance each take about 7.2 % of the node cost, and monitoring alone about 39 %. After the destroy script, no servers, NAT gateway, load balancer or public address were left, and the database was stopped 6 minutes after the destroy started.
 
 ![The budget in the final month: 15.61 USD spent, and a forecast above 50 USD because the platform now runs day and night until delivery](img/lo4-budget.png)
+
+![Cost per service in the final month: the servers and the network make up most of the 15.61 USD](img/lo4-cost-per-service.png)
 
 **What it proves.** Cost is visible per service and per environment, and a session leaves only the permanent parts running: the VPN and the stopped database cost about 1.30 USD per day. One part is still open: the account spend of 103.51 USD went over the budget because of Case Study 2, which ran in the same account before Case Study 3. The destroy test also found a gap: CloudFront kept pointing at the deleted load balancer, and the destroy script now resets it.
 
