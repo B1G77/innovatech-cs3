@@ -15,17 +15,13 @@ text_color: black
 
 **Learning outcome.** *Both individually and in teams, you apply a relevant methodological approach used in the professional field to formulate project goals, involve stakeholders, conduct applied research, provide advice, make decisions, and deliver reports. In doing so, you keep in view the relevant ethical, intercultural, and sustainable aspects.*
 
-# 1. Research and analysis
-
-## 5.1 Research before the design
+# 1. Research before the design
 
 I sorted my research by the strategies of the DOT framework (HBO-i, 2018). In the library I read the assignment and the official documentation of k3s, Kubernetes, Amazon RDS and NIST SP 800-207. In the field I tested the Fontys sandbox with a script that only reads, and it showed that Fontys blocks EKS. In a workshop I compared four platform options and chose k3s on EC2. In the lab I tested the requirements on the live platform with a test plan of 50 cases and 81 automatic checks.
 
 The sandbox blocks the AWS pricing service as well. I took every price in the cost report and in the licensing overview from the public AWS price list (Amazon Web Services, 2026).
 
 # 2. Professional products
-
-## 5.2 One product for each deliverable
 
 ![The architecture diagram, drawn from code](../diagrams/architecture.png)
 
@@ -48,15 +44,15 @@ The demo guide lists the four demo employees, one for each role, the pages to op
 
 # 3. Way of working
 
-## 5.3 Version control
+## 3.1 Version control
 
 Each commit message says what changed and why, for example "no SSH on workstations, management through Systems Manager only". The repository is on GitHub. The security configuration guide states the rule I follow: every setting lives in Git, and I change it there and never on the machine itself, because Systems Manager and the deploy scripts overwrite local changes.
 
-## 5.4 Quality checks on every push
+## 3.2 Quality checks on every push
 
 The pipeline runs on every push and pull request. It runs the 66 unit tests of the portal and the 49 of the workflow functions, checks the format and the validity of every Terraform part, and builds the portal image. Only a push to the main branch sends the image to the registry, tagged with the commit ID, and every external action is pinned to a fixed version. On the live platform, one script runs 81 checks, and the last full run passed all of them.
 
-## 5.5 Security of my own work
+## 3.3 Security of my own work
 
 - No secret is stored in Git. The ignore file excludes the Terraform state and variable files, and the check script searches the code for passwords on every run.
 - The passwords live in AWS Secrets Manager. The deploy scripts pass them to Kubernetes without writing them to disk.
@@ -67,13 +63,13 @@ The pipeline runs on every push and pull request. It runs the 66 unit tests of t
 
 **Ethics and cost.** Innovatech has no real employees, so I built and tested with invented people only, and no personal data went into AI prompts. A daily job anonymises the records of leavers after 30 days; I started it by hand in a test, and it changed only the old record. To limit cost, the cluster, the NAT gateway and the load balancer exist only during a working session, and the database stops after each one. For the final tests and the demo I decided to keep the platform running until delivery.
 
-## 5.6 Honest reporting
+## 3.4 Honest reporting
 
 I report failures next to successes. The test plan counts only the cases I ran: 47 passed and 3 passed in part, and each result says which part is open. The cost test stays partly passed, because Case Study 2 pushed the account spend over the budget. All 26 problems are fixed, and the test plan says that two of them are retested only in part, because their trigger depends on timing. The Security Implementation Report lists five risks I accepted, such as the unencrypted step between CloudFront and the load balancer, each with its future work.
 
 A demo rehearsal in the browser found a problem that no automatic check saw: the desktop locked itself and asked for a password the employee never receives. I turned the lock screen off and retested it. When my own notes were wrong, I corrected them in the open. A first note said that the portal used the database master login. When I checked it in the cluster, the portal already used its own limited database account, and I corrected the problem log.
 
-## 5.7 Use of AI
+## 3.5 Use of AI
 
 AI complemented my work, and I reviewed all of its output myself before it went into the platform or a document. I used Claude Code for research, code, text and test runs, and Codex for independent reviews. Every other deliverable opens with this statement, and the AI usage log has a row for each session with the date, the tool, what I asked, what came back and the zone of the Fontys AI policy.
 
@@ -83,9 +79,7 @@ AI complemented my work, and I reviewed all of its output myself before it went 
 
 I made the decisions: the hybrid platform on AWS and Fontys vSphere, k3s on EC2, taking over the office of Case Study 2, no domain name, management of the desktops through Systems Manager only, and no lock screen on the desktops.
 
-# 4. Group project ProfsTask
-
-## 5.8 Security Officer in a team of five
+# 4. Group project ProfsTask: Security Officer in a team of five
 
 **The project.** In ProfsTask I worked in Group 2 with Ibrahim, Mohammed, Keith and Konstantinos, coached by Raja. Our client, Narrekappe B.V., wants a training environment where up to 30 security officers practise on deliberately vulnerable machines. One administrator manages the students, the machines and basic monitoring from one web portal. The teams must stay isolated from each other and from the management network, and at least five vulnerable machines must run at the same time on one older server.
 

@@ -14,6 +14,7 @@ from pathlib import Path
 from docx import Document
 from docx.enum.table import WD_TABLE_ALIGNMENT
 from docx.enum.text import WD_ALIGN_PARAGRAPH
+from docx.image.image import Image as DocxImage
 from docx.oxml import OxmlElement
 from docx.oxml.ns import qn
 from docx.shared import Inches, Pt, RGBColor
@@ -140,9 +141,10 @@ def new_document(meta):
         st.font.size = Pt(size)
         st.font.bold = True
         st.font.color.rgb = RGBColor.from_string(color)
-        st.paragraph_format.space_before = Pt(14 if level == 1 else 10)
+        st.paragraph_format.space_before = Pt(16 if level == 1 else 10)
         st.paragraph_format.space_after = Pt(4)
-    # title block
+        st.paragraph_format.keep_with_next = True  # never a heading alone at the foot of a page
+    # title block, closed by a thin rule
     p = doc.add_paragraph()
     add_inline(p, meta.get("title", ""), size=22, bold_all=True, color=NAVY)
     if meta.get("subtitle"):
@@ -150,11 +152,58 @@ def new_document(meta):
         add_inline(p, meta["subtitle"], size=12, color=BLUE)
     p = doc.add_paragraph()
     add_inline(p, f"{meta.get('author', '')} · {meta.get('org', 'Fontys ICT MA-NCA')} · {meta.get('date', '')}", size=9, color="666666")
+    p.paragraph_format.space_after = Pt(10)
+    pbdr = OxmlElement("w:pBdr")
+    bottom = OxmlElement("w:bottom")
+    for k, v in (("val", "single"), ("sz", "6"), ("space", "6"), ("color", BORDER)):
+        bottom.set(qn(f"w:{k}"), v)
+    pbdr.append(bottom)
+    p._p.get_or_add_pPr().append(pbdr)
+    # footer: the name on the left, the page number on the right
     footer = sec.footer.paragraphs[0]
-    footer.text = meta.get("footer") or f"{meta.get('title', '')} — {meta.get('author', '')}"
-    footer.runs[0].font.size = Pt(8)
-    footer.runs[0].font.color.rgb = RGBColor.from_string("888888")
+    footer.text = (meta.get("footer") or f"{meta.get('title', '')} — {meta.get('author', '')}") + "\t\tPage "
+    page = OxmlElement("w:fldSimple")
+    page.set(qn("w:instr"), "PAGE")
+    run = OxmlElement("w:r")
+    rpr = OxmlElement("w:rPr")  # same size and grey as the rest of the footer
+    for tag, val in (("w:color", "888888"), ("w:sz", "16")):
+        e = OxmlElement(tag)
+        e.set(qn("w:val"), val)
+        rpr.append(e)
+    run.append(rpr)
+    t = OxmlElement("w:t")
+    t.text = "1"
+    run.append(t)
+    page.append(run)
+    footer._p.append(page)
+    for r in footer.runs:
+        r.font.size = Pt(8)
+        r.font.color.rgb = RGBColor.from_string("888888")
     return doc
+
+
+TEXT_WIDTH = 6.9  # inches between the margins
+
+
+def plain_len(text):
+    """Visible length of a cell, without Markdown markup and link targets."""
+    text = re.sub(r"\[([^\]]+)\]\([^)]+\)", r"\1", text)
+    return len(re.sub(r"[*`]", "", text))
+
+
+def column_widths(header, body):
+    """Shares the text width by content: long columns get more room, short ones at least 0.6 inch."""
+    weights = []
+    for i, h in enumerate(header):
+        longest = max([plain_len(h)] + [plain_len(r[i]) for r in body if i < len(r)])
+        weights.append(min(longest, 90) ** 0.75 + 2)
+    widths = [TEXT_WIDTH * w / sum(weights) for w in weights]
+    short = [i for i, w in enumerate(widths) if w < 0.6]
+    if short:
+        spare = TEXT_WIDTH - 0.6 * len(short)
+        rest = sum(w for i, w in enumerate(widths) if i not in short)
+        widths = [0.6 if i in short else w * spare / rest for i, w in enumerate(widths)]
+    return widths
 
 
 def add_table(doc, rows):
@@ -162,7 +211,20 @@ def add_table(doc, rows):
     header, body = cells[0], [r for r in cells[2:]]
     table = doc.add_table(rows=1 + len(body), cols=len(header))
     table.alignment = WD_TABLE_ALIGNMENT.CENTER
+    table.autofit = False
     borders(table)
+    margins = OxmlElement("w:tblCellMar")  # a little air around the text in every cell
+    for edge, twips in (("top", 45), ("bottom", 45), ("left", 90), ("right", 90)):
+        e = OxmlElement(f"w:{edge}")
+        e.set(qn("w:w"), str(twips))
+        e.set(qn("w:type"), "dxa")
+        margins.append(e)
+    table._tbl.tblPr.append(margins)
+    widths = column_widths(header, body)
+    for col, w in zip(table.columns, widths):
+        col.width = Inches(w)
+        for cell in col.cells:
+            cell.width = Inches(w)
     tr_pr = table.rows[0]._tr.get_or_add_trPr()  # header row: never split, repeat on each page
     for tag in ("w:cantSplit", "w:tblHeader"):
         tr_pr.append(OxmlElement(tag))
@@ -171,6 +233,7 @@ def add_table(doc, rows):
         shade(cell, NAVY)
         cell.paragraphs[0].text = ""
         cell.paragraphs[0].paragraph_format.keep_with_next = True
+        cell.paragraphs[0].paragraph_format.space_after = Pt(0)
         add_inline(cell.paragraphs[0], text, size=8.5, bold_all=True, color="FFFFFF")
     for r, row in enumerate(body, start=1):
         for i in range(len(header)):
@@ -178,6 +241,7 @@ def add_table(doc, rows):
             if r % 2 == 0:
                 shade(cell, PALE)
             cell.paragraphs[0].text = ""
+            cell.paragraphs[0].paragraph_format.space_after = Pt(0)
             add_inline(cell.paragraphs[0], row[i] if i < len(row) else "", size=8.5)
     doc.add_paragraph()
 
@@ -221,13 +285,21 @@ def convert(md_path, out_dir):
         elif m := re.match(r"^!\[([^\]]*)\]\(([^)]+)\)", line):
             img = (md_path.parent / m.group(2)).resolve()
             if img.exists():
-                pic = doc.add_picture(str(img), width=Inches(6.7))
-                if pic.height > Inches(6.5):  # tall shots: cap height so they share a page
-                    pic.width, pic.height = int(pic.width * Inches(6.5) / pic.height), Inches(6.5)
+                # Size by the real pixels (about 150 per inch), so a small crop is not blown up,
+                # between 3.2 inches and the text width, and at most 4.6 inches tall.
+                px = DocxImage.from_file(str(img)).px_width
+                pic = doc.add_picture(str(img), width=Inches(min(6.7, max(3.2, px / 150))))
+                if pic.height > Inches(4.6):
+                    pic.width, pic.height = int(pic.width * Inches(4.6) / pic.height), Inches(4.6)
                 doc.paragraphs[-1].alignment = WD_ALIGN_PARAGRAPH.CENTER
+                doc.paragraphs[-1].paragraph_format.keep_with_next = True  # picture and caption stay together
+                doc.paragraphs[-1].paragraph_format.space_before = Pt(6)
                 cap = doc.add_paragraph()
                 add_inline(cap, m.group(1), size=8.5, color="666666")
+                for r in cap.runs:
+                    r.italic = True
                 cap.alignment = WD_ALIGN_PARAGRAPH.CENTER
+                cap.paragraph_format.space_after = Pt(10)
         elif line.strip() == "---":
             pass  # horizontal rule: the headings already separate sections
         elif m := re.match(r"^(\s*)([-*]|\d+\.) (.*)", line):

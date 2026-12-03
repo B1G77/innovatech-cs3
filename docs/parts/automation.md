@@ -11,7 +11,7 @@ I built the lifecycle workflows to implement Architecture Design §8 and the req
 
 Code: `lambdas/` (Python), `terraform/lifecycle/` (Lambdas, state machines, schedules), hooks `scripts/{deploy,destroy,verify}.d/60-lifecycle.sh`.
 
-## How a request becomes a workflow
+## 1. How a request becomes a workflow
 
 The portal holds no AWS credentials. HR writes a row in `employees` with status `onboarding` or `offboarding`, plus an audit row. The **poller** Lambda runs every minute, reads those rows as the database role `hr_app` over TLS, and starts the matching state machine:
 
@@ -24,7 +24,7 @@ The execution name makes the poller idempotent. While an execution runs, Step Fu
 
 The execution input holds the employee id and the test flag only: `{"employee_id": 42, "dry_run_office": false}`. Each Lambda reads the name and e-mail from the database itself, so no personal data lands in the execution history.
 
-## Onboarding, step by step
+## 2. Onboarding, step by step
 
 | Step | What happens | Done by |
 |---|---|---|
@@ -40,7 +40,7 @@ The execution input holds the employee id and the test flag only: `{"employee_id
 
 A Lambda never sleeps while it waits. It sends the command and returns the command id; a Wait state in the state machine does the waiting. You see each loop in the execution graph, and Lambda bills the seconds of each call without the minutes of waiting.
 
-## First login
+## 3. First login
 
 The realm has no mail server, so Keycloak cannot send an invitation link. CreateIdentity gives each new user a random 24-character temporary password instead and stores it as `{"password": ...}` in the secret `innovatech-cs3/initial-password/<id>`. The secret holds no e-mail; the employee id in its name is enough for IT.
 
@@ -50,7 +50,7 @@ The realm has no mail server, so Keycloak cannot send an invitation link. Create
 
 A re-run of CreateIdentity issues a new temporary password only while the user still has the UPDATE_PASSWORD action, so it never resets a password the employee already chose.
 
-## Offboarding, step by step
+## 4. Offboarding, step by step
 
 | Step | What happens | Done by |
 |---|---|---|
@@ -66,7 +66,7 @@ A re-run of CreateIdentity issues a new temporary password only while the user s
 
 Access ends at DisableIdentity, at most about one minute after HR submits the request (poller interval plus one Lambda call). Keycloak access tokens live 5 minutes, and the portal checks the employee status on each request, so the 5-minute target of NFR-12 holds. Each step treats "already gone" as done, so you can run an offboarding again after a failure.
 
-## The Lambdas
+## 5. The Lambdas
 
 All six functions share one code package (`lambdas/build.sh` builds `lambdas/.build/lifecycle.zip`). Each has its own IAM role with only the calls it makes.
 
@@ -85,7 +85,7 @@ The `office` Lambda builds each shell command itself from checked values: the em
 
 All Lambdas run in the app subnets with the security group `innovatech-cs3-lambda`. That group allows HTTP to Traefik on the nodes, PostgreSQL to the database, and HTTPS to AWS APIs through the NAT gateway. The database connection checks the RDS certificate against the eu-central-1 CA bundle that ships in the package.
 
-## Failure handling
+## 6. Failure handling
 
 Each task has a Retry for Lambda service errors and for `TransientError` (network errors and HTTP 5xx from Keycloak or Guacamole): 4 attempts, 5 s apart, doubling. Any other error goes to the Catch, which stores the name of the failed step in the variable `failed_step` and moves to RecordFailure:
 
@@ -97,7 +97,7 @@ In the Step Functions console the failed step shows red, followed by RecordFailu
 
 The state machines stop after 2 hours at the latest. A workstation takes 5 to 15 minutes in the usual case, plus the baseline, which stays inside the 30-minute target of NFR-11. The execution time in the console is the measurement.
 
-## Traceability (FR-11, NFR-13)
+## 7. Traceability (FR-11, NFR-13)
 
 You can follow one run end to end through three records that point at each other:
 
@@ -105,7 +105,7 @@ You can follow one run end to end through three records that point at each other
 - Step Functions execution history: input, each state, each retry and error, kept for 90 days.
 - CloudTrail: the SSM, Secrets Manager and Step Functions API calls of each Lambda role.
 
-## GDPR anonymisation (FR-13)
+## 8. GDPR anonymisation (FR-13)
 
 The `anonymise` Lambda runs daily at 06:00 UTC and once at each session start. The deploy hook invokes it then, because the database is stopped between sessions. It selects rows with status `offboarded`, `updated_at` older than 30 days (`retention_days`), and an e-mail that does not start with `anonymised-`. For each row it:
 
@@ -115,7 +115,7 @@ The `anonymise` Lambda runs daily at 06:00 UTC and once at each session start. T
 
 Id, department, role and the audit trail stay, so counts and history still work. If Keycloak fails for a row, the Lambda leaves that row unchanged and the next run tries again. The `hr_app` role has no DELETE right, so anonymisation updates rows and never removes them.
 
-## Test mode
+## 9. Test mode
 
 The Terraform variable `dry_run_office` sets the value the poller passes to each execution. Its default is `false` since 30 November 2026, when mgmt01, fw01 and Guacamole all worked. With `dry_run_office = true`, both state machines run Start, the Keycloak step, the status change, the audit rows and the alert, and skip the office and Guacamole steps; apply `terraform/lifecycle` after a change. You can also start an execution by hand with either value:
 
@@ -127,7 +127,7 @@ aws stepfunctions start-execution --name manual-42-$(date +%s) \
 
 The Start step refuses a row whose status does not match, so set the row to `onboarding` first (through the portal).
 
-## How to build, deploy and test
+## 10. How to build, deploy and test
 
 | Task | Command |
 |---|---|
@@ -140,7 +140,7 @@ The Start step refuses a row whose status does not match, so set the row to `onb
 
 The tests use invented persons at `innovatech.test` and fake AWS, database and HTTP clients. They cover idempotent execution names, the Keycloak create and disable paths, command validation, the polling and baseline logic, Guacamole create and delete, the anonymisation, and the absence of personal data in errors. `aws stepfunctions validate-state-machine-definition` accepts both rendered state machines.
 
-## Known limits
+## 11. Known limits
 
 - The secret `innovatech-cs3/identity` holds several values in one JSON. A Lambda that needs the `hr_app` password can also read the other keys in it. A split of the secret per consumer would close that gap.
 - `ssm:SendCommand` covers each on-premises managed instance (`mi-*`), not only mgmt01 and fw01, because the Lambda reads their ids from SSM parameters at run time. The command text is fixed in the code, and the cluster nodes stay out of reach.

@@ -19,12 +19,12 @@ text_color: black
 
 | Part | What it shows | Result |
 |---|---|---|
-| 1.1 | Choosing a platform the sandbox allows | AWS blocks EKS in the sandbox, so I built my own Kubernetes cluster with k3s |
-| 1.2 | Connecting the office to the cloud | Two VPN tunnels are up, and the cloud reaches the desktops through them |
-| 1.3 | Managing the office machines from AWS | The workflow sends commands to the office without SSH |
-| 1.4 | One onboarding across both sites | From the HR request to an active account in 7 min 32 s |
-| 1.5 | One login for three applications | Each employee signs in once, with a password and a one-time code |
-| 1.6 | Each employee reaches only their own desktop | Nobody opens another person's desktop, IT included |
+| 3.1 | Choosing a platform the sandbox allows | AWS blocks EKS in the sandbox, so I built my own Kubernetes cluster with k3s |
+| 3.2 | Connecting the office to the cloud | Two VPN tunnels are up, and the cloud reaches the desktops through them |
+| 3.3 | Managing the office machines from AWS | The workflow sends commands to the office without SSH |
+| 3.4 | One onboarding across both sites | From the HR request to an active account in 7 min 32 s |
+| 3.5 | One login for three applications | Each employee signs in once, with a password and a one-time code |
+| 3.6 | Each employee reaches only their own desktop | Nobody opens another person's desktop, IT included |
 
 # 1. Research and analysis
 
@@ -66,13 +66,13 @@ All services run in AWS in Frankfurt. The office keeps its own two networks behi
 
 # 3. Realization and tests
 
-## 1.1 A platform the sandbox allows, built from code
+## 3.1 A platform the sandbox allows, built from code
 
 **What I did.** After the probe I chose k3s on EC2. Terraform builds the network, the database and the cluster, and one script starts a working session. The cluster has no public address. I manage it through a private Systems Manager tunnel.
 
 **What it proves.** The platform choice rests on what the sandbox allows, not on assumptions. The Architecture Design lists what EKS would add and how my design covers each point. The automatic checks confirm three working nodes in two zones, none of them with a public address.
 
-## 1.2 The VPN joins the two sites
+## 3.2 The VPN joins the two sites
 
 **What I did.** Terraform creates an AWS Site-to-Site VPN: two encrypted tunnels between AWS and the Fontys network. fw01 holds the office end of both tunnels. Terraform stores the tunnel settings in AWS, and the fw01 setup reads them from there, so no key ends up in Git. BGP tells each side which networks sit behind the tunnels. Only the application subnets learn the office route, and the database subnets stay out of it.
 
@@ -80,7 +80,7 @@ All services run in AWS in Frankfurt. The office keeps its own two networks behi
 
 **What it proves.** Both tunnels have stayed up since the build, and each one shares its routes through BGP. The cluster reaches the desktops through them. If one tunnel goes down, the traffic moves to the other without any manual change.
 
-## 1.3 The office machines are part of the cloud fleet
+## 3.3 The office machines are part of the cloud fleet
 
 **What I did.** A script registers the office servers fw01, mgmt01 and srv01 in Systems Manager as hybrid nodes. Each registration code works for one machine and for one day. For each new desktop, mgmt01 creates a new code, registers the desktop and deletes the code again. A role tag on each desktop decides which security settings and applications Systems Manager installs.
 
@@ -88,7 +88,7 @@ All services run in AWS in Frankfurt. The office keeps its own two networks behi
 
 **What it proves.** The workflow in AWS controls the office without SSH and without open ports. The Windows and Ubuntu desktops appear in the same list as the cloud servers. CloudTrail logs every command the workflow sends to mgmt01 and fw01.
 
-## 1.4 One onboarding crosses both sites
+## 3.4 One onboarding crosses both sites
 
 **What I did.** HR fills in a form in the portal. A small Lambda function picks up the request and starts the onboarding workflow in Step Functions. The workflow creates the Keycloak account and asks mgmt01 to clone a desktop. It waits until the security settings are in place, asks fw01 to lift the quarantine and creates the desktop connection in Guacamole.
 
@@ -96,7 +96,7 @@ All services run in AWS in Frankfurt. The office keeps its own two networks behi
 
 **What it proves.** One HR request drives every part, in the cloud and in the office, in the right order. In the test phase, four test employees each got an account, their own desktop with its own address and a working desktop connection. I sent those requests through the API, so I have not yet tested how easy the HR form is to use. For an Ubuntu desktop, the account was active after 7 min 32 s and the desktop opened after 9 min 11 s. The run in the picture built the Windows desktop of Finance and took 18 min 20 s.
 
-## 1.5 One login for three applications
+## 3.5 One login for three applications
 
 **What I did.** Keycloak has one entry for each application: the HR portal, Grafana and Guacamole. A fourth entry lets the workflow manage users. Guacamole uses its OpenID extension for the Keycloak login. Every account needs a password and a one-time code from an authenticator app.
 
@@ -104,7 +104,7 @@ All services run in AWS in Frankfurt. The office keeps its own two networks behi
 
 **What it proves.** All four role accounts sign in to the portal with a password and a code. Only IT opens Grafana, as administrator, and Developer and Finance get an access error on the HR pages. After one sign-in, the desktop opens without a second login. All three applications share one web address, and the Keycloak admin pages are blocked from the internet. The automatic test script passed all 81 checks.
 
-## 1.6 Each employee reaches only their own desktop
+## 3.6 Each employee reaches only their own desktop
 
 **What I did.** Guacamole connects to the desktop over remote desktop on port 3389. Three layers limit that connection. In the cluster, a network rule lets Guacamole reach only the desktop network. On each desktop, the firewall accepts remote desktop only from the cluster. fw01 opens the connection only after the desktop's security settings have passed.
 

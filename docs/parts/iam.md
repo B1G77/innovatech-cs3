@@ -15,7 +15,7 @@ Three layers decide what a person may do (Architecture Design §5, FR-16, NFR-02
 | Kubernetes cluster | The same people, once they reach the API | `k8s/rbac/rbac.yaml` |
 | Applications (portal, desktop, Grafana) | Employees | Keycloak realm `innovatech`, see `docs/parts/identity.md` |
 
-## AWS IAM roles
+## 1. AWS IAM roles
 
 The Fontys sandbox gives every student one IAM Identity Center (SSO) role. Inside the account, `terraform/iam` adds three roles for people. I sign in through SSO and assume the role for the job I am doing.
 
@@ -31,13 +31,13 @@ The developer's tunnel permission allows `ssm:StartSession` with the document `A
 
 The workflow roles (one per Lambda, one for the state machines) follow the same rule; `docs/parts/automation.md` lists them. The pipeline role for GitHub Actions lives in `terraform/identity`.
 
-### Trust and MFA
+### 1.1 Trust and MFA
 
 All three roles trust the account, with the condition that the caller's ARN matches `role/aws-reserved/sso.amazonaws.com/*/AWSReservedSSO_*`. Only an SSO session of this account can assume them; an IAM user or a workload role cannot. A session lasts one hour.
 
 MFA happens at the SSO sign-in (the Fontys login). IAM does not set `aws:MultiFactorAuthPresent` on a role assumed from an SSO session, so a trust-policy MFA condition would lock out all users. The sandbox offers one SSO permission set per student, so in this project I can assume each role from that one SSO session. In a real Innovatech account, IAM Identity Center would map each group (IT admins, developers, auditors) to its own permission set, and these roles would trust only the matching set.
 
-### Using a role from the CLI
+### 1.2 Using a role from the CLI
 
 Add a profile per role to `~/.aws/config` and use it like any other profile:
 
@@ -52,7 +52,7 @@ region         = eu-central-1
 aws sts get-caller-identity --profile cs3-developer   # shows assumed-role/innovatech-cs3-developer/...
 ```
 
-## Kubernetes RBAC
+## 2. Kubernetes RBAC
 
 The cluster API has no public endpoint. To reach it you need the IAM tunnel permission above, so AWS IAM decides who reaches Kubernetes. Inside the cluster, RBAC decides what that person may do. `k8s/rbac/rbac.yaml` binds roles to groups and not to single users:
 
@@ -64,7 +64,7 @@ The cluster API has no public endpoint. To reach it you need the IAM tunnel perm
 
 The deploy hook `scripts/deploy.d/60-lifecycle.sh` applies the file at every session start. `scripts/verify.sh` checks the result with `kubectl auth can-i` for each group: the allowed action answers yes, the forbidden one no.
 
-### How a person gets a kubeconfig with their group
+### 2.1 How a person gets a kubeconfig with their group
 
 k3s signs client certificates through the Kubernetes CertificateSigningRequest API. The group comes from the Organization (`O=`) field. An IT admin issues the certificate; the private key never leaves the person's machine.
 
@@ -109,7 +109,7 @@ Kubernetes cannot revoke a client certificate, so the short lifetime is the cont
 
 `scripts/kubeconfig.sh` fetches the k3s admin kubeconfig and is for the platform admin alone. It needs a Session Manager command session on the server, which the developer role does not allow.
 
-## Keycloak roles (summary)
+## 3. Keycloak roles (summary)
 
 Employees have no access to AWS or Kubernetes. Keycloak realm `innovatech` holds their identities; the full design is in `docs/parts/identity.md`.
 

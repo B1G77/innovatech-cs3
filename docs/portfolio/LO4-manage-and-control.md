@@ -19,12 +19,12 @@ text_color: black
 
 | Part | What it shows | Result |
 |---|---|---|
-| 4.1 | Central logs, masking and the audit trail | Logs of the cluster and AWS in one place, e-mail addresses masked, every lifecycle run traceable |
-| 4.2 | Dashboards | The health of the portal and the cluster on two screens |
-| 4.3 | Alerts reach a person | An alarm reached the inbox by e-mail |
-| 4.4 | Budget and cost reports | Cost per service and per environment, and nothing expensive left after a session |
-| 4.5 | One health check for the platform | 81 automatic checks, all passed |
-| 4.6 | Failure and recovery | The platform recovered from five failures I caused on purpose |
+| 3.1 | Central logs, masking and the audit trail | Logs of the cluster and AWS in one place, e-mail addresses masked, every lifecycle run traceable |
+| 3.2 | Dashboards | The health of the portal and the cluster on two screens |
+| 3.3 | Alerts reach a person | An alarm reached the inbox by e-mail |
+| 3.4 | Budget and cost reports | Cost per service and per environment, and nothing expensive left after a session |
+| 3.5 | One health check for the platform | 81 automatic checks, all passed |
+| 3.6 | Failure and recovery | The platform recovered from five failures I caused on purpose |
 
 # 1. Research and analysis
 
@@ -57,7 +57,7 @@ All software in the cluster and on the Ubuntu desktops is free to use, under dif
 
 # 3. Realization and tests
 
-## 4.1 Central logs, masking and the audit trail
+## 3.1 Central logs, masking and the audit trail
 
 **What I did.** Fluent Bit runs on all three nodes. It sends the container logs, the node journal and the Kubernetes audit log to CloudWatch, with a retention on every log group. A test pod in the check script writes an invented address to its log, and the check passes only when CloudWatch holds the masked form and no full copy. With the IT test account I also traced one employee from start to end. The audit log shows each step with the HR requester, the workflow, the time and the result, and each run leads to Step Functions and to the matching CloudTrail events.
 
@@ -67,7 +67,7 @@ All software in the cluster and on the Ubuntu desktops is free to use, under dif
 
 **What it proves.** An admin finds the logs of the cluster and of AWS in one place. The drop logs of fw01 and the desktops stay on those machines. The masking happens on the node, before a record reaches AWS. Every lifecycle run can be traced from the HR request to the AWS API call, which is the accountability the GDPR asks for. One related leak came up: the portal access log kept the login codes from the sign-in redirects. After the fix, 35 sign-in lines over 24 hours contained none.
 
-## 4.2 Dashboards
+## 3.2 Dashboards
 
 **What I did.** I sent 10 users at once to the employee list for 3 minutes: 3,016 requests, all successful, with 95 % answered within 774 ms. Grafana showed the traffic, the status codes, the response times and the health of the nodes, and no Prometheus target was down. Only the it-admin group can open Grafana, through Keycloak with a second factor.
 
@@ -77,7 +77,7 @@ All software in the cluster and on the Ubuntu desktops is free to use, under dif
 
 **What it proves.** An operator sees the health of the portal and of the cluster on two screens. During the test Grafana itself ran out of memory and answered with errors. I raised its memory limit from 256 to 768 MiB, and it now settles at about 320 MiB.
 
-## 4.3 Alerts reach a person
+## 3.3 Alerts reach a person
 
 **What I did.** I scaled the production portal to zero. The PortalDown alert became pending after about 1 minute and fired after about 3 minutes. When I scaled back to two pods, it cleared 30 seconds later. I also forced the CloudWatch alarm for unhealthy load balancer targets.
 
@@ -85,7 +85,7 @@ All software in the cluster and on the Ubuntu desktops is free to use, under dif
 
 **What it proves.** SNS delivered the alarm, and the e-mail arrived in the inbox. The CloudWatch path does not depend on the cluster, so it also works when the cluster is down. The first e-mail test could not run, because I had not confirmed the e-mail subscription yet. The check script now tests for a confirmed subscription on every run.
 
-## 4.4 Budget and cost reports
+## 3.4 Budget and cost reports
 
 **What I did.** The monthly budget is 50 USD, with notices at 50, 80 and 100 % of the actual spend and at 100 % of the forecast, all sent to the same SNS topic. In Cost Explorer the charges per service added up to the account total. In the period when only Case Study 3 ran, the account cost 2.57 USD. Based on the CPU and memory each namespace reserves, production and acceptance each take about 7.2 % of the node cost, and monitoring alone about 39 %. After the destroy script, no servers, NAT gateway, load balancer or public address were left, and the database was stopped 6 minutes after the destroy started.
 
@@ -95,13 +95,13 @@ All software in the cluster and on the Ubuntu desktops is free to use, under dif
 
 **What it proves.** Cost is visible per service and per environment, and a session leaves only the permanent parts running: the VPN and the stopped database cost about 1.30 USD per day. One part is still open: the account spend of 103.51 USD went over the budget because of Case Study 2, which ran in the same account before Case Study 3. The destroy test also found a gap: CloudFront kept pointing at the deleted load balancer, and the destroy script now resets it.
 
-## 4.5 One health check for the platform
+## 3.5 One health check for the platform
 
 **What I did.** The check script tests the nodes, the network rules, 29 access decisions, the edge, the logs and the masking, Grafana, Prometheus, the budget, the desktop gateway, the workflow schedules and the cluster roles. I saved seven runs. The first had 75 passes and 3 failures, and the last passed all 81 checks after two security fixes. The demo starts only when the script ends with 81 passes.
 
 **What it proves.** One command tells an operator whether the platform is healthy. Some fixes added their own check, for example that no database master login is left in the cluster, so those faults cannot come back unnoticed.
 
-## 4.6 Failure and recovery
+## 3.6 Failure and recovery
 
 | Failure I caused | What happened |
 |---|---|

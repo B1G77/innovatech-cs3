@@ -19,13 +19,13 @@ text_color: black
 
 | Part | What it shows | Result |
 |---|---|---|
-| 2.1 | A second factor and role checks for every account | A password alone gives no access, and all 29 role checks give the expected answer |
-| 2.2 | Rights in the portal and on the desktops | Pages outside the role are refused, forged forms are rejected, and nobody opens another person's desktop |
-| 2.3 | No public addresses and deny by default | Every layer blocks what it does not need to allow |
-| 2.4 | Quarantine until the security settings pass | A new desktop reaches nothing until its settings are in place |
-| 2.5 | Offboarding closes every way in | The last access was gone after 80 seconds, against a target of 5 minutes |
-| 2.6 | GDPR and the work-file archive | Old records are anonymised, e-mail addresses are masked in the logs, and work files stay encrypted for 90 days |
-| 2.7 | Security problems found and fixed | Nine problems, all fixed and tested again |
+| 3.1 | A second factor and role checks for every account | A password alone gives no access, and all 29 role checks give the expected answer |
+| 3.2 | Rights in the portal and on the desktops | Pages outside the role are refused, forged forms are rejected, and nobody opens another person's desktop |
+| 3.3 | No public addresses and deny by default | Every layer blocks what it does not need to allow |
+| 3.4 | Quarantine until the security settings pass | A new desktop reaches nothing until its settings are in place |
+| 3.5 | Offboarding closes every way in | The last access was gone after 80 seconds, against a target of 5 minutes |
+| 3.6 | GDPR and the work-file archive | Old records are anonymised, e-mail addresses are masked in the logs, and work files stay encrypted for 90 days |
+| 3.7 | Security problems found and fixed | Nine problems, all fixed and tested again |
 
 # 1. Research and analysis
 
@@ -52,7 +52,7 @@ My analysis found three security problems in the old process. Rights depend on w
 
 # 3. Realization and tests
 
-## 2.1 A second factor and role checks for every account
+## 3.1 A second factor and role checks for every account
 
 **What I did.** Keycloak asks every new user to set a new password and to register an authenticator app at the first sign-in. Passwords need at least 12 characters, and repeated failed attempts lock the account for a short time. I tried to sign in as the HR and IT test accounts with the password alone, with a wrong code and with the right code. An automatic script checks 29 access decisions for the four role accounts and an anonymous visitor on every run.
 
@@ -60,13 +60,13 @@ My analysis found three security problems in the old process. Rights depend on w
 
 **What it proves.** A stolen password alone gives no access: only the password with the code worked. Two failed attempts within one second locked the account for 60 seconds. HR was refused the audit log and IT could read it, and all 29 decisions matched the design.
 
-## 2.2 Rights in the portal and on the desktop
+## 3.2 Rights in the portal and on the desktop
 
 **What I did.** The portal stores the login tokens in one encrypted cookie. Scripts on the page cannot read it, and other websites cannot use it to submit forms. Every form carries an extra token against forged requests, and the pages load content from the portal only. The portal checks the role before it looks at the input, and it stops an administrator from offboarding their own account. I sent the onboarding form without that token and with a wrong one, and I opened another employee's desktop link from each role.
 
 **What it proves.** Both forged forms were rejected and created nothing. Developer and Finance were refused the employee list and the onboarding form, and only IT could read the audit log. For another employee's desktop, Guacamole answered that the connection does not exist, also for IT.
 
-## 2.3 No public addresses and deny by default
+## 3.3 No public addresses and deny by default
 
 **What I did.** The automatic script checks the addresses, the firewall groups and a database test from two namespaces. I also tried SSH to fw01 from the lab VPN, the management network and a desktop. I tried remote desktop and SSH to a desktop from another desktop and from mgmt01, and I requested the internal pages through CloudFront.
 
@@ -74,13 +74,13 @@ My analysis found three security problems in the old process. Rights depend on w
 
 **What it proves.** The servers and the office machines have private addresses only, the database is not public, and no firewall group lets in the whole internet. The same database test works from the portal's namespace and gets no answer from the test namespace. fw01 accepted SSH from the lab VPN and the management network, and refused a desktop and a cluster node. Another desktop and mgmt01 could not connect to a desktop, and the admin and metrics pages returned 403 from the internet.
 
-## 2.4 Quarantine until the security settings pass
+## 3.4 Quarantine until the security settings pass
 
 **What I did.** During real onboardings I followed the security checks in Systems Manager and the quarantine list on fw01. Then I blocked a desktop that was already released, while a desktop session was open on it.
 
 **What it proves.** The gate held. Two new desktops stayed in quarantine while their first security run failed, and fw01 released no desktop before its first successful run. My first block rule let an open session continue. After the fix, a block stops all traffic between the cluster and the desktop, and a reconnect fails. One part is still open: the open Guacamole page froze and did not show a disconnect message within 120 seconds.
 
-## 2.5 Offboarding closes every way in
+## 3.5 Offboarding closes every way in
 
 **What I did.** I kept the portal session, an API token and the desktop of a test employee open. Then I offboarded the employee as HR and checked every few seconds which access still worked. HR now confirms each offboarding on a separate page first.
 
@@ -88,7 +88,7 @@ My analysis found three security problems in the old process. Rights depend on w
 
 **What it proves.** The portal session and the old API token were refused at once. The open desktop disconnected after 34 seconds. Keycloak disabled the user after 29 seconds, and a fresh login failed after 80 seconds, well within the target of 5 minutes. The workflow removed the desktop connection, blocked the desktop on fw01, removed it from Systems Manager and archived the virtual machine with a snapshot.
 
-## 2.6 GDPR and the work-file archive
+## 3.6 GDPR and the work-file archive
 
 **What I did.** I set the offboarding date of one record 31 days back and ran the anonymisation job by hand. A test pod wrote an invented e-mail address to its log. For the archive, I put a document with a known checksum on a desktop, offboarded the employee, restored the archive and tried to attack the archive store on srv01.
 
@@ -96,7 +96,7 @@ My analysis found three security problems in the old process. Rights depend on w
 
 **What it proves.** Only the old record was anonymised, and its Keycloak user was deleted; the other records kept their values. CloudWatch shows the address as ***@innovatech.test, never in full. The archive is encrypted with age before it reaches the disk of mgmt01, and srv01 keeps it unchangeable for 90 days. Reading it back, opening a shell and deleting it with the upload key all failed. Even root got "Operation not permitted", and the restored document had the same checksum.
 
-## 2.7 Security problems found and fixed
+## 3.7 Security problems found and fixed
 
 **What I did.** I reviewed the code and ran the tests, and together they found nine security problems. Before delivery I also closed SSH from the desktops to the servers on fw01, and I turned off the Keycloak client of the automatic checks outside test sessions.
 

@@ -11,7 +11,7 @@ I use CloudFront, the load balancer and Traefik as the public entry point, and A
 
 Code: `terraform/ops/edge.tf` (CloudFront), `terraform/platform/alb.tf` (load balancer), `terraform/ops/secrets.tf`, `k8s/desktop/`, hook `scripts/deploy.d/50-desktop.sh`, checks in `scripts/verify.d/40-ops.sh` and `50-desktop.sh`.
 
-## The path of a request
+## 1. The path of a request
 
 ```
 browser --HTTPS--> CloudFront --HTTP 80 + X-Origin-Verify--> ALB --HTTP 80--> Traefik on agent1/agent2
@@ -31,7 +31,7 @@ browser --HTTPS--> CloudFront --HTTP 80 + X-Origin-Verify--> ALB --HTTP 80--> Tr
 
 Traefik is the ingress that k3s installs. `k8s/traefik-config.yaml` (a k3s `HelmChartConfig`, applied by `scripts/deploy.sh`) gives it two replicas in two zones and a disruption budget. With the chart's single replica, a node drain stopped all requests for up to 19 seconds (defect D-22). Its service uses `externalTrafficPolicy: Cluster`, so port 80 on any node reaches a Traefik pod on any node.
 
-### CloudFront (persistent, `terraform/ops`)
+### 1.1 CloudFront (persistent, `terraform/ops`)
 
 - Price class 100: European and North American edges. The users sit in the Netherlands.
 - Caching off (`Managed-CachingDisabled`). Each page depends on who is logged in, so CloudFront cannot cache any of them safely.
@@ -41,7 +41,7 @@ Traefik is the ingress that k3s installs. `k8s/traefik-config.yaml` (a k3s `Helm
 
 The distribution, and with it the public URL, outlives each session. Only its origin changes.
 
-### Load balancer (per session, `terraform/platform`)
+### 1.2 Load balancer (per session, `terraform/platform`)
 
 The ALB answers 403 itself, before anything reaches the cluster, for:
 
@@ -57,7 +57,7 @@ Health check: `GET /healthz` through Traefik to the portal, every 15 seconds. A 
 
 Idle timeout 300 seconds: a Guacamole desktop runs over one long WebSocket connection.
 
-### The HTTP gap behind CloudFront
+### 1.3 The HTTP gap behind CloudFront
 
 The hop from CloudFront to the load balancer is plain HTTP. An HTTPS listener on the ALB needs a certificate, a certificate needs a domain name, and the case has no domain. Three things limit the risk:
 
@@ -69,9 +69,9 @@ The applications see `http` as the scheme (the ALB sets `X-Forwarded-Proto: http
 
 With a domain, the fix is an ACM certificate on the ALB, an HTTPS listener and the origin protocol `https-only`.
 
-## Browser desktop: Guacamole
+## 2. Browser desktop: Guacamole
 
-### Parts
+### 2.1 Parts
 
 | Part | Image | Role |
 |---|---|---|
@@ -81,7 +81,7 @@ With a domain, the fix is an ACM certificate on the ALB, an HTTPS listener and t
 
 Both run in namespace `desktop` (Pod Security `baseline`, warnings at `restricted`). Both pods run as non-root with a read-only file system and no Linux capabilities, and neither gets a Kubernetes service-account token.
 
-### Login: Keycloak single sign-on
+### 2.2 Login: Keycloak single sign-on
 
 Guacamole uses its OpenID extension with the Keycloak client `guacamole`. The extension requires the implicit flow, so the client is public, and no client secret exists that could leak.
 
@@ -93,7 +93,7 @@ Guacamole uses its OpenID extension with the Keycloak client `guacamole`. The ex
 
 An employee sees one connection: their own workstation `ws-<id>`. The lifecycle workflow creates it only after the baseline succeeded and fw01 released the workstation from quarantine (Architecture Design §6.2). Offboarding deletes the connection and the Guacamole user and ends active sessions.
 
-### The admin account for the workflow
+### 2.3 The admin account for the workflow
 
 The database authentication stays on for one account: `lifecycle-admin`, with a 32-character random password from Secrets Manager (`innovatech-cs3/guacamole`). The lifecycle Lambdas use it with Guacamole's REST API at `http://10.50.10.10/desktop/api`, through Traefik from inside the VPC.
 
@@ -101,7 +101,7 @@ The database schema ships an account `guacadmin` with password `guacadmin`. At e
 
 I turned off the extension that bans an address after failed logins. Behind CloudFront, all browsers arrive from a few edge addresses, and one person's typing errors would lock everyone out. Browser logins happen at Keycloak, which has its own brute-force detection.
 
-### Database setup (`k8s/desktop/db-init.yaml`)
+### 2.4 Database setup (`k8s/desktop/db-init.yaml`)
 
 `scripts/deploy.d/50-desktop.sh` runs a Job at each deploy. Each step checks first, so a repeat run changes nothing:
 
@@ -113,7 +113,7 @@ The hook puts the master login in a short-lived Kubernetes Secret and deletes it
 
 I keep the two logins in two secrets: the Lambdas may read the admin login but have no reason to see the database password.
 
-### Network policies (`k8s/desktop/network-policies.yaml`)
+### 2.5 Network policies (`k8s/desktop/network-policies.yaml`)
 
 | Pod | In | Out |
 |---|---|---|
@@ -123,11 +123,11 @@ I keep the two logins in two secrets: the Lambdas may read the admin login but h
 
 guacd can reach RDP on the workstation segment and nothing else: no internet, no cluster, no office servers. fw01 adds the device-posture gate and lets a workstation be reached only after its baseline succeeded.
 
-### Checks
+### 2.6 Checks
 
 `scripts/verify.d/50-desktop.sh` checks that Guacamole answers through CloudFront, that guacd and the web pod run, and that the init Job completed. It also checks that no master login is left in the namespace, that the guacd egress policy allows exactly 10.10.10.0/24:3389, and that the admin account gets a REST token (the script revokes the token right after).
 
-## Known gaps
+## 3. Known gaps
 
 - CloudFront → ALB over HTTP, described above.
 - One replica each of Guacamole and guacd. A restart ends open desktop sessions and the user reconnects. Two replicas need sticky sessions for guacd, which I judged not worth it for this case.

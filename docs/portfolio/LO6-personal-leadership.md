@@ -27,14 +27,14 @@ text_color: black
 
 # 1. Reflection per phase
 
-## Phase 1 · Analysis and the sandbox test
+## 1.1 Analysis and the sandbox test
 
 - **Planned:** copy the assignment pages, test the sandbox before any design and plan regular feedback moments.
 - **What happened:** the first test showed that Fontys blocks EKS in every region I tried, and the gp3 disk type for the database as well. A second test showed that the load balancer, the NAT gateway, Step Functions, hybrid registration and Secrets Manager were allowed. The office machines from Case Study 2 had lost their link with Systems Manager, so I had to register them again.
 - **What I decided:** k3s on EC2 in place of EKS, and Case Study 3 takes over the running office of Case Study 2 on Fontys vSphere.
 - **What I learned:** I kept my habit from Case Study 2 of testing first, so the platform choice rests on the test output from before the design.
 
-## Phase 2 · Design and foundation
+## 1.2 Design and foundation
 
 - **Planned:** the Analysis and Requirements Document, the Architecture Design and the first infrastructure code.
 - **What happened:** my first commit held both documents, the diagrams and the Terraform code for the network, the database and the k3s cluster. All 11 checks passed, and a test record survived a destroy and a rebuild. One network test first reported that traffic was allowed when it should be blocked: a new pod has no network filter for about one second. A login session expired during a Terraform run and left a half-created database part, which I imported into Terraform.
@@ -43,21 +43,21 @@ text_color: black
 
 ![The architecture design: the platform in AWS and the office on Fontys vSphere](../diagrams/architecture.png)
 
-## Phase 3 · Build
+## 1.3 Build
 
 - **Planned:** first the lifecycle automation and the access rights, then the portal, operations and testing, spread over about a week.
 - **What happened:** the build ran later than planned, in one long session. I used Claude Code with three helper sessions to speed up the build. Every Terraform run, office change, commit and push needed my permission, and I reviewed each change. A review of the requirements against the code then found problems before the first full deploy.
 - **What I decided:** fix the review findings before the first full deploy. I fixed eight, and the fixes were reviewed again.
 - **What I learned:** the build started several days late, and a plan with dates made that delay visible early.
 
-## Phase 4 · Test and fix
+## 1.4 Test and fix
 
 - **Planned:** run the test plan, then write the Security Implementation Report and the cost report.
 - **What happened:** of 50 test cases, 47 passed and 3 passed in part, and none failed. I found 26 problems and fixed all of them; two are retested only in part. The first onboarding test ran without building a desktop, and it passed. The real onboarding of four employees on new desktops then found five problems in the desktop build. After the fixes, an onboarding took 7 min 32 s from the request to an active account and 9 min 11 s to the open desktop. An offboarding removed the last access after 80 seconds. A demo rehearsal showed that an idle desktop locked the employee out.
 - **What I decided:** no lock screen on the desktops, because the Keycloak login with MFA and the Guacamole session protect them. From the remaining security risks I picked two to fix: no SSH from the desktops to the servers, and the Keycloak client of the automatic checks turned off outside the tests. I also decided to keep the platform running day and night until delivery.
 - **What I learned:** a test that skips the office proves only half of the chain. Only the real run on Fontys vSphere showed the faults in the desktop build.
 
-## Phase 5 · Demo readiness and delivery
+## 1.5 Demo readiness and delivery
 
 - **Planned:** the presentation, the individual reflection and the upload of the portfolio.
 - **What happened:** the HR portal got status counters, a status column in plain words and a confirmation page before an offboarding. An offboarding now keeps the employee's work files in an encrypted archive on srv01 for 90 days. I sorted the virtual machines in vSphere into two folders: Network for fw01, mgmt01 and srv01, and Workstations for the desktops. In the last update before delivery, HR and Finance moved to Windows 10 desktops. Developer and IT Admin kept Ubuntu, because the developer needs Docker.

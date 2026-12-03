@@ -9,7 +9,7 @@ I used AI to complement my work on this document, within the amber zone of the F
 
 I chose Keycloak 26.8.2 as the one identity provider for the portal, the desktops (Guacamole) and Grafana (Architecture Design 5.3). It runs in namespace `identity` and keeps its data in database `keycloak` on the same RDS instance as `hr`. A cluster rebuild keeps all users, password hashes, TOTP secrets and sessions.
 
-## Realm `innovatech`
+## 1. Realm `innovatech`
 
 `k8s/identity/realm-innovatech.json` defines the realm. Keycloak imports it on its first start (`--import-realm`) and skips the import when the realm exists. The lifecycle workflow creates users at run time, and a redeploy must not delete them. To change a client or a realm setting after the first import, use the admin console or the admin REST API, and update the JSON file as well.
 
@@ -24,7 +24,7 @@ I chose Keycloak 26.8.2 as the one identity provider for the portal, the desktop
 | TOTP | SHA-1, 6 digits, 30 seconds, a code works once | Works with every authenticator app |
 | Events | Login and admin events kept 7 days | Audit trail (P3-01) |
 
-### Groups and roles
+### 1.1 Groups and roles
 
 | Group | Realm roles | Portal rights |
 |---|---|---|
@@ -35,11 +35,11 @@ I chose Keycloak 26.8.2 as the one identity provider for the portal, the desktop
 
 The group name equals the `role` value in table `employees`, so the workflow puts a new user in the group that matches the HR record.
 
-### MFA (NFR-04)
+### 1.2 MFA (NFR-04)
 
 All accounts use TOTP. The realm's default required actions for a new user are UPDATE_PASSWORD and CONFIGURE_TOTP: at the first sign-in, the user sets a password and scans the QR code. After that, the browser flow and the direct-grant flow ask for the code at each sign-in.
 
-## Clients
+## 2. Clients
 
 | Client | Type | Flow | Used by |
 |---|---|---|---|
@@ -53,7 +53,7 @@ Each redirect URI is an exact address, except where the client itself requires o
 
 The `verify` client is off outside test sessions. `scripts/verify-client.sh on|off|status` switches it with kcadm inside a Keycloak pod. `scripts/verify.d/30-accounts.sh` switches it on for the account checks and off again, and `scripts/verify.sh` has a check that fails if it stays on. For a direct-grant login by hand, for example a load test, run `scripts/verify-client.sh on` first and `scripts/verify-client.sh off` afterwards.
 
-## Test accounts
+## 3. Test accounts
 
 Four invented persons, one per account type (Architecture Design 5.4):
 
@@ -74,7 +74,7 @@ python3 -c 'import base64,sys; print(base64.b32encode(sys.argv[1].encode()).deco
 
 `scripts/verify.sh` signs in each account through the public URL and checks each row of the portal rights table: the allowed calls pass, and the forbidden ones get 401 or 403. For the calls that would change data, the script uses input that passes the rights check but changes nothing (an empty onboarding form, an employee id that does not exist).
 
-## Where the secrets live
+## 4. Where the secrets live
 
 | Secret | Stored in | Reaches |
 |---|---|---|
@@ -88,7 +88,7 @@ Terraform (`terraform/identity`, a persistent root) generates each value with `r
 
 The same root holds the ECR repository `innovatech-cs3/portal`, the GitHub OIDC provider and the role `innovatech-cs3-pipeline`. GitHub workflows of repository `B1G77/innovatech-cs3` may assume that role. The role may push images to that one repository and nothing else.
 
-## Network and URLs
+## 5. Network and URLs
 
 | Who | Reaches Keycloak at |
 |---|---|
@@ -101,7 +101,7 @@ Keycloak's host name is fixed to `<public_url>/auth`, so each token carries the 
 
 NetworkPolicies in `identity` (on top of default-deny and DNS) let in Traefik, the portal pods of `hr-portal` and `hr-test`, Grafana and Guacamole on port 8080, and Prometheus on the management port 9000 (health and metrics). Keycloak connects to the data subnets on 5432 with TLS (`sslmode=require`) and to the other Keycloak pod on the cluster ports.
 
-## Database roles
+## 6. Database roles
 
 `k8s/identity/db-init.yaml` runs as a Job with the RDS master login at each deploy. `scripts/db-master.sh` puts that login in the Secret `hr-portal/db-master` for the run and deletes it after, so no master copy stays in the cluster. Each statement is idempotent.
 
@@ -112,6 +112,6 @@ NetworkPolicies in `identity` (on top of default-deny and DNS) let in Traefik, t
 
 The Job also revokes CONNECT on both databases from PUBLIC, so each role reaches only its own database.
 
-## Availability
+## 7. Availability
 
 Keycloak runs two replicas, one in each zone (defect D-10: with one replica, a node drain stopped all sign-ins for about two minutes). The replicas form one Infinispan cache cluster (`KC_CACHE=ispn`) and find each other through a table in the `keycloak` database (`KC_CACHE_STACK=jdbc-ping`), so they need no Kubernetes API access or multicast. NetworkPolicies admit only the other Keycloak pod on the JGroups ports 7800 and 57800. A disruption budget (`minAvailable: 1`) keeps one replica during a drain. A rolling update replaces one pod at a time without a third pod, because the agents have 4 GiB each and Keycloak needs about 700 MiB. User sessions also live in the database, so the loss of a replica signs nobody out. In T-FAIL-02 a drain caused no failed sign-in.

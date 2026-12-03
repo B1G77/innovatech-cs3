@@ -16,7 +16,7 @@ The HR portal is one Python image (`innovatech-cs3/portal`, FastAPI) with two fa
 
 `scripts/deploy.d/30-portal.sh` deploys the newest image to `hr-test`, checks `/test/healthz` through CloudFront, then deploys the same image digest to `hr-portal`.
 
-## Sign-in
+## 1. Sign-in
 
 The portal acts as a backend for the browser (BFF). It is the confidential Keycloak client `hr-portal` and uses the authorisation code flow with PKCE (S256), a `state` and a `nonce`.
 
@@ -29,7 +29,7 @@ Access tokens live 5 minutes. When one expires, the portal uses the refresh toke
 
 Forms carry a CSRF token from the session. The pages use no JavaScript, and the Content-Security-Policy allows resources from the portal itself only.
 
-## Rights (FR-14, Architecture Design 5.4)
+## 2. Rights (FR-14, Architecture Design 5.4)
 
 Every request passes two checks:
 
@@ -48,7 +48,7 @@ Every request passes two checks:
 
 The portal checks the right before it reads the request body or looks up an id. A caller without the right gets 403 and learns nothing about the input rules or about which ids exist.
 
-## JSON API
+## 3. JSON API
 
 Every call needs `Authorization: Bearer <access token>` from realm `innovatech`. The portal checks the signature against Keycloak's JWKS, the issuer `<public_url>/auth/realms/innovatech`, the expiry and the audience `hr-portal`. Keycloak adds that audience only for the clients `hr-portal` and `verify`, so a token issued to Grafana or Guacamole gets 401.
 
@@ -85,7 +85,7 @@ I keep the employee's name and e-mail address out of the detail, because the emp
 
 Each status write also sets `updated_at` to the current time. The lifecycle poller names each workflow run `onboard-<id>-<updated_at>` or `offboard-<id>-<updated_at>`. A retry therefore gets a new name, and Step Functions accepts it.
 
-### Example
+### 3.1 Example
 
 ```bash
 token=$(curl -s "$URL/auth/realms/innovatech/protocol/openid-connect/token" \
@@ -96,7 +96,7 @@ curl -s -H "Authorization: Bearer $token" "$URL/api/employees" | jq '.[] | {id, 
 
 Client `verify` exists for scripted checks only. It allows the password grant, and Keycloak still demands the TOTP code. I keep the client off outside test sessions: `scripts/verify-client.sh on|off|status` switches it, and `scripts/verify.d/30-accounts.sh` switches it on only for the account checks.
 
-## Health and metrics
+## 4. Health and metrics
 
 | Endpoint | Port | Reachable from | Purpose |
 |---|---|---|---|
@@ -112,11 +112,11 @@ No Ingress routes port 9100, so the metrics stay off the internet. The Service p
 | `portal_onboard_requests_total` | Counter | none |
 | `portal_offboard_requests_total` | Counter | none |
 
-## Logs
+## 5. Logs
 
 The portal writes one JSON object per line to stdout, with the keys `time`, `level`, `logger` and `msg` (uvicorn's server and access logs included). Fluent Bit parses the lines and masks e-mail addresses before it sends them to CloudWatch (see `logging.md`). Access log lines hold the path and the status. They hold no token.
 
-## Kubernetes
+## 6. Kubernetes
 
 `k8s/portal/base` holds the Deployment, Service, PodDisruptionBudget and NetworkPolicies; the overlays `hr-portal` and `hr-test` add the namespace and the Ingress (`hr-test` strips `/test` with a Traefik middleware).
 
@@ -125,7 +125,7 @@ The portal writes one JSON object per line to stdout, with the keys `time`, `lev
 - NetworkPolicies: in from Traefik on 8000 and from Prometheus on 9100; out to Keycloak on 8080 and DNS. Only `hr-portal` has `allow-db-egress` to the data subnets on 5432.
 - ConfigMap `portal-config` (`PUBLIC_URL`, `BASE_PATH`, `PG*` without the password) and Secret `portal-secrets` (`OIDC_CLIENT_SECRET`, `SESSION_KEY`, `PGPASSWORD` in production only) come from the deploy step. The session key survives redeploys, so a redeploy keeps users signed in.
 
-## Build and test
+## 7. Build and test
 
 ```bash
 cd app && python3 -m venv .venv && .venv/bin/pip install -r requirements-dev.txt
