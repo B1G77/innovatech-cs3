@@ -15,7 +15,7 @@ text_color: black
 
 **Learning outcome.** *You are aware of your own strengths and weaknesses, both in the field of ICT and in your personal development. You choose actions in line with your core values to promote your personal growth and develop your learning attitude.*
 
-**How it was produced.** The facts come from my session brief, the design and its plan, the commit history, the test plan, the cost report and the AI usage log.
+**How it was produced.** The facts come from my session brief, the design and its plan, the commit history, the test plan and the cost report.
 
 | Part | What it shows |
 |---|---|
@@ -91,7 +91,7 @@ text_color: black
 | I kept the platform running for the demo and wrote that down as a decision | I gave up the session model for the last days to have a live demo, and the cost report gives the price per hour |
 | I took the security decisions myself: IT admins reach only their own desktop, no lock screen, and two extra risks fixed | I made the trade-offs and wrote down each risk I accepted |
 | I moved HR and Finance to Windows desktops just before delivery | The change makes the office more realistic, and I know it needs the desktop tests again |
-| I used AI to complement my work and reviewed all of its output myself | The AI usage log records each session, and every decision in the design is mine |
+| I used AI to complement my work and reviewed all of its output myself | Every decision in the design is mine |
 
 # 5. My role in the group project ProfsTask
 
@@ -109,5 +109,4 @@ Case Study 3 was individual work: I set the scope, the planning and every decisi
 # 6. My next steps
 
 1. Plan the feedback moments at the start of the case, with a date in the plan, and record each one the same day.
-2. Fill in my own column of the AI usage log at the end of each session.
-3. Move the Terraform runs into the pipeline, so the infrastructure follows the same rule as the portal image.
+2. Move the Terraform runs into the pipeline, so the infrastructure follows the same rule as the portal image.

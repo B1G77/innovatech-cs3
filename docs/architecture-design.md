@@ -5,7 +5,7 @@ author: Gonçalo Garcia Queiroz Barradas
 date: 2 December 2026
 ---
 
-I used AI to complement my work on this document, within the amber zone of the Fontys AI policy. I reviewed all of its output myself, and the AI usage log in docs/ai-usage-log.md records each session.
+I used AI to complement my work on this document, and I reviewed all of its output myself.
 
 ## 1. Overview
 

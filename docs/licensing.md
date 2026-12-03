@@ -5,7 +5,7 @@ author: Gonçalo Garcia Queiroz Barradas
 date: 30 November 2026
 ---
 
-I used AI to complement my work on this document, within the amber zone of the Fontys AI policy. I reviewed all of its output myself, and the AI usage log in docs/ai-usage-log.md records each session.
+I used AI to complement my work on this document, and I reviewed all of its output myself.
 
 The AWS prices are on-demand list prices for eu-central-1 (Frankfurt) without free tier. The sandbox denies the AWS Pricing API, so I checked every price in the public AWS price list files (effective 1 November 2026) on 30 November.
 

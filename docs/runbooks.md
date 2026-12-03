@@ -5,7 +5,7 @@ author: Gonçalo Garcia Queiroz Barradas
 date: 30 November 2026
 ---
 
-I used AI to complement my work on this document, within the amber zone of the Fontys AI policy. I reviewed all of its output myself, and the AI usage log in docs/ai-usage-log.md records each session.
+I used AI to complement my work on this document, and I reviewed all of its output myself.
 
 Run commands from the repository root. All `aws` and `kubectl` commands below are **manual operator commands**; the scripts they name are in the repository. Replace `<…>` placeholders before you run a command. Use invented employee records for checks.
 

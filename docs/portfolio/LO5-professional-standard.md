@@ -11,7 +11,7 @@ text_color: black
 
 # About this evidence
 
-**Purpose.** This document shows how I worked to a professional standard in Case Study 3. I researched before I designed, wrote one product for each deliverable, kept every change in Git with checks on every push, protected my own credentials, reported failures next to successes and used AI to complement my work, with all of its output reviewed by me. It also shows my work as Security Officer in the group project ProfsTask. The LO1 to LO4 documents hold the technical content; this one covers the way of working.
+**Purpose.** This document shows how I worked to a professional standard in Case Study 3. I researched before I designed, wrote one product for each deliverable, kept every change in Git with checks on every push, protected my own credentials and reported failures next to successes. It also shows my work as Security Officer in the group project ProfsTask. The LO1 to LO4 documents hold the technical content; this one covers the way of working.
 
 **Learning outcome.** *Both individually and in teams, you apply a relevant methodological approach used in the professional field to formulate project goals, involve stakeholders, conduct applied research, provide advice, make decisions, and deliver reports. In doing so, you keep in view the relevant ethical, intercultural, and sustainable aspects.*
 
@@ -34,7 +34,6 @@ The sandbox blocks the AWS pricing service as well. I took every price in the co
 | 11 Security Implementation Report | 4 | Device security, network separation, the risks I accepted and a configuration guide |
 | 12 Operational Documentation | 4 | Eleven runbooks, from a working session to restoring a leaver's work files |
 | 13 Cost Management Report and 14 Licensing | 4 | The budget, the measured spend, the cost of one session and an estimate for production |
-| 15 AI Usage Log | All | What I asked, what came back and what I did with it |
 
 A build script creates the delivery folder from the repository: each deliverable as a PDF with a Word copy, the diagrams, the raw evidence and an export of the Git repository. A start page links each deliverable of the assignment to its file. I never edit the delivered copy. I change the repository and build again.
 
@@ -61,7 +60,7 @@ The pipeline runs on every push and pull request. It runs the 66 unit tests of t
 - I read every Terraform plan before I applied it, and the configuration guide asks the same. The test plan keeps passwords and one-time codes out of the evidence.
 - One fix removed the last long-lived copy of the database master password from the cluster. A script now creates it for one task and deletes it afterwards.
 
-**Ethics and cost.** Innovatech has no real employees, so I built and tested with invented people only, and no personal data went into AI prompts. A daily job anonymises the records of leavers after 30 days; I started it by hand in a test, and it changed only the old record. To limit cost, the cluster, the NAT gateway and the load balancer exist only during a working session, and the database stops after each one. For the final tests and the demo I decided to keep the platform running until delivery.
+**Ethics and cost.** Innovatech has no real employees, so I built and tested with invented people only. A daily job anonymises the records of leavers after 30 days; I started it by hand in a test, and it changed only the old record. To limit cost, the cluster, the NAT gateway and the load balancer exist only during a working session, and the database stops after each one. For the final tests and the demo I decided to keep the platform running until delivery.
 
 ## 3.4 Honest reporting
 
@@ -71,11 +70,7 @@ A demo rehearsal in the browser found a problem that no automatic check saw: the
 
 ## 3.5 Use of AI
 
-AI complemented my work, and I reviewed all of its output myself before it went into the platform or a document. I used Claude Code for research, code, text and test runs, and Codex for independent reviews. Every other deliverable opens with this statement, and the AI usage log has a row for each session with the date, the tool, what I asked, what came back and the zone of the Fontys AI policy.
-
-- An AI review of my first infrastructure code found six problems. I checked each one and fixed all six.
-- A second AI review compared every requirement with the code. I checked each finding in the code myself, fixed six problems and had the fixes reviewed again.
-- AI helped me draft the test plan and the final texts. I checked every result in them against the live platform and the code.
+AI complemented my work, and I reviewed all of its output myself before it went into the platform or a document. I used Claude Code for research, code, text and test runs, and Codex for independent reviews. Every other deliverable opens with this statement.
 
 I made the decisions: the hybrid platform on AWS and Fontys vSphere, k3s on EC2, taking over the office of Case Study 2, no domain name, management of the desktops through Systems Manager only, and no lock screen on the desktops.
 

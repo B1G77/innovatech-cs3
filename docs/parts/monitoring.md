@@ -5,7 +5,7 @@ author: Gonçalo Garcia Queiroz Barradas
 date: 30 November 2026
 ---
 
-I used AI to complement my work on this document, within the amber zone of the Fontys AI policy. I reviewed all of its output myself, and the AI usage log in docs/ai-usage-log.md records each session.
+I used AI to complement my work on this document, and I reviewed all of its output myself.
 
 I monitor the health of the platform and the portal, and AWS Budgets alerts me when spending reaches a threshold. It covers REQ-NCA-P3-11 and P3-12, and the requirements FR-18 (dashboards and alerts), FR-19 (cost reporting with budget alerts) and NFR-15 (cost within budget).
 

@@ -5,7 +5,7 @@ author: Gonçalo Garcia Queiroz Barradas
 date: 3 December 2026
 ---
 
-I used AI to complement my work on this document, within the amber zone of the Fontys AI policy. I reviewed all of its output myself, and the AI usage log in docs/ai-usage-log.md records each session.
+I used AI to complement my work on this document, and I reviewed all of its output myself.
 
 ## 1. The solution in short
 
@@ -52,7 +52,6 @@ After the review of 2 December I revised the design: Keycloak writes each employ
 | 2 to 4 | Updated and exported Git repository | `4 Git repository` |
 | 4 | Individual reflection | 16 Individual Reflection |
 | 4 | Final presentation | Given live in the final session |
-| All | Traceable AI use | 15 AI Usage Log |
 
 ## 4. Where to start reading
 

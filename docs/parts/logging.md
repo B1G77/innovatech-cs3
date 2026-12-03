@@ -5,7 +5,7 @@ author: Gonçalo Garcia Queiroz Barradas
 date: 30 November 2026
 ---
 
-I used AI to complement my work on this document, within the amber zone of the Fontys AI policy. I reviewed all of its output myself, and the AI usage log in docs/ai-usage-log.md records each session.
+I used AI to complement my work on this document, and I reviewed all of its output myself.
 
 This part sets out how the platform collects, cleans, stores and searches its logs. It covers REQ-NCA-P3-05 and the requirements FR-17 (one central, searchable place), NFR-17 (a retention period per log type) and the logging line of NFR-06 (no personal data in logs).
 

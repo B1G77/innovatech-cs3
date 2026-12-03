@@ -5,7 +5,7 @@ author: Gonçalo Garcia Queiroz Barradas
 date: 30 November 2026
 ---
 
-I used AI to complement my work on this document, within the amber zone of the Fontys AI policy. I reviewed all of its output myself, and the AI usage log in docs/ai-usage-log.md records each session.
+I used AI to complement my work on this document, and I reviewed all of its output myself.
 
 I built the lifecycle workflows to implement Architecture Design §8 and the requirements FR-02 to FR-11, FR-13, NFR-11, NFR-12 and NFR-13. An HR request in the portal starts onboarding or offboarding. Onboarding creates the identity and the workstation and grants desktop access. Offboarding disables the identity, removes the access and archives the workstation.
 

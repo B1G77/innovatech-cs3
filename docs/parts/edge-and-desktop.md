@@ -5,7 +5,7 @@ author: Gonçalo Garcia Queiroz Barradas
 date: 30 November 2026
 ---
 
-I used AI to complement my work on this document, within the amber zone of the Fontys AI policy. I reviewed all of its output myself, and the AI usage log in docs/ai-usage-log.md records each session.
+I used AI to complement my work on this document, and I reviewed all of its output myself.
 
 I use CloudFront, the load balancer and Traefik as the public entry point, and Apache Guacamole for the desktop in the browser (Architecture Design §3.2, §3.3 and §6.3, edge layer). This meets FR-07: after a successful baseline, an employee reaches their own desktop in the browser with single sign-on.
 
