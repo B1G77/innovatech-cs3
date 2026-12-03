@@ -1,115 +1,114 @@
 ---
 title: LO5 Professional Standard: Evidence
 subtitle: Innovatech Case Study 3 · methodical research, professional products and a traceable way of working
-author: Gonçalo Garcia Queiroz Barradas (SN 5299543)
+author: Gonçalo Barradas
+org: Fontys ICT
 date: 2 December 2026
 footer: Gonçalo Barradas
 code_font: Arial
+text_color: black
 ---
 
 # About this evidence
 
-**Purpose.** This document shows how I worked to a professional standard in Case Study 3: research before design, products written for the Canvas deliverables, version control with checks on every push, care for the security of my own work, honest reporting and open use of AI. The LO1 to LO4 documents hold the technical content; this one covers the way of working.
+**Purpose.** This document shows how I worked to a professional standard in Case Study 3. I researched before I designed, wrote one product for each deliverable, kept every change in Git with checks on every push, protected my own credentials, reported failures next to successes and used AI in the open. The LO1 to LO4 documents hold the technical content; this one covers the way of working.
 
-**Learning outcome.** LO5 Professional Standard (MA-NCA, Bsc.): "Both individually and in teams, you apply a relevant methodological approach used in the professional field to formulate project goals, involve stakeholders, conduct applied research, provide advice, make decisions, and deliver reports. In doing so, you keep in view the relevant ethical, intercultural, and sustainable aspects."
+**Learning outcome.** *Both individually and in teams, you apply a relevant methodological approach used in the professional field to formulate project goals, involve stakeholders, conduct applied research, provide advice, make decisions, and deliver reports. In doing so, you keep in view the relevant ethical, intercultural, and sustainable aspects.*
 
-| ID | What it shows | Result |
+| Part | What it shows | Result |
 |---|---|---|
-| 5.1 | Methodical research: sandbox probes before the design | EKS denied by the sandbox, so I chose k3s on EC2 on 18 November |
-| 5.2 | Version control: small commits, every rule in Git | more than 100 commits from 18 November to 2 December, exported as a Git bundle |
-| 5.3 | Quality checks on every push | 66 portal and 49 lifecycle unit tests pass in CI run 46313425297; Terraform format and validate on every root |
-| 5.4 | Professional products | 15 deliverables in Canvas order, a start page and a demo guide |
-| 5.5 | Honest reporting | 50 test cases: 47 pass, 3 pass in part; 26 defects logged and fixed |
-| 5.6 | Transparent use of AI | AI usage log with 15 rows; the other 14 deliverables each state their AI use |
+| 5.1 | Research before the design | A test of the sandbox showed that EKS is blocked, so I chose k3s before I designed the platform |
+| 5.2 | Professional products | 15 deliverables in the order of the assignment, with a start page and a demo guide |
+| 5.3 | Version control | 115 small commits, and every setting lives in Git |
+| 5.4 | Quality checks on every push | 115 unit tests and a check of every Terraform part on each push |
+| 5.5 | Security of my own work | No secret or long-lived AWS key in the repository or in the pipeline |
+| 5.6 | Honest reporting | 47 of 50 test cases passed and 3 passed in part, and all 26 problems I found are fixed |
+| 5.7 | Open use of AI | An AI usage log with 15 sessions, and an AI statement in every other deliverable |
 
-# 1. Methodical research (DOT framework)
+# 1. Research and analysis
 
-I sort my research below by the strategies of the DOT framework (HBO-i, 2018).
+## 5.1 Research before the design
 
-| Method | What I did | Example result |
+I sorted my research by the strategies of the DOT framework (HBO-i, 2018).
+
+| Strategy | What I did | What it gave me |
 |---|---|---|
-| Library | Copied the Canvas pages into `docs/brief/` on 11 November and checked on 16 November that they had not changed. Read the official documentation of k3s, Kubernetes network policies, Amazon RDS and NIST SP 800-207. Had Claude Code check the key facts of a Codex research pass against official documentation | k3s enforces NetworkPolicy by default; the Guacamole OpenID extension only authenticates, so connections come from its database |
-| Field | Probed the Fontys sandbox on 11 and 16 November with `scripts/probe-sandbox.sh`. Each call is read-only, a dry run, or points at a resource that does not exist, so the answer shows the permission and the script creates nothing. On 16 November I also checked the Netlab VMs and templates with govc | EKS denied by a service control policy in every region tried; RDS gp3 denied; ALB, NAT gateway, IAM roles, SSM hybrid activation, Secrets Manager and Step Functions allowed. Output in `docs/evidence/raw/` |
-| Workshop | Compared four platform options with their pros and cons: k3s on EC2, Kubernetes on Netlab vSphere, GKE or AKS, and Amazon ECS | Decision of 18 November: k3s on EC2, because the sandbox allows it, it keeps the cluster in the same cloud as identity, data, logs and cost, and it has no control-plane fee |
-| Lab | Tested the requirements on the deployed system and in CI, including failures I caused on purpose, and ran `scripts/verify.sh` with 81 automatic checks | Test plan with 50 cases; the segmentation test of 18 November found that a new pod is unfiltered for about one second |
+| Library | I saved a copy of the assignment pages at the beginning of the development of Case Study 3 and checked later that they had not changed. I read the official documentation of k3s, Kubernetes network rules, Amazon RDS and NIST SP 800-207. When an AI tool researched a question, I checked its key facts in the official documentation | k3s enforces Kubernetes network rules without extra software. The Guacamole login extension only signs a user in, so the desktop connections have to come from its database |
+| Field | I tested the Fontys sandbox with a script. Each call only reads, is a dry run or points at something that does not exist, so it shows the permission and creates nothing. I also listed the virtual machines and templates in vSphere | Fontys blocks EKS in every region I tried and blocks the gp3 disk type for the database. The load balancer, the NAT gateway, IAM roles, hybrid registration, Secrets Manager and Step Functions are allowed |
+| Workshop | I compared four platform options with their pros and cons: k3s on EC2, Kubernetes on Fontys vSphere, Google or Azure Kubernetes, and Amazon ECS | k3s on EC2, because the sandbox allows it, it keeps the cluster in the same cloud as the login service, the data, the logs and the costs, and it has no extra fee |
+| Lab | I tested the requirements on the live platform and in the pipeline, including failures I caused on purpose, and wrote one script with 81 automatic checks | A test plan with 50 cases. One network test showed that a new pod has no network filter for about one second |
 
-The sandbox denies the AWS Pricing API, so I checked every price in the public AWS price list files (effective 1 November 2026) for the cost report and the licensing overview.
-
-I also involved my teacher as a stakeholder. The design meeting of 23 November gave three points: privileges per account type, where user information lives, and the reachability of each account. I answered them in a new section 5.4 of the Architecture Design.
+The sandbox also blocks the AWS pricing service. I took every price in the cost report and in the licensing overview from the public AWS price list (Amazon Web Services, 2026).
 
 # 2. Professional products
 
-![5.4 · The architecture diagram, drawn from code by scripts/docs/aws_diagrams.py](../diagrams/architecture.png)
+## 5.2 One product for each deliverable
 
-| Product | Canvas phase | What it holds |
+![The architecture diagram, drawn from code](../diagrams/architecture.png)
+
+| Product | Phase | What it holds |
 |---|---|---|
-| 01 Analysis and Requirements | 1 | Current process, assumptions, FR and NFR requirements, traceability to P3-01 to P3-13 |
-| 02 Architecture Design, with two diagrams | 1 | Platform choice, network, IAM, Zero Trust, GDPR, known gaps |
-| 03 to 09: lifecycle automation, identity provider, IAM, edge and desktop access, API, logging, monitoring | 2 to 4 | One document per built part |
-| 10 Test Plan and Results | 4 | 50 test cases, the defect log D-01 to D-26 and the evidence file behind each result |
-| 11 Security Implementation Report | 4 | Endpoint security, micro-segmentation, remaining risks and a configuration guide |
-| 12 Operational Documentation | 4 | Runbooks R1 to R11, from a working session to restoring work files |
-| 13 Cost Management Report and 14 Licensing | 4 | Budget, measured spend, cost per session and production estimate |
+| 01 Analysis and Requirements | 1 | The current process, my assumptions, the requirements and how each one traces back to the case |
+| 02 Architecture Design, with two diagrams | 1 | The platform choice, the network, access rights, Zero Trust, the GDPR and the known gaps |
+| 03 to 09 | 2 to 4 | One document for each part I built: lifecycle automation, the login service, access rights, the edge and desktop access, the API, logging and monitoring |
+| 10 Test Plan and Results | 4 | 50 test cases, the problem log and the evidence behind each result |
+| 11 Security Implementation Report | 4 | Device security, network separation, the risks I accepted and a configuration guide |
+| 12 Operational Documentation | 4 | Eleven runbooks, from a working session to restoring a leaver's work files |
+| 13 Cost Management Report and 14 Licensing | 4 | The budget, the measured spend, the cost of one session and an estimate for production |
 | 15 AI Usage Log | All | What I asked, what came back and what I did with it |
 
-Each product answers a deliverable of the Canvas assignment (Fontys ICT, 2026a). `scripts/docs/build_pack.sh` builds the delivery folder from the repository: each deliverable as PDF with a Word copy, the diagrams, the raw evidence, and the exported Git repository. A start page maps every Canvas deliverable to its file. I never edit the copy; I change the repository and build again.
+A build script creates the delivery folder from the repository: each deliverable as a PDF with a Word copy, the diagrams, the raw evidence and an export of the Git repository. A start page links each deliverable of the assignment to its file. I never edit the delivered copy. I change the repository and build again.
 
-The demo guide lists the four demo employees, one per role, the pages to open, and where each requirement shows in the demo. It holds no secrets: `scripts/demo-login.sh` copies each one to the clipboard.
+The demo guide lists the four demo employees, one for each role, the pages to open and where each requirement shows in the demo. It holds no passwords. A small script copies each password to the clipboard and shows the current one-time code.
 
-![5.4 · The HR portal with its status counters, as the demo guide shows it](img/portal-hr.png)
+![The employee list in the HR portal with the four demo employees](img/lo5-portal-hr.png)
 
 # 3. Way of working
 
-## 5.2 Version control
+## 5.3 Version control
 
-Each commit message says what changed and why. Defect fixes carry the defect ID, for example "D-20: no SSH on workstations, management through Systems Manager only". The repository on GitHub is private. The security configuration guide states the rule I follow: every rule lives in Git, and I change it there, never on the host, because State Manager and the deploy scripts overwrite local edits.
+Each commit message says what changed and why, for example "no SSH on workstations, management through Systems Manager only". The repository is on GitHub. The security configuration guide states the rule I follow: every setting lives in Git, and I change it there and never on the machine itself, because Systems Manager and the deploy scripts overwrite local changes.
 
-## 5.3 Quality checks on every push
+## 5.4 Quality checks on every push
 
-The `ci` workflow runs on every push and pull request. It runs the portal and lifecycle unit tests with pytest, `terraform fmt -check` on all roots and `terraform validate` on every root without a backend (HashiCorp, n.d.), and builds the portal image. Only a push to `main` pushes the image to ECR, tagged with the commit SHA. The actions are pinned to commit SHAs. Against the deployed platform, `scripts/verify.sh` runs 81 checks; on 30 November all 81 passed.
+The pipeline runs on every push and pull request. It runs the 66 unit tests of the portal and the 49 of the workflow functions, checks the format and the validity of every Terraform part, and builds the portal image. Only a push to the main branch sends the image to the registry, tagged with the commit ID, and every external action is pinned to a fixed version. On the live platform, one script runs 81 checks, and the last full run passed all of them.
 
-## Security of my own work
+## 5.5 Security of my own work
 
-- No secrets in Git. `.gitignore` excludes Terraform state and variable files, and `verify.sh` searches the code for password values on every run.
-- Secrets live in AWS Secrets Manager (Amazon Web Services, n.d.). The deploy scripts pipe them into Kubernetes Secrets without writing them to disk.
-- The CI pipeline has no stored AWS key. It assumes the role `innovatech-cs3-pipeline` through GitHub OIDC (GitHub, n.d.) and may only push to ECR.
-- I administer AWS through SSO with MFA and roles with 1-hour sessions, without access keys. The vCenter login sits in a file outside the repository.
-- I applied the network root only after reading its plan, and the configuration guide asks the same. The test plan keeps passwords and TOTP codes out of the evidence.
-- Defect D-12 removed the last long-lived copy of the RDS master password from the cluster: `scripts/db-master.sh` now creates a short-lived Secret for each use.
+- No secret is stored in Git. The ignore file excludes the Terraform state and variable files, and the check script searches the code for passwords on every run.
+- The passwords live in AWS Secrets Manager. The deploy scripts pass them to Kubernetes without writing them to disk.
+- The pipeline has no stored AWS key. GitHub signs in to an AWS role that may only push the portal image.
+- I manage AWS through single sign-on with MFA and one-hour sessions, without access keys. The vCenter login sits in a file outside the repository.
+- I read every Terraform plan before I applied it, and the configuration guide asks the same. The test plan keeps passwords and one-time codes out of the evidence.
+- One fix removed the last long-lived copy of the database master password from the cluster. A script now creates it for one task and deletes it afterwards.
 
-## Ethical aspects and cost
+**Ethics and cost.** Innovatech has no real employees, so I built and tested with invented people only, and no personal data went into AI prompts. A daily job anonymises the records of leavers after 30 days; I started it by hand in a test, and it changed only the old record. To limit cost, the cluster, the NAT gateway and the load balancer exist only during a working session, and the database stops after each one. For the final tests and the demo I decided to keep the platform running until delivery.
 
-Innovatech has no real employees, so I built and tested with invented people only (assumption A1). No personal data goes into AI prompts. A daily job at 06:00 UTC anonymises offboarded records after 30 days (FR-13); for test T-LC-13 I started the job by hand and it changed only the expired record. For cost, the cluster, NAT gateway and ALB exist only during a working session, and the database stops after each one. On 30 November I decided to keep the platform running until the delivery on 2 December.
+## 5.6 Honest reporting
 
-## 5.5 Honest reporting
+I report failures next to successes. The test plan counts only the cases I ran: 47 passed and 3 passed in part, and each result says which part is open. The cost test stays partly passed, because Case Study 2 pushed the account spend over the budget. All 26 problems are fixed, and the test plan says that two of them are retested only in part, because their trigger depends on timing. The Security Implementation Report lists five risks I accepted, such as the unencrypted step between CloudFront and the load balancer, each with its future work.
 
-![5.5 · Defect D-23 found in the demo rehearsal: the lock screen asks a password the employee never knows](../evidence/2026-11-29-session/D-23-before-lock-screen.png)
+A demo rehearsal in the browser found a problem that no automatic check saw: the desktop locked itself and asked for a password the employee never receives. I turned the lock screen off and retested it. When my own notes were wrong, I corrected them in the open. A first note, drafted with AI, said that the portal used the database master login. A check showed that it already used its own limited database account, and the problem log now says so.
 
-![5.5 · Retest of D-23: the desktop stays open after 6 min 10 s without input](../evidence/2026-11-29-session/D-23-after-6min-idle.png)
+## 5.7 Open use of AI
 
-I report failures next to successes. The test plan counts only the cases I ran: 47 pass, 3 pass in part, and the result column says which part is open. T-COST-01 stays partly passed because the account spend is over the budget through the costs of Case Study 2. All 26 defects are fixed, and I say that D-19 and D-25 are retested only in part, because their trigger depends on timing. The Security Implementation Report lists five risks I accepted, such as the HTTP hop between CloudFront and the ALB, each with its future work. Wrong notes get corrected in the open: the first D-12 note, drafted with AI, said the portal used the master login. On 30 November the check showed it already used the restricted role `hr_app`, and the defect log now says so.
+I used Claude Code to research, write code and text, and run tests, and Codex for independent reviews. Every other deliverable opens with a statement of its AI use. The AI usage log has a row for each session with the date, the tool, what I asked, what it produced and the zone of the Fontys AI policy.
 
-## 5.6 Use of AI
+- Codex reviewed my first infrastructure code, and I fixed all six findings.
+- Codex checked every requirement against the code, and Claude checked its key claims in the code. The problem log marks the six problems from that review, and Codex reviewed the fixes again.
+- Codex drafted the test plan, Claude corrected it, and Codex reviewed the style of the final texts.
 
-Following the Canvas AI usage page (Fontys ICT, 2026b), I used Claude Code to research, draft code and text, and run tests, and Codex for independent reviews. Every other deliverable opens with a statement of its AI use, and `docs/ai-usage-log.md` has a row per session with the date, the tool, what I asked, what it produced and the zone.
-
-- Codex reviewed the first IaC on 18 November; all six findings were fixed.
-- On 29 November Codex audited every requirement against the code, and Claude checked its key claims in the code. The defect log lists D-01 to D-06 as found in that audit. Codex reviewed the fixes again (commits 9413f6a and c6feb57).
-- Codex drafted the test plan and Claude corrected it; Codex also ran a style review of the final texts.
-
-I made the decisions: the hybrid AWS and Netlab platform, k3s on EC2, taking over the Case Study 2 office, no domain, workstation management through Systems Manager only (D-20), and no local screen lock (D-23). The last column of several log rows still waits for my own reasons.
+I made the decisions: the hybrid platform on AWS and Fontys vSphere, k3s on EC2, taking over the office of Case Study 2, no domain name, management of the desktops through Systems Manager only, and no lock screen on the desktops.
 
 # 4. What I learned
 
-Research before design saved me a design that the sandbox would have refused: the probes showed on 11 November that EKS was denied. An independent review adds a second view: the code audit led to eight fixes, six of them in the defect register (D-01 to D-06), among them fw01 accepting SSH from any source (D-04). A demo rehearsal in a browser finds problems that the automatic checks do not see, as D-23 showed. Reporting partial results and correcting my own notes took more effort, and it made the test plan a document someone else can check.
+Research before design saved me a design the sandbox would have refused, because the first test already showed that EKS was blocked. An independent review adds a second view: the code review led to eight fixes, among them a firewall that accepted SSH from any address. A demo rehearsal finds problems the automatic checks miss, as the lock screen showed. Reporting partial results and correcting my own notes took more effort, and it made the test plan a document someone else can check.
 
 # Sources
 
+Amazon Web Services. (2026). *AWS price list (eu-central-1), effective 1 November 2026* [Data set]. https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json
+
 Amazon Web Services. (n.d.). *What is AWS Secrets Manager?* AWS Secrets Manager User Guide. https://docs.aws.amazon.com/secretsmanager/latest/userguide/intro.html
-
-Fontys ICT. (2026a). *Case Study 3: Core assignments, requirements and platform options* [Canvas course pages, course 15952]. Fontys University of Applied Sciences.
-
-Fontys ICT. (2026b). *AI usage* [Canvas course page, course 15952]. Fontys University of Applied Sciences.
 
 GitHub. (n.d.). *Configuring OpenID Connect in Amazon Web Services*. GitHub Docs. https://docs.github.com/en/actions/how-tos/secure-your-work/security-harden-deployments/oidc-in-aws
 

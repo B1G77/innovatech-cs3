@@ -163,10 +163,14 @@ def add_table(doc, rows):
     table = doc.add_table(rows=1 + len(body), cols=len(header))
     table.alignment = WD_TABLE_ALIGNMENT.CENTER
     borders(table)
+    tr_pr = table.rows[0]._tr.get_or_add_trPr()  # header row: never split, repeat on each page
+    for tag in ("w:cantSplit", "w:tblHeader"):
+        tr_pr.append(OxmlElement(tag))
     for i, text in enumerate(header):
         cell = table.rows[0].cells[i]
         shade(cell, NAVY)
         cell.paragraphs[0].text = ""
+        cell.paragraphs[0].paragraph_format.keep_with_next = True
         add_inline(cell.paragraphs[0], text, size=8.5, bold_all=True, color="FFFFFF")
     for r, row in enumerate(body, start=1):
         for i in range(len(header)):

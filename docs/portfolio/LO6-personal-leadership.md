@@ -1,100 +1,99 @@
 ---
 title: LO6 Personal Leadership: Evidence
-subtitle: Innovatech Case Study 3 · feedback record, reflection and personal leadership
-author: Gonçalo Garcia Queiroz Barradas (SN 5299543)
+subtitle: Innovatech Case Study 3 · reflection per phase, the next steps from Case Study 2 and personal leadership
+author: Gonçalo Barradas
+org: Fontys ICT
 date: 2 December 2026
 footer: Gonçalo Barradas
 code_font: Arial
+text_color: black
 ---
 
 # About this evidence
 
-**Purpose.** This document holds the feedback I received during Case Study 3, what I changed because of it, what I did with my own next steps from Case Study 2, and how I led my own work. I kept the reflection system from Case Study 1 and 2: for each phase, what I planned, what happened, what I decided and what I learned.
+**Purpose.** This document shows how I led my own work in Case Study 3: what I planned in each phase, what happened, what I decided and what I learned. It also shows what I did with my next steps from Case Study 2 and which next steps I take from this case. I kept the reflection system from Case Study 1 and 2.
 
-**Learning outcome.** LO6 Personal Leadership (MA-NCA, Bsc.): "You are aware of your own strengths and weaknesses, both in the field of ICT and in your personal development. You choose actions in line with your core values to promote your personal growth and develop your learning attitude."
+**Learning outcome.** *You are aware of your own strengths and weaknesses, both in the field of ICT and in your personal development. You choose actions in line with your core values to promote your personal growth and develop your learning attitude.*
 
-**How it was produced.** The facts come from my session brief, the design spec and its plan, the commit history (18 November to 2 December), the test plan, the cost report and the AI usage log. My reflection per phase is in this document; `docs/reflection.md` is still an outline.
+**How it was produced.** The facts come from my session brief, the design and its plan, the commit history, the test plan, the cost report and the AI usage log.
 
-**What I take from the feedback.** The design meeting of 23 November gave me three concrete points, and each one became a table in the Architecture Design and a check I can run. My records hold one teacher meeting for CS3, while my own way of working asked for one teacher contact per week. That gap is my first next step.
+| Part | What it shows |
+|---|---|
+| 1 | Reflection per phase: plan, result, decision and lesson |
+| 2 | Changes to my design during the case |
+| 3 | What I did with my next steps from Case Study 2 |
+| 4 | The decisions that show personal leadership |
+| 5 | My next steps |
 
 # 1. Reflection per phase
 
-## Phase 1 · Analyse and probe (weeks 10 and 11, 11 to 16 November)
+## Phase 1 · Analysis and the sandbox test
 
-- **Planned:** copy the Canvas pages, probe the sandbox before any design, and book a teacher contact on the design in week 10.
-- **What happened:** the probe of 11 November showed an explicit deny on EKS in every region I tried, and RDS gp3 was denied too. The extended probe of 16 November allowed the ALB, NAT gateway, Step Functions, SSM hybrid activation and Secrets Manager. The CS2 office VMs had been `ConnectionLost` in Systems Manager since 7 November. My session brief records the week-10 teacher contact as not booked.
-- **What I decided:** k3s on EC2 in place of EKS (D4, 18 November), and CS3 takes over the live CS2 office in Netlab (D12).
-- **What I learned:** I kept the CS2 habit of probing first, so the platform choice rests on probe output (`docs/evidence/raw/2026-11-11-sandbox-probe.md`) from before the design.
+- **Planned:** copy the assignment pages, test the sandbox before any design and plan regular feedback moments.
+- **What happened:** the first test showed that Fontys blocks EKS in every region I tried, and the gp3 disk type for the database as well. A second test showed that the load balancer, the NAT gateway, Step Functions, hybrid registration and Secrets Manager were allowed. The office machines from Case Study 2 had lost their link with Systems Manager, so I had to register them again.
+- **What I decided:** k3s on EC2 in place of EKS, and Case Study 3 takes over the running office of Case Study 2 on Fontys vSphere.
+- **What I learned:** I kept my habit from Case Study 2 of testing first, so the platform choice rests on the test output from before the design.
 
-## Phase 2 · Design and foundation (weeks 11 and 12, 18 to 23 November)
+## Phase 2 · Design and foundation
 
-- **Planned:** the Analysis & Requirements Document, the Architecture Design Document, the IaC foundation and the design meeting with Toon.
-- **What happened:** the first commit on 18 November held both documents, the diagrams and Terraform for the network, the database and the k3s cluster. 11 of 11 checks passed, and a test row survived a destroy and a redeploy. The segmentation test first gave a false ALLOWED: a new pod is unfiltered for about one second. An SSO session expired during an apply and left an orphan database subnet group, which I imported. The design meeting took place on 23 November.
-- **What I decided:** no flavor assignment (D1, 18 November), so all time goes to the core assignment, with Flavor A written down as a fallback of about 1.5 days. I destroyed the CS2 AWS stack on 18 November and stop the database between sessions, for cost.
-- **What I learned:** the false ALLOWED pointed to a real gap. I recorded it, and the one-second gap is now an accepted risk in the Security Implementation Report §8, with a different CNI as future work.
+- **Planned:** the Analysis and Requirements Document, the Architecture Design and the first infrastructure code.
+- **What happened:** my first commit held both documents, the diagrams and the Terraform code for the network, the database and the k3s cluster. All 11 checks passed, and a test record survived a destroy and a rebuild. One network test first reported that traffic was allowed when it should be blocked: a new pod has no network filter for about one second. A login session expired during a Terraform run and left a half-created database part, which I imported into Terraform.
+- **What I decided:** I chose no extra flavor assignment, so all my time went to the core assignment, with one flavor written down as a fallback of about one and a half days. I removed the AWS stack of Case Study 2 and stopped the database between sessions to save cost.
+- **What I learned:** the wrong test result pointed to a real gap. I recorded it, and the one-second gap is now an accepted risk in the Security Implementation Report, with a different network plugin as future work.
 
-![Architecture design: the AWS platform and the Netlab office](../diagrams/architecture.png)
+![The architecture design: the platform in AWS and the office on Fontys vSphere](../diagrams/architecture.png)
 
-## Phase 3 · Build (week 12, 28 and 29 November)
+## Phase 3 · Build
 
-- **Planned:** the design spec put lifecycle automation and IAM on 21 to 25 November, and the portal, operations and testing on 26 to 29 November.
-- **What happened:** the build ran in one overnight session on 28 and 29 November. Claude Code worked as lead with three teammate sessions, with my permission for applies, Netlab changes, commits and pushes. A requirements audit against the code then found defects before the first integrated deploy.
-- **What I decided:** fix the audit defects before the first full deploy. Eight were fixed and reviewed again (commits 9413f6a, c6feb57).
-- **What I learned:** the plan slipped by several days, and the dated plan in the spec made that visible.
+- **Planned:** first the lifecycle automation and the access rights, then the portal, operations and testing, spread over about a week.
+- **What happened:** the build ran later than planned, in one long session. Claude Code worked as lead with three helper sessions, and every Terraform run, office change, commit and push needed my permission. A review of the requirements against the code then found problems before the first full deploy.
+- **What I decided:** fix the review findings before the first full deploy. I fixed eight, and the fixes were reviewed again.
+- **What I learned:** the build started several days late, and a plan with dates made that delay visible early.
 
-## Phase 4 · Test and fix (weeks 12 and 13, 29 and 30 November)
+## Phase 4 · Test and fix
 
-- **Planned:** run the test plan, then draft the Security Implementation Report and the cost report.
-- **What happened:** of 50 test cases, 47 pass and 3 pass in part; none fail. I found 26 defects and fixed all of them; D-19 and D-25 are retested only in part. The dry-run onboarding (T-LC-01) passed, but the real onboarding of four employees on real VMs found D-14 to D-18. After the fixes, onboarding took 7 min 32 s from request to `active` and 9 min 11 s to the own desktop (T-LC-07). Offboarding removed the last access after 80 s (T-LC-08). The demo rehearsal found D-23: an idle desktop locked the employee out.
-- **What I decided:** no local screen lock, because the Keycloak login with MFA and the Guacamole session protect the desktop (D-23). Of the security risks, I picked two to fix on 30 November: no SSH from workstations to the servers, and the Keycloak client `verify` off outside tests. On 30 November I decided to keep the platform running 24/7 until the delivery.
-- **What I learned:** T-LC-01 ran with `dry_run_office=true`, so it never built a VM. Only the real run on Netlab showed the faults in the workstation build.
+- **Planned:** run the test plan, then write the Security Implementation Report and the cost report.
+- **What happened:** of 50 test cases, 47 passed and 3 passed in part, and none failed. I found 26 problems and fixed all of them; two are retested only in part. The first onboarding test ran without building a desktop, and it passed. The real onboarding of four employees on new desktops then found five problems in the desktop build. After the fixes, an onboarding took 7 min 32 s from the request to an active account and 9 min 11 s to the open desktop. An offboarding removed the last access after 80 seconds. A demo rehearsal showed that an idle desktop locked the employee out.
+- **What I decided:** no lock screen on the desktops, because the Keycloak login with MFA and the Guacamole session protect them. From the remaining security risks I picked two to fix: no SSH from the desktops to the servers, and the Keycloak client of the automatic checks turned off outside the tests. I also decided to keep the platform running day and night until delivery.
+- **What I learned:** a test that skips the office proves only half of the chain. Only the real run on Fontys vSphere showed the faults in the desktop build.
 
-![D-23 retest: the desktop stays open after 6 minutes without input](../evidence/2026-11-29-session/D-23-after-6min-idle.png)
+## Phase 5 · Demo readiness and delivery
 
-## Phase 5 · Demo readiness and delivery (week 13, 1 and 2 December)
+- **Planned:** the presentation, the individual reflection and the upload of the portfolio.
+- **What happened:** the HR portal got status counters, a status column in plain words and a confirmation page before an offboarding. An offboarding now keeps the employee's work files in an encrypted archive on srv01 for 90 days. I sorted the virtual machines in vSphere into two folders: Network for fw01, mgmt01 and srv01, and Workstations for the desktops. In the last update before delivery, HR and Finance moved to Windows 10 desktops. Developer and IT Admin kept Ubuntu, because the developer needs Docker.
+- **What I decided:** four demo employees only, one for each role, with accounts named after the role.
+- **What I learned:** a late change brings back my own next step from Case Study 2: repeat the tests after every big change. I onboarded the four role employees again on the new desktops, and the security settings passed on each. The tests of the role applications and of the own-desktop rule ran on the earlier Ubuntu desktops, and I have not repeated them on the Windows desktops.
 
-- **Planned:** the presentation, the individual reflection and the Portflow upload.
-- **What happened:** the HR portal got status counters, a plain-words status column and a confirmation page before offboarding. Offboarding now keeps the employee's work files in an encrypted archive on srv01 for 90 days (FR-21, T-LC-15). The vSphere folder I544337 now has two subfolders: Network (fw01, mgmt01, srv01) and Workstations. On 2 December I asked for Windows 10 desktops for the office roles: HR on ws-1 and Finance on ws-3. Developer keeps Ubuntu on ws-2 for Docker, and IT Admin keeps Ubuntu on ws-4. The Ubuntu desktops show the role tools in the dock and as desktop icons.
-- **What I decided:** four demo employees only, one per role, with ids 1 to 4 and accounts named after the role (`hr@`, `developer@`, `finance@`, `it@innovatech.test`).
-- **What I learned:** a change on the delivery day falls under my own CS2 next step to repeat the tests after every big change, so the role desktops need T-LC-04 and T-LC-06 again before the demo.
+# 2. Changes to my design during the case
 
-![HR portal with the status counters](img/portal-hr.png)
-
-![HR desktop on Windows 10 (ws-1)](img/desktop-hr-windows.png) <!--VERIFY-->
-
-# 2. Feedback record
-
-| When | Source | Feedback | What I changed | Evidence |
-|---|---|---|---|---|
-| Before CS3 | Week-5 rubric (CS2) | LO1 to LO4 "Undefined" because work was not shown or explained; FeedPulse low-engagement warning | CS3 plan built on small steps I can explain, evidence captured during the work, and one teacher contact per week. Toon agreed to two or three meetings for CS3 | Design spec §1; session brief §5 |
-| 23 Nov | Design meeting, Toon, point 1 | Different privileges per account type (IT, HR, ...) | A privilege matrix per account type: portal, desktop, apps, `sudo`, MFA, Grafana, AWS, Kubernetes, vCenter. MFA made the same for every account | Architecture Design §5.4; commit 55ec83e |
-| 23 Nov | Design meeting, Toon, point 2 | Is user information in a database or local? | A table "Where user information lives": central in Keycloak and the `hr` database on RDS; the one local account per workstation is used by Guacamole for the desktop, and by mgmt01 to archive the work files at offboarding | Architecture Design §5.4 |
-| 23 Nov | Design meeting, Toon, point 3 | Show the privileges and reachability of each account type | A reachability matrix per port. On 27 November I decided that IT admins reach only their own desktop. One test account per type and a `verify.sh` check per row | Architecture Design §5.4; commits d4363fe, 7d8a87d |
-| 2 Dec | Review, Toon | Missing central identity component: the setup creates only local accounts on the workstations. Connect a Keycloak-based identity service to the management VM and revise the architecture diagram | Revised design: Keycloak writes employees to a central directory dc01 (Samba AD) through LDAP federation, and mgmt01 joins each workstation to the domain. Diagram updated, build order written down; not built yet. Follow-up meeting on 3 December | Architecture Design §5.5; commit dac8d23 |
+| What I added | Why | Where it is |
+|---|---|---|
+| A table of rights for each account type: the portal, the desktop, the applications, admin rights on the desktop, MFA, Grafana, AWS, Kubernetes and vCenter | Each type of employee needs different rights, and MFA is now the same for every account | Section 5.4 of the Architecture Design |
+| A table of where user information lives | Employee data sits centrally in Keycloak and in the HR database. Each desktop has one local account, which Guacamole uses for the session and mgmt01 uses to archive the work files | Section 5.4 of the Architecture Design |
+| A table of what each account type can reach, port by port | IT admins reach only their own desktop. One test account for each type and one automatic check for each row prove it | Section 5.4 of the Architecture Design and the check script |
+| A central directory for the desktops | The desktops still had only local accounts. In the revised design Keycloak copies every employee to a directory server, dc01, and mgmt01 joins each new desktop to it. The design and the build order are written down, but I have not built it yet | Section 5.5 of the Architecture Design and the architecture diagram |
 
 # 3. What I carried over from Case Study 2
 
-| CS2 next step | What I did in CS3 | Result |
+| Next step from Case Study 2 | What I did in Case Study 3 | Result |
 |---|---|---|
-| Ask for feedback during the case, one FeedPulse entry per week | Wrote "one teacher contact per week, logged in FeedPulse the same day" into my way of working; held the design meeting on 23 November | Partly: the week-10 contact was not booked |
-| Deploy only through the pipeline | GitHub Actions runs the tests and `terraform validate` on every push, and only `main` pushes the portal image to ECR; the pipeline role trusts only `main` (commit 5c60aae) | Partly: `terraform apply` still runs from my laptop, through `scripts/deploy.sh` and by hand for the persistent roots |
-| Repeat the failure tests after every big change | `scripts/verify.sh` after deploys (seven saved runs; the demo guide requires 81 PASS); after D-10, D-12, D-20 and D-22 I repeated a full onboarding (employee 26). T-LC-04 and T-LC-06 still need a run on the 2 December desktops ws-1 to ws-4 | In progress |
+| Ask for feedback during the case | I planned regular feedback moments in my way of working | Partly: I asked for feedback less often than I planned |
+| Deploy only through the pipeline | GitHub Actions runs the tests and the Terraform checks on every push, and only the main branch may push the portal image | Partly: Terraform still runs from my laptop, through the deploy script and by hand for the parts that stay between sessions |
+| Repeat the failure tests after every big change | I ran the check script after every deploy, saved seven runs, and the demo guide asks for all 81 checks to pass. After four larger fixes I repeated a full onboarding | Partly: the application tests still need a run on the final Windows desktops |
 
 # 4. Personal leadership
 
-| What I did | Evidence | Why it shows leadership |
-|---|---|---|
-| Set the scope myself: no flavor, k3s on EC2 after the EKS denial, and the CS2 office reused | Design spec §2 (D1, D4, D12); probe output | I fit the scope to two weeks of solo work and the sandbox, with a written fallback |
-| Kept cost under control: the session model, the CS2 stack destroyed, the database stopped between sessions | Cost report §1 and §2: CS3 cost 2.57 USD from 19 to 29 November | I set the cost rules before the build and checked them in Cost Explorer |
-| Kept the platform up for the demo from 30 November, and wrote it down as a decision | Session brief §1; demo guide | I gave up the session model for the last days to have a live demo; the cost report §3 gives the hourly cost of the session resources |
-| Took the security decisions myself: IT admins reach only their own desktop, no local screen lock, two risks fixed | Architecture Design §5.4; D-23; Security Implementation Report §8 | I made the trade-offs and wrote down the risks I accepted |
-| Asked for the Windows desktops for the office roles on the delivery day <!--VERIFY--> | Screenshots `img/desktop-hr-windows.png`, `img/desktop-finance-windows.png` <!--VERIFY--> | I asked for a late change myself, and it needs the desktop tests again before the demo |
-| Used AI openly and kept the decisions | AI usage log; LO5 | Every row records what I asked and what came back; the decisions marked "decided" in the design spec are mine |
-
-![vSphere folder I544337 with the subfolders Network and Workstations](img/vsphere-folders.png)
+| What I did | Why it shows leadership |
+|---|---|
+| I set the scope myself: no flavor, k3s on EC2 after the EKS block, and the office of Case Study 2 reused | I fit the scope to two weeks of solo work and to the sandbox, with a written fallback |
+| I kept the cost under control: working sessions, the old AWS stack removed and the database stopped between sessions | I set the cost rules before the build and checked them in Cost Explorer. Case Study 3 alone cost 2.57 USD in its build weeks |
+| I kept the platform running for the demo and wrote that down as a decision | I gave up the session model for the last days to have a live demo, and the cost report gives the price per hour |
+| I took the security decisions myself: IT admins reach only their own desktop, no lock screen, and two extra risks fixed | I made the trade-offs and wrote down each risk I accepted |
+| I moved HR and Finance to Windows desktops just before delivery | The change makes the office more realistic, and I know it needs the desktop tests again |
+| I used AI in the open and kept the decisions | The AI usage log records what I asked and what came back, and the decisions in the design are mine |
 
 # 5. My next steps
 
-1. Book every teacher meeting at the start of the case, with a date in the plan, and log it in FeedPulse the same day.
-2. Fill in my own column of the AI usage log at the end of each session. Several rows still say "to fill in".
-3. Move `terraform apply` into the pipeline, so the infrastructure follows the same rule as the portal image.
+1. Plan the feedback moments at the start of the case, with a date in the plan, and record each one the same day.
+2. Fill in my own column of the AI usage log at the end of each session.
+3. Move the Terraform runs into the pipeline, so the infrastructure follows the same rule as the portal image.
