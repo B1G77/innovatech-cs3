@@ -11,7 +11,7 @@ text_color: black
 
 # About this evidence
 
-**Purpose.** This document shows how I led my own work in Case Study 3: what I planned in each phase, what happened, what I decided and what I learned. It also shows what I did with my next steps from Case Study 2 and which next steps I take from this case. I kept the reflection system from Case Study 1 and 2.
+**Purpose.** This document shows how I led my own work in Case Study 3: what I planned in each phase, what happened, what I decided and what I learned. It also shows what I did with my next steps from Case Study 2, how I worked as Security Officer in the group project ProfsTask, and which next steps I take. I kept the reflection system from Case Study 1 and 2.
 
 **Learning outcome.** *You are aware of your own strengths and weaknesses, both in the field of ICT and in your personal development. You choose actions in line with your core values to promote your personal growth and develop your learning attitude.*
 
@@ -23,7 +23,8 @@ text_color: black
 | 2 | Changes to my design during the case |
 | 3 | What I did with my next steps from Case Study 2 |
 | 4 | The decisions that show personal leadership |
-| 5 | My next steps |
+| 5 | My role in the group project ProfsTask |
+| 6 | My next steps |
 
 # 1. Reflection per phase
 
@@ -92,7 +93,20 @@ text_color: black
 | I moved HR and Finance to Windows desktops just before delivery | The change makes the office more realistic, and I know it needs the desktop tests again |
 | I used AI to complement my work and reviewed all of its output myself | The AI usage log records each session, and every decision in the design is mine |
 
-# 5. My next steps
+# 5. My role in the group project ProfsTask
+
+Case Study 3 was individual work: I set the scope, the planning and every decision myself. In the group project ProfsTask I worked in Group 2 with Ibrahim, Mohammed, Keith and Konstantinos, coached by Raja, for the client Narrekappe B.V. There, Ibrahim leads the project and keeps the planning, and each member has one role. My role is Security Officer: I secure the credentials and access rights, harden the hypervisor, test the isolation between teams and write the security documentation for the client.
+
+| What I did for the group | Why it matters for my development |
+|---|---|
+| I wrote the first version of the User Requirements Specification | The client approves it before the design starts, and the whole team builds on it. I gave security and isolation the most weight, because a lab full of vulnerable machines is only acceptable if nothing escapes it |
+| I researched and wrote sub-question 4: how to keep the team networks apart | Network separation is my strongest field, after the Zero Trust work in Case Study 3. I advised an isolated network per team behind one firewall, with a second layer on each machine |
+| I researched and wrote sub-question 5: how to import vulnerable machines | This was outside my own role. I compared four ways and advised a tested catalogue in Git, so a student request fits within 10 minutes |
+| I took part in the meetings with the client and with our coach | I learned to present my part to people who decide on it, and to leave a decision to the client when it is theirs: the choice between a paid Tailscale plan and a self-hosted server |
+
+**What I learned.** In a team my text is the starting point for other people's work, so I end each piece of advice with a clear choice and the open decisions. My strength in security fits the Security Officer role. Working inside someone else's planning is different from setting my own scope, and in the group I deliver my parts in the form and at the moment the team needs them.
+
+# 6. My next steps
 
 1. Plan the feedback moments at the start of the case, with a date in the plan, and record each one the same day.
 2. Fill in my own column of the AI usage log at the end of each session.
