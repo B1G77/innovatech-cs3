@@ -34,7 +34,7 @@ At the beginning of the development of Case Study 3, I tested what the AWS sandb
 
 | Question | Options I compared | Choice | Why |
 |---|---|---|---|
-| Container platform | EKS, k3s on EC2, Kubernetes on vSphere, Google or Azure Kubernetes, Amazon ECS | k3s on three EC2 machines in two zones | EKS is blocked. k3s is a light, certified Kubernetes (K3s Project, n.d.). It runs in the same cloud as the other services and costs no extra fee. ECS is not Kubernetes |
+| Container platform | EKS, k3s on EC2, Kubernetes on vSphere, Google or Azure Kubernetes, Amazon ECS | k3s on three EC2 machines in two zones | EKS is blocked. k3s is a light, certified Kubernetes. It runs in the same cloud as the other services and costs no extra fee. ECS is not Kubernetes |
 | Where the desktops run | AWS, Fontys vSphere | Fontys vSphere, the office from Case Study 2 | I had already automated that office in Case Study 2, and the case allows a mix of cloud and on-premises |
 | Link between office and cloud | Keep the Case Study 2 network hub, or connect the VPN to the new network | Connect the VPN to the new network | The old hub only served Case Study 2, so I removed it |
 | Login service | Amazon Cognito, IAM Identity Center, Keycloak | Keycloak | Fontys controls Identity Center. Keycloak gives one login for the portal, the desktops and Grafana, and the workflow can create users through its API |
@@ -74,7 +74,7 @@ All services run in AWS in Frankfurt. The office keeps its own two networks behi
 
 ## 1.2 The VPN joins the two sites
 
-**What I did.** Terraform creates an AWS Site-to-Site VPN (Amazon Web Services, n.d.-b): two encrypted tunnels between AWS and the Fontys network. fw01 holds the office end of both tunnels. Terraform stores the tunnel settings in AWS, and the fw01 setup reads them from there, so no key ends up in Git. BGP tells each side which networks sit behind the tunnels. Only the application subnets learn the office route, and the database subnets stay out of it.
+**What I did.** Terraform creates an AWS Site-to-Site VPN: two encrypted tunnels between AWS and the Fontys network. fw01 holds the office end of both tunnels. Terraform stores the tunnel settings in AWS, and the fw01 setup reads them from there, so no key ends up in Git. BGP tells each side which networks sit behind the tunnels. Only the application subnets learn the office route, and the database subnets stay out of it.
 
 ![The VPN in the AWS console: both tunnels up, each with one BGP route](img/lo1-vpn-tunnels.png)
 
@@ -82,7 +82,7 @@ All services run in AWS in Frankfurt. The office keeps its own two networks behi
 
 ## 1.3 The office machines are part of the cloud fleet
 
-**What I did.** A script registers the office servers fw01, mgmt01 and srv01 in Systems Manager as hybrid nodes. Each registration code works for one machine and for one day (Amazon Web Services, n.d.-a). For each new desktop, mgmt01 creates a new code, registers the desktop and deletes the code again. A role tag on each desktop decides which security settings and applications Systems Manager installs.
+**What I did.** A script registers the office servers fw01, mgmt01 and srv01 in Systems Manager as hybrid nodes. Each registration code works for one machine and for one day. For each new desktop, mgmt01 creates a new code, registers the desktop and deletes the code again. A role tag on each desktop decides which security settings and applications Systems Manager installs.
 
 ![Fleet Manager: the three cluster nodes in AWS and the office machines, all online](img/lo1-fleet-manager.png)
 
@@ -98,7 +98,7 @@ All services run in AWS in Frankfurt. The office keeps its own two networks behi
 
 ## 1.5 One login for three applications
 
-**What I did.** Keycloak has one entry for each application: the HR portal, Grafana and Guacamole. A fourth entry lets the workflow manage users. Guacamole uses its OpenID extension for the Keycloak login (Apache Software Foundation, n.d.). Every account needs a password and a one-time code from an authenticator app.
+**What I did.** Keycloak has one entry for each application: the HR portal, Grafana and Guacamole. A fourth entry lets the workflow manage users. Guacamole uses its OpenID extension for the Keycloak login. Every account needs a password and a one-time code from an authenticator app.
 
 ![The realm innovatech in Keycloak: one entry per application](img/lo1-keycloak-clients.png)
 
@@ -120,9 +120,9 @@ The sandbox probe taught me to check the limits before I design. I knew from the
 
 # Sources
 
-Amazon Web Services. (n.d.-a). *AWS Systems Manager hybrid activations*. AWS Systems Manager User Guide. https://docs.aws.amazon.com/systems-manager/latest/userguide/activations.html
+Amazon Web Services. (n.d.). *AWS Systems Manager hybrid activations*. AWS Systems Manager User Guide. https://docs.aws.amazon.com/systems-manager/latest/userguide/activations.html
 
-Amazon Web Services. (n.d.-b). *What is AWS Site-to-Site VPN?* AWS Site-to-Site VPN User Guide. https://docs.aws.amazon.com/vpn/latest/s2svpn/VPC_VPN.html
+Amazon Web Services. (n.d.). *What is AWS Site-to-Site VPN?* AWS Site-to-Site VPN User Guide. https://docs.aws.amazon.com/vpn/latest/s2svpn/VPC_VPN.html
 
 Apache Software Foundation. (n.d.). *Using OpenID Connect for single sign-on*. Apache Guacamole Manual v1.6.0. https://guacamole.apache.org/doc/gug/openid-auth.html
 
