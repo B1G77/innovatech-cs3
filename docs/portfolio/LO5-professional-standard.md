@@ -15,31 +15,13 @@ text_color: black
 
 **Learning outcome.** *Both individually and in teams, you apply a relevant methodological approach used in the professional field to formulate project goals, involve stakeholders, conduct applied research, provide advice, make decisions, and deliver reports. In doing so, you keep in view the relevant ethical, intercultural, and sustainable aspects.*
 
-| Part | What it shows | Result |
-|---|---|---|
-| 5.1 | Research before the design | A test of the sandbox showed that EKS is blocked, so I chose k3s before I designed the platform |
-| 5.2 | Professional products | 15 deliverables in the order of the assignment, with a start page and a demo guide |
-| 5.3 | Version control | 115 small commits, and every setting lives in Git |
-| 5.4 | Quality checks on every push | 115 unit tests and a check of every Terraform part on each push |
-| 5.5 | Security of my own work | No secret or long-lived AWS key in the repository or in the pipeline |
-| 5.6 | Honest reporting | 47 of 50 test cases passed and 3 passed in part, and all 26 problems I found are fixed |
-| 5.7 | Use of AI | AI complemented my work, I reviewed all of its output, and a log records each of the 15 sessions |
-| 5.8 | Group project ProfsTask | As Security Officer in a team of five I wrote the first User Requirements Specification and two research sub-questions with advice for the client |
-
 # 1. Research and analysis
 
 ## 5.1 Research before the design
 
-I sorted my research by the strategies of the DOT framework (HBO-i, 2018).
+I sorted my research by the strategies of the DOT framework (HBO-i, 2018). In the library I read the assignment and the official documentation of k3s, Kubernetes, Amazon RDS and NIST SP 800-207. In the field I tested the Fontys sandbox with a script that only reads, and it showed that Fontys blocks EKS. In a workshop I compared four platform options and chose k3s on EC2. In the lab I tested the requirements on the live platform with a test plan of 50 cases and 81 automatic checks.
 
-| Strategy | What I did | What it gave me |
-|---|---|---|
-| Library | I saved a copy of the assignment pages at the beginning of the development of Case Study 3 and checked later that they had not changed. I read the official documentation of k3s, Kubernetes network rules, Amazon RDS and NIST SP 800-207. When an AI tool researched a question, I checked its key facts in the official documentation | k3s enforces Kubernetes network rules without extra software. The Guacamole login extension only signs a user in, so the desktop connections have to come from its database |
-| Field | I tested the Fontys sandbox with a script. Each call only reads, is a dry run or points at something that does not exist, so it shows the permission and creates nothing. I also listed the virtual machines and templates in vSphere | Fontys blocks EKS in every region I tried and blocks the gp3 disk type for the database. The load balancer, the NAT gateway, IAM roles, hybrid registration, Secrets Manager and Step Functions are allowed |
-| Workshop | I compared four platform options with their pros and cons: k3s on EC2, Kubernetes on Fontys vSphere, Google or Azure Kubernetes, and Amazon ECS | k3s on EC2, because the sandbox allows it, it keeps the cluster in the same cloud as the login service, the data, the logs and the costs, and it has no extra fee |
-| Lab | I tested the requirements on the live platform and in the pipeline, including failures I caused on purpose, and wrote one script with 81 automatic checks | A test plan with 50 cases. One network test showed that a new pod has no network filter for about one second |
-
-The sandbox also blocks the AWS pricing service. I took every price in the cost report and in the licensing overview from the public AWS price list (Amazon Web Services, 2026).
+The sandbox blocks the AWS pricing service as well. I took every price in the cost report and in the licensing overview from the public AWS price list (Amazon Web Services, 2026).
 
 # 2. Professional products
 
