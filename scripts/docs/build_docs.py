@@ -77,6 +77,11 @@ def borders(table):
 
 
 CODE_FONT = "Courier New"
+PLAIN = False  # front matter "text_color: black": every text run black, grey table headers
+
+
+def ink(color):
+    return "000000" if PLAIN else color
 
 
 def pin_font(style, name):
@@ -103,13 +108,13 @@ def add_inline(par, text, size=None, bold_all=False, color=None):
             run = par.add_run(part[1:-1])
             run.font.name = CODE_FONT
             run.font.size = Pt((size or 10) - 1)
-            run.font.color.rgb = RGBColor.from_string("7B2D26")
+            run.font.color.rgb = RGBColor.from_string(ink("7B2D26"))
         elif part.startswith("*") and part.endswith("*") and len(part) > 2:
             run = par.add_run(part[1:-1])
             run.italic = True
         elif part.startswith("[") and (m := re.match(r"\[([^\]]+)\]\(([^)]+)\)", part)):
             run = par.add_run(m.group(1))
-            run.font.color.rgb = RGBColor.from_string(BLUE)
+            run.font.color.rgb = RGBColor.from_string(ink(BLUE))
         else:
             run = par.add_run(part)
         if size:
@@ -117,7 +122,7 @@ def add_inline(par, text, size=None, bold_all=False, color=None):
         if bold_all:
             run.bold = True
         if color:
-            run.font.color.rgb = RGBColor.from_string(color)
+            run.font.color.rgb = RGBColor.from_string(ink(color))
 
 
 def new_document(meta):
@@ -134,7 +139,7 @@ def new_document(meta):
         pin_font(st, "Arial")
         st.font.size = Pt(size)
         st.font.bold = True
-        st.font.color.rgb = RGBColor.from_string(color)
+        st.font.color.rgb = RGBColor.from_string(ink(color))
         st.paragraph_format.space_before = Pt(14 if level == 1 else 10)
         st.paragraph_format.space_after = Pt(4)
     # title block
@@ -148,7 +153,7 @@ def new_document(meta):
     footer = sec.footer.paragraphs[0]
     footer.text = meta.get("footer") or f"{meta.get('title', '')} — {meta.get('author', '')}"
     footer.runs[0].font.size = Pt(8)
-    footer.runs[0].font.color.rgb = RGBColor.from_string("888888")
+    footer.runs[0].font.color.rgb = RGBColor.from_string(ink("888888"))
     return doc
 
 
@@ -160,7 +165,7 @@ def add_table(doc, rows):
     borders(table)
     for i, text in enumerate(header):
         cell = table.rows[0].cells[i]
-        shade(cell, NAVY)
+        shade(cell, "D9D9D9" if PLAIN else NAVY)
         cell.paragraphs[0].text = ""
         add_inline(cell.paragraphs[0], text, size=8.5, bold_all=True, color="FFFFFF")
     for r, row in enumerate(body, start=1):
@@ -181,8 +186,9 @@ def convert(md_path, out_dir):
         for line in fm.strip().splitlines():
             k, _, v = line.partition(":")
             meta[k.strip()] = v.strip().strip("\"")  # YAML may quote a value
-    global CODE_FONT
+    global CODE_FONT, PLAIN
     CODE_FONT = meta.get("code_font", "Courier New")  # the portfolio uses Arial only
+    PLAIN = meta.get("text_color") == "black"
     doc = new_document(meta)
     lines = text.splitlines()
     i = 0
