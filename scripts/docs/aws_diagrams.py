@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Writes the CS3 diagrams as draw.io files with the official AWS icons (draw.io's mxgraph.aws4
 library), in a dark layered style: coloured layer frames with upper-case titles, every arrow
-labelled with protocol and port, requirement IDs (P3-xx) next to each control.
+labelled with protocol and port. The requirement IDs stay in the documents, not on the diagrams.
     python3 scripts/docs/aws_diagrams.py        writes docs/diagrams/{network-aws,architecture}.drawio
     draw.io -x -f png -s 2 -b 20 -o <file>.png <file>.drawio
 Flow labels are separate text cells placed by hand, so no label ever sits on a line or a border.
@@ -153,16 +153,16 @@ def network():
     d.icon("Virtual private<br>gateway", "vpn_gateway", NET, 936, 500, cid="vgw", onborder=True)
 
     d.frame("Regional services · outside the VPC, over HTTPS 443", 60, 1040, 1090, 160, MUTED)
-    services = [("Step Functions", "workflows · P3-01", "step_functions", INTEG),
+    services = [("Step Functions", "workflows", "step_functions", INTEG),
                 ("Lambda", "workflow steps", "lambda", COMP),
-                ("Secrets Manager", "DB password · P3-04", "secrets_manager", SEC),
-                ("IAM", "roles · P3-09", "identity_and_access_management", SEC),
-                ("CloudWatch", "logs, alarms · P3-05", "cloudwatch_2", INTEG),
-                ("CloudTrail", "API audit · P3-01", "cloudtrail", INTEG),
+                ("Secrets Manager", "DB password", "secrets_manager", SEC),
+                ("IAM", "roles", "identity_and_access_management", SEC),
+                ("CloudWatch", "logs, alarms", "cloudwatch_2", INTEG),
+                ("CloudTrail", "API audit", "cloudtrail", INTEG),
                 ("SNS", "e-mail to HR", "sns", INTEG),
                 ("S3", "state, archive", "s3", STOR),
-                ("Budgets", "cost · P3-12", "budgets", STOR),
-                ("Systems Manager", "Run Command · P3-02", "systems_manager", INTEG)]
+                ("Budgets", "cost", "budgets", STOR),
+                ("Systems Manager", "Run Command", "systems_manager", INTEG)]
     for i, (name, sub, icon, color) in enumerate(services):
         d.icon(f"<b>{name}</b><br><span style='color:#9DA7B3'>{sub}</span>", icon, color, 92 + i * 104, 1070,
                service=True, cid="ssm" if icon == "systems_manager" else None)
@@ -170,11 +170,11 @@ def network():
     # Fontys netlab
     d.frame("Fontys netlab vSphere · the office", 1220, 380, 580, 855, MUTED, icon="onprem")
     d.icon("<b>Fontys NAT</b><br><span style='color:#9DA7B3'>145.220.75.5</span>", "router", NET, 1300, 500, side="right", cid="fnat")
-    d.icon("<b>fw01 · office firewall</b><br>192.168.121.10<br><span style='color:#9DA7B3'>nftables · quarantine set · P3-07</span>",
+    d.icon("<b>fw01 · office firewall</b><br>192.168.121.10<br><span style='color:#9DA7B3'>nftables · quarantine set</span>",
            "customer_gateway", NET, 1300, 640, side="right", cid="fw01")
     d.frame("PVlanA · workstations · 10.10.10.0/24", 1240, 770, 540, 200, MUTED, fill="#161B22", at="bottom")
-    d.icon("<b>ws-&lt;employee&gt;</b><br><span style='color:#9DA7B3'>role apps · P3-03</span>", "client", FG, 1300, 820, cid="ws")
-    d.icon("<b>ws-&lt;new employee&gt;</b><br><span style='color:#9DA7B3'>quarantined · P3-02</span>", "client", SEC, 1600, 820, cid="wsq")
+    d.icon("<b>ws-&lt;employee&gt;</b><br><span style='color:#9DA7B3'>role apps</span>", "client", FG, 1300, 820, cid="ws")
+    d.icon("<b>ws-&lt;new employee&gt;</b><br><span style='color:#9DA7B3'>quarantined</span>", "client", SEC, 1600, 820, cid="wsq")
     d.text("Ubuntu Desktop 24.04, one VM per employee", 1254, 912, 400, 20, color=MUTED)
     d.frame("PVlanB · servers · 10.10.20.0/24", 1240, 1010, 540, 210, MUTED, fill="#161B22", at="bottom")
     d.icon("<b>mgmt VM</b> · 10.10.20.20<br><span style='color:#9DA7B3'>Terraform + Ansible</span>",
@@ -192,7 +192,7 @@ def network():
     d.link("ag1", "rds", DB)
     d.tag("② 5432 TLS", 392, 760, 76, DB, h=18)
     d.link("nat", "igw", NET, dashed=True)
-    d.tag("⑤ egress · P3-07", 392, 420, 130, NET, h=18)
+    d.tag("⑤ egress", 392, 420, 130, NET, h=18)
     d.link("vgw", "fnat", VPN, both=True, width=3)
     d.tag("Site-to-Site VPN<br>2 × IPsec · BGP AS 65010", 990, 482, 180, VPN)
     d.link("fnat", "fw01", VPN, both=True, width=3)
@@ -206,21 +206,21 @@ def network():
     d.link("mgmt", "vc", FG)
     d.tag("443", 1570, 1076, 40, FG, h=18)
     d.link("admins", "ssm", OPS, dashed=True, exit=(0.5, 1), entry=(0.5, 0), pts=[(220, 196), (8, 196), (8, 1020), (1052, 1020)])
-    d.tag("⑥ Systems Manager session · k3s API tunnel · P3-09", 236, 186, 360, OPS, h=18)
+    d.tag("⑥ Systems Manager session · k3s API tunnel", 236, 186, 360, OPS, h=18)
 
     legend(d, "Allowed traffic (everything else is denied)", [
-        "① Browser → CloudFront (HTTPS 443) → load balancer (HTTP 80, CloudFront prefix list only) → Traefik on the k3s agents · P3-07",
-        "② Pods labelled db-access → RDS PostgreSQL 5432 over TLS; inside the cluster only paths a NetworkPolicy allows · P3-04, P3-06",
-        "③ Guacamole (namespace desktop) → ws-&lt;employee&gt; RDP 3389 over the VPN and fw01, after the baseline check · P3-02, P3-10",
-        "④ Systems Manager → mgmt VM: Run Command; the VM polls out over HTTPS 443 · mgmt VM → vCenter 443 · P3-01",
-        "⑤ Cluster nodes → internet only through the NAT gateway · P3-07",
-        "⑥ IT admins → Systems Manager session → tunnel to the k3s API; no SSH, no public API · P3-09"], 20, 1265, 1170, 175)
+        "① Browser → CloudFront (HTTPS 443) → load balancer (HTTP 80, CloudFront prefix list only) → Traefik on the k3s agents",
+        "② Pods labelled db-access → RDS PostgreSQL 5432 over TLS; inside the cluster only paths a NetworkPolicy allows",
+        "③ Guacamole (namespace desktop) → ws-&lt;employee&gt; RDP 3389 over the VPN and fw01, after the baseline check",
+        "④ Systems Manager → mgmt VM: Run Command; the VM polls out over HTTPS 443 · mgmt VM → vCenter 443",
+        "⑤ Cluster nodes → internet only through the NAT gateway",
+        "⑥ IT admins → Systems Manager session → tunnel to the k3s API; no SSH, no public API"], 20, 1265, 1170, 175)
     legend(d, "Isolation", [
         "No public IP on any node or database",
         "Data subnets have no internet route",
-        "Default-deny NetworkPolicy per namespace · P3-06",
+        "Default-deny NetworkPolicy per namespace",
         "sg db accepts 5432 from sg nodes only",
-        "New workstations stay quarantined until the baseline passes · P3-02",
+        "New workstations stay quarantined until the baseline passes",
         "CS2 used 10.30/16 and 10.40/16, so CS3 uses 10.50/16"], 1220, 1265, 580, 175)
     d.write(OUT / "network-aws.drawio")
 
@@ -247,25 +247,25 @@ def architecture():
     d.add("<b>TRAEFIK INGRESS</b><br><span style='color:#9DA7B3;font-size:11px'>/ · /api · /auth · /desktop</span>",
           BASE + f"rounded=1;arcSize=6;strokeColor={COMP};fillColor=#161B22;fontColor={FG};fontSize=12;horizontal=0;strokeWidth=1.5;",
           395, 330, 60, 470, cid="traefik")
-    d.box("observability", "Prometheus · Grafana · Fluent Bit<br>P3-05, P3-11", 830, 360, 330, 110, COMP, cid="obs")
-    d.text("1 server (control plane) + 2 agents in zones a and b<br>default-deny NetworkPolicy in every namespace · P3-06<br>"
+    d.box("observability", "Prometheus · Grafana · Fluent Bit", 830, 360, 330, 110, COMP, cid="obs")
+    d.text("1 server (control plane) + 2 agents in zones a and b<br>default-deny NetworkPolicy in every namespace<br>"
            "Pod Security: restricted for hr-*, baseline for the rest", 480, 360, 330, 110, size=11, color=MUTED)
     d.box("hr-test", "the same app, acceptance (DTAP)", 480, 500, 330, 110, COMP)
-    d.box("hr-portal", "portal + API, production · P3-04", 830, 500, 330, 110, COMP, cid="portal")
-    d.box("desktop", "Guacamole · desktop in the browser · P3-10", 480, 640, 330, 110, COMP, cid="gua")
-    d.box("identity", "Keycloak · the one identity: SSO, roles, MFA<br>writes users to the directory · P3-10", 830, 640, 330, 110, COMP, cid="kc")
+    d.box("hr-portal", "portal + API, production", 830, 500, 330, 110, COMP, cid="portal")
+    d.box("desktop", "Guacamole · desktop in the browser", 480, 640, 330, 110, COMP, cid="gua")
+    d.box("identity", "Keycloak · the one identity: SSO, roles, MFA<br>writes users to the directory", 830, 640, 330, 110, COMP, cid="kc")
 
-    d.box("CloudWatch · Budgets · SNS", "logs · alarms · cost · e-mail · P3-11, P3-12", 1320, 300, 440, 80, INTEG, cid="cw", icon="cloudwatch_2")
-    d.box("RDS PostgreSQL", "databases hr + keycloak · gp2 · P3-04", 1320, 420, 440, 80, DB, cid="rds", icon="rds")
-    d.box("Secrets Manager + IAM", "DB password · least-privilege roles · P3-09", 1320, 540, 440, 80, SEC, icon="secrets_manager")
-    d.box("Step Functions + Lambda", "onboard · offboard · audit trail · P3-01", 1320, 660, 440, 80, INTEG, cid="sfn", icon="step_functions")
-    d.box("Systems Manager", "Run Command · State Manager · P3-02", 1320, 780, 440, 80, INTEG, cid="ssm", icon="systems_manager")
+    d.box("CloudWatch · Budgets · SNS", "logs · alarms · cost · e-mail", 1320, 300, 440, 80, INTEG, cid="cw", icon="cloudwatch_2")
+    d.box("RDS PostgreSQL", "databases hr + keycloak · gp2", 1320, 420, 440, 80, DB, cid="rds", icon="rds")
+    d.box("Secrets Manager + IAM", "DB password · least-privilege roles", 1320, 540, 440, 80, SEC, icon="secrets_manager")
+    d.box("Step Functions + Lambda", "onboard · offboard · audit trail", 1320, 660, 440, 80, INTEG, cid="sfn", icon="step_functions")
+    d.box("Systems Manager", "Run Command · State Manager", 1320, 780, 440, 80, INTEG, cid="ssm", icon="systems_manager")
 
     d.frame("Fontys netlab vSphere · the office", 20, 950, 1780, 260, MUTED, icon="onprem", at="bottom")
-    d.box("fw01 firewall", "VPN · nftables · quarantine · P3-07", 60, 1030, 260, 90, NET, cid="fw01", icon="customer_gateway", service=False)
+    d.box("fw01 firewall", "VPN · nftables · quarantine", 60, 1030, 260, 90, NET, cid="fw01", icon="customer_gateway", service=False)
     d.box("Workstations ws-&lt;employee&gt;", "Windows 10 (HR, Finance) · Ubuntu 24.04 (Developer, IT)<br>"
-          "domain members · quarantine → baseline → role apps · P3-02, P3-03", 440, 1020, 410, 110, FG, cid="ws")
-    d.box("Directory dc01", "Samba AD · 10.10.20.30 · Kerberos + LDAP<br>accounts come from Keycloak · P3-10",
+          "domain members · quarantine → baseline → role apps", 440, 1020, 410, 110, FG, cid="ws")
+    d.box("Directory dc01", "Samba AD · 10.10.20.30 · Kerberos + LDAP<br>accounts come from Keycloak",
           930, 1020, 320, 110, SEC, cid="dc", icon="traditional_server", service=False)
     d.box("Management VM mgmt01", "workstation.py · govc · pyvmomi<br>domain member · 10.10.20.20",
           1400, 1020, 360, 110, FG, cid="mgmt", icon="traditional_server", service=False)
@@ -282,7 +282,7 @@ def architecture():
     d.link("portal", "sfn", INTEG, dashed=True, exit=(1, 0.8), entry=(0, 0.5), pts=[(1200, 588), (1200, 700)])
     d.tag("start onboarding", 1203, 678, 116, INTEG, h=18)
     d.link("sfn", "kc", INTEG, dashed=True, exit=(0, 0.75), entry=(1, 0.7364))
-    d.tag("create user,<br>set groups · P3-01", 1194, 726, 124, INTEG)
+    d.tag("create user,<br>set groups", 1194, 726, 124, INTEG)
     d.link("sfn", "ssm", INTEG, dashed=True)
     d.tag("Run Command", 1550, 750, 120, INTEG, h=18)
     d.link("ssm", "mgmt", INTEG, dashed=True, exit=(0.5, 1), entry=(0.389, 0))
@@ -290,7 +290,7 @@ def architecture():
     d.link("mgmt", "ws", OPS, dashed=True, exit=(0.5, 1), entry=(0.75, 1), pts=[(1580, 1160), (747.5, 1160)])
     d.tag("clone, first settings, join to the domain · vCenter 443", 1000, 1164, 380, OPS, h=18)
     d.link("gua", "ws", FG)
-    d.tag("RDP 3389 over the VPN, via fw01 · P3-10", 655, 922, 300, FG, h=18)
+    d.tag("RDP 3389 over the VPN, via fw01", 655, 922, 300, FG, h=18)
     d.link("kc", "dc", SEC, exit=(0.5, 1), entry=(0.203, 0))
     d.tag("LDAPS 636 over the VPN · user federation", 1005, 922, 300, SEC, h=18)
     d.link("ws", "dc", SEC)

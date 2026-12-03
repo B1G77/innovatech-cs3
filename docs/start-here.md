@@ -2,18 +2,20 @@
 title: "Innovatech Case Study 3: Start here"
 subtitle: "What this folder holds and where each Canvas deliverable is"
 author: Gonçalo Garcia Queiroz Barradas
-date: 30 November 2026
+date: 3 December 2026
 ---
 
 I used AI as a writing assistant for this document (amber zone of the Fontys AI policy). The AI usage log in docs/ai-usage-log.md records how.
 
 ## 1. The solution in short
 
-Innovatech has no real employees, so I built and tested the solution with four invented people, one per role: HR, developer, finance and IT. An HR employee starts onboarding in a self-service HR portal. AWS Step Functions then creates the Keycloak account, clones a Linux desktop VM in the Fontys Netlab, gives the VM the baseline and the applications of the role through Ansible and Systems Manager, and opens a Guacamole connection to it. Offboarding disables the account, cuts the desktop access and archives the VM.
+Innovatech has no real employees, so I built and tested the solution with four invented people, one per role: HR, developer, finance and IT. An HR employee starts onboarding in a self-service HR portal. AWS Step Functions then creates the Keycloak account, clones a desktop VM in the Fontys Netlab (Windows 10 for HR and Finance, Ubuntu 24.04 for Developer and IT Admin), gives the VM the baseline and the applications of the role through Systems Manager (Ansible on Ubuntu, a PowerShell baseline on Windows), and opens a Guacamole connection to it. Offboarding disables the account, cuts the desktop access, keeps the work files in an encrypted archive on srv01 for 90 days and archives the VM.
 
 The portal runs on k3s on EC2 in eu-central-1 (one server and two agents in two zones), with PostgreSQL on Amazon RDS. CloudFront and an Application Load Balancer are the entry point. A site-to-site VPN joins AWS to the office firewall fw01. Fluent Bit ships the logs to CloudWatch; Prometheus and Grafana hold the metrics; AWS Budgets watches the spend.
 
-The test plan has 49 cases: 45 pass, 4 pass in part, none fail. `scripts/verify.sh` runs 81 automatic checks against a deployed session; in the last run on 30 November all 81 passed.
+The test plan has 50 cases: 47 pass, 3 pass in part, none fail. `scripts/verify.sh` runs 81 automatic checks against a deployed session.
+
+After the review of 2 December I revised the design: Keycloak writes each employee to a central directory dc01 (Samba AD) in the office, and mgmt01 joins each workstation to that domain (02 Architecture Design, section 5.5). I have not built this revision yet.
 
 ## 2. What is in this folder
 
@@ -24,6 +26,7 @@ The test plan has 49 cases: 45 pass, 4 pass in part, none fail. `scripts/verify.
 | `2 Documents` | The deliverables as PDF, numbered in the order below. `Word/` has an editable copy of each; `Diagrams/` has the architecture and network diagrams (PNG and draw.io) |
 | `3 Evidence` | The raw output of the test session of 29 and 30 November and of the sandbox probes of 11 and 16 November. The test plan names the file behind every result |
 | `4 Git repository` | The exported Git repository with its full history. `git clone innovatech-cs3.bundle innovatech-cs3` restores it |
+| `5 Portfolio` | The Portflow evidence per learning outcome and the collection description |
 
 ## 3. Where each Canvas deliverable is
 
@@ -55,4 +58,4 @@ The test plan has 49 cases: 45 pass, 4 pass in part, none fail. `scripts/verify.
 
 For the design, read 01 and 02. For the proof that it works, read the summary in section 4 of 10 and open the matching file in `3 Evidence`. Document 11 explains the security controls and the risks I accepted, and 13 shows what the platform costs.
 
-The platform only exists during a working session. `scripts/deploy.sh` builds it, `scripts/verify.sh` checks it and `scripts/destroy.sh` removes the expensive parts again; runbook R1 in document 12 describes the steps.
+During the build the platform existed only in working sessions; for the demo it stays up from 30 November until the delivery. `scripts/deploy.sh` builds it, `scripts/verify.sh` checks it and `scripts/destroy.sh` removes the expensive parts again; runbook R1 in document 12 describes the steps.
