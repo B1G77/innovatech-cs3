@@ -30,7 +30,7 @@ text_color: black
 
 The case asks for automated and auditable onboarding and offboarding, an HR application in containers and a working environment per employee (Fontys ICT, 2026). Today HR e-mails IT, and IT creates the accounts in each system by hand. The solution must connect a web application, an identity provider, a workflow engine, a database, a hypervisor and the desktops.
 
-On 11 and 16 November I ran a read-only probe of the AWS sandbox and changed my first design with the results. A service control policy denies the EKS actions in every region I tried. EC2, RDS on gp2 storage, the load balancer, the NAT gateway, Systems Manager hybrid activations, Step Functions and CloudFront were allowed.
+At the beginning of the development of Case Study 3, I ran a read-only probe of the AWS sandbox and changed my first design with the results. A service control policy denies the EKS actions in every region I tried. EC2, RDS on gp2 storage, the load balancer, the NAT gateway, Systems Manager hybrid activations, Step Functions and CloudFront were allowed.
 
 | Question | Options I compared | Choice | Why |
 |---|---|---|---|
@@ -60,15 +60,15 @@ AWS in eu-central-1 runs the container platform, identity, the workflows, the da
 
 **Known gap.** The hop from CloudFront to the load balancer is plain HTTP, because the case has no domain for a certificate. Only CloudFront reaches the load balancer, and every application still checks the Keycloak token.
 
-**Change on 2 December.** I added Windows 10 desktops for the HR and Finance roles. Developer and IT Admin keep Ubuntu, the developer for Docker. The analysis had listed Windows desktops as out of scope, so this changes the design of the office.
+**Last update before delivery.** I added Windows 10 desktops for the HR and Finance roles. Developer and IT Admin keep Ubuntu, the developer for Docker. The analysis had listed Windows desktops as out of scope, so this changes the design of the office.
 
-**Revision after the review of 2 December.** The workstations had only local accounts, so the desktop sign-in did not use the central identity. In the revised design Keycloak writes each employee to a directory server dc01, a Samba Active Directory on 10.10.20.30, over LDAPS 636 through the VPN. mgmt01 joins each new workstation to that domain, and the desktop then accepts the same account as the portal. The diagram shows dc01 in red because I have not built it yet. Section 5.5 of the Architecture Design describes it.
+**Design revision: a central directory.** The workstations had only local accounts, so the desktop sign-in did not use the central identity. In the revised design Keycloak writes each employee to a directory server dc01, a Samba Active Directory on 10.10.20.30, over LDAPS 636 through the VPN. mgmt01 joins each new workstation to that domain, and the desktop then accepts the same account as the portal. The diagram shows dc01 in red because I have not built it yet. Section 5.5 of the Architecture Design describes it.
 
 # 3. Realization and tests
 
 ## 1.1 A platform the sandbox allows, built from code
 
-**What I did.** After the probe I chose k3s on EC2 on 18 November. Terraform builds the network, the database and the cluster in separate parts, and one deploy script brings a working session up. The cluster API has no public endpoint; I reach it through a Session Manager tunnel.
+**What I did.** After the probe I chose k3s on EC2. Terraform builds the network, the database and the cluster in separate parts, and one deploy script brings a working session up. The cluster API has no public endpoint; I reach it through a Session Manager tunnel.
 
 **What it proves.** I based the platform on measured limits. The Architecture Design lists what EKS would add and how my design covers each point. The automatic checks confirm three Ready nodes in two zones and no public IP address on any node.
 
@@ -78,7 +78,7 @@ AWS in eu-central-1 runs the container platform, identity, the workflows, the da
 
 ![The VPN in the AWS console: both tunnels up, each with one BGP route](img/lo1-vpn-tunnels.png)
 
-**What it proves.** Both tunnels have been up since 29 November, and each one carries a BGP route. The cluster in 10.50.10.0/23 reaches the workstations on RDP through them. When one tunnel fails, BGP moves the traffic to the other without a manual route change.
+**What it proves.** Both tunnels have stayed up since the build, and each one carries a BGP route. The cluster in 10.50.10.0/23 reaches the workstations on RDP through them. When one tunnel fails, BGP moves the traffic to the other without a manual route change.
 
 ## 1.3 The office VMs are part of the cloud fleet
 
@@ -92,9 +92,9 @@ AWS in eu-central-1 runs the container platform, identity, the workflows, the da
 
 **What I did.** HR submits a form in the portal. A poller Lambda starts the onboarding workflow in Step Functions. The workflow creates the Keycloak user, lets mgmt01 clone the workstation, waits for the baseline, lets fw01 release the VM from quarantine and creates the Guacamole connection.
 
-![One onboarding run of 2 December: every step on the success path finished](img/lo1-onboarding-run.png)
+![One onboarding run of the final setup: every step on the success path finished](img/lo1-onboarding-run.png)
 
-**What it proves.** One HR request drives AWS, Keycloak, vCenter, fw01 and Guacamole in the right order. On 30 November four test employees each got one Keycloak user, one VM with its own address, one managed node and one desktop connection. I sent those requests through the API, so the usability of the HR form is still open. For an Ubuntu desktop, the request took 7 min 32 s to an active account and 9 min 11 s to the open desktop. The run in the picture built the Windows desktop of Finance and took 18 min 20 s.
+**What it proves.** One HR request drives AWS, Keycloak, vCenter, fw01 and Guacamole in the right order. In the test phase, four test employees each got one Keycloak user, one VM with its own address, one managed node and one desktop connection. I sent those requests through the API, so the usability of the HR form is still open. For an Ubuntu desktop, the request took 7 min 32 s to an active account and 9 min 11 s to the open desktop. The run in the picture built the Windows desktop of Finance and took 18 min 20 s.
 
 ## 1.5 One login for three applications
 
@@ -116,7 +116,7 @@ AWS in eu-central-1 runs the container platform, identity, the workflows, the da
 
 Most of my defects sat at the connection points between the parts. Keycloak 26.8.2 refused the admin calls of the workflow until I added a client scope. vCenter placed clones on an ESXi host that my account could not read. The remote desktop service on Ubuntu could not read its own key. Each failure showed only when the full chain ran, so my test plan follows one request from the HR form to the open desktop.
 
-The sandbox probe taught me to measure limits before I design. I knew on 11 November that EKS was denied, so I could compare the options and choose k3s on facts. Reusing the VPN and the Systems Manager registration from Case Study 2 saved time, because I had built and tested both before. The office stays a separate site with its own address plan, and the cloud reaches it only through the tunnels and Systems Manager.
+The sandbox probe taught me to measure limits before I design. I knew from the beginning of the development that EKS was denied, so I could compare the options and choose k3s on facts. Reusing the VPN and the Systems Manager registration from Case Study 2 saved time, because I had built and tested both before. The office stays a separate site with its own address plan, and the cloud reaches it only through the tunnels and Systems Manager.
 
 # Sources
 
