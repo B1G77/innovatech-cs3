@@ -42,7 +42,7 @@ The red box in the diagram is the central directory dc01 from the design revisio
 
 | No. | Deliverable |
 |---|---|
-| 0 | [Start here](docs/start-here.md) |
+| 0 | [Start here](docs/start-here.md): the guide to the exported delivery folder, with each Canvas deliverable |
 | 01 | [Analysis and Requirements](docs/analysis-requirements.md) |
 | 02 | [Architecture Design](docs/architecture-design.md) |
 | 03 | [Lifecycle Automation](docs/parts/automation.md) |
@@ -62,14 +62,14 @@ The red box in the diagram is the central directory dc01 from the design revisio
 
 ## Running it
 
-Runbook R1 in the [runbooks](docs/runbooks.md) gives the full steps. In short, with an AWS SSO profile and the Netlab VPN:
+Runbook R1 in the [runbooks](docs/runbooks.md) gives the full steps. A working session expects the persistent Terraform roots (network, data, identity, ops, iam, lifecycle, office), their secrets and a portal image in ECR to exist. Then:
 
 ```bash
-scripts/deploy.sh     # builds the platform and deploys every service
+scripts/deploy.sh     # builds the cluster and deploys every service on it
 scripts/verify.sh     # 81 checks, prints PASS or FAIL per check
-scripts/destroy.sh    # removes the parts that cost money per hour
+scripts/destroy.sh    # removes the cluster and the NAT gateway and stops the database; the VPN stays
 ```
 
-Secrets never live in this repository. Terraform creates them in AWS Secrets Manager, and the deploy scripts pipe them into Kubernetes Secrets.
+No secret lives in this repository. Terraform generates the database, Keycloak and client passwords in AWS Secrets Manager, and the deploy scripts pipe them into Kubernetes Secrets. The k3s join token sits in SSM Parameter Store, and the deploy script generates the portal's session key once and keeps it in a Kubernetes Secret.
 
 I used AI as an assistant for code and documents (amber zone of the Fontys AI policy). The [AI usage log](docs/ai-usage-log.md) records how.

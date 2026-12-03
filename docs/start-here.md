@@ -47,7 +47,7 @@ After the review of 2 December I revised the design: Keycloak writes each employ
 | 4 | Test plan and results | 10 Test Plan and Results; raw output in `3 Evidence` |
 | 4 | Security implementation report (endpoint, micro-segmentation) | 11 Security Implementation Report; 06 Edge and Desktop Access covers the entry point and the desktop gateway |
 | 4 | Monitoring dashboard configuration | 09 Monitoring Dashboard Configuration |
-| 4 | Final operational documentation | 12 Operational Documentation and Runbooks (runbooks R1 to R10); the architecture overview is 02, the security configuration guide is section 9 of 11, the cost report is 13 |
+| 4 | Final operational documentation | 12 Operational Documentation and Runbooks (runbooks R1 to R11); the architecture overview is 02, the security configuration guide is section 9 of 11, the cost report is 13 |
 | 4 | Final cost management report | 13 Cost Management Report, with the price list in 14 Licensing and Pay-per-use |
 | 2 to 4 | Updated and exported Git repository | `4 Git repository` |
 | 4 | Individual reflection | 16 Individual Reflection |
