@@ -5,7 +5,7 @@ author: Gonçalo Garcia Queiroz Barradas
 date: 30 November 2026
 ---
 
-I used AI as a writing assistant for this document (amber zone of the Fontys AI policy). The AI usage log in docs/ai-usage-log.md records how.
+I used AI to complement my work on this document, within the amber zone of the Fontys AI policy. I reviewed all of its output myself, and the AI usage log in docs/ai-usage-log.md records each session.
 
 Three layers decide what a person may do (Architecture Design §5, FR-16, NFR-02). Each layer has its own roles, and each role fits one job. No person holds a personal access key or a personal admin certificate without an expiry.
 

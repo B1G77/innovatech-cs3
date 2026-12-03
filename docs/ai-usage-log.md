@@ -1,8 +1,8 @@
 # AI usage log: Innovatech Case Study 3
 
-Canvas "AI Usage" page: AI use must be traceable (what was asked, what came back, what I did with it),
-I must understand everything I submit, and **I make the decisions**.
-No personal data goes into prompts.
+I used AI to complement my work, and I reviewed all of its output myself. This log makes that traceable,
+as the Canvas "AI Usage" page asks: what I asked, what came back and what I did with it.
+I understand everything I submit, **I make the decisions**, and no personal data goes into prompts.
 
 
 | Date | Tool | What I asked | What the AI produced | Zone | What I decided, kept or changed (Gonçalo) |

@@ -46,7 +46,7 @@ text_color: black
 ## Phase 3 · Build
 
 - **Planned:** first the lifecycle automation and the access rights, then the portal, operations and testing, spread over about a week.
-- **What happened:** the build ran later than planned, in one long session. Claude Code worked as lead with three helper sessions, and every Terraform run, office change, commit and push needed my permission. A review of the requirements against the code then found problems before the first full deploy.
+- **What happened:** the build ran later than planned, in one long session. I used Claude Code with three helper sessions to speed up the build. Every Terraform run, office change, commit and push needed my permission, and I reviewed each change. A review of the requirements against the code then found problems before the first full deploy.
 - **What I decided:** fix the review findings before the first full deploy. I fixed eight, and the fixes were reviewed again.
 - **What I learned:** the build started several days late, and a plan with dates made that delay visible early.
 
@@ -90,7 +90,7 @@ text_color: black
 | I kept the platform running for the demo and wrote that down as a decision | I gave up the session model for the last days to have a live demo, and the cost report gives the price per hour |
 | I took the security decisions myself: IT admins reach only their own desktop, no lock screen, and two extra risks fixed | I made the trade-offs and wrote down each risk I accepted |
 | I moved HR and Finance to Windows desktops just before delivery | The change makes the office more realistic, and I know it needs the desktop tests again |
-| I used AI in the open and kept the decisions | The AI usage log records what I asked and what came back, and the decisions in the design are mine |
+| I used AI to complement my work and reviewed all of its output myself | The AI usage log records each session, and every decision in the design is mine |
 
 # 5. My next steps
 

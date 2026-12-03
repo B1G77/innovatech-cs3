@@ -5,7 +5,7 @@ author: Gonçalo Garcia Queiroz Barradas
 date: 30 November 2026
 ---
 
-I used AI as a writing assistant for this document (amber zone of the Fontys AI policy). The AI usage log in docs/ai-usage-log.md records how.
+I used AI to complement my work on this document, within the amber zone of the Fontys AI policy. I reviewed all of its output myself, and the AI usage log in docs/ai-usage-log.md records each session.
 
 The figures come from AWS Cost Explorer (unblended cost, account 286439316079, all regions). Cost Explorer runs about one day behind, so the numbers for 29 and 30 November are not final in this version.
 

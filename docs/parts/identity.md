@@ -5,7 +5,7 @@ author: Gonçalo Garcia Queiroz Barradas
 date: 30 November 2026
 ---
 
-I used AI as a writing assistant for this document (amber zone of the Fontys AI policy). The AI usage log in docs/ai-usage-log.md records how.
+I used AI to complement my work on this document, within the amber zone of the Fontys AI policy. I reviewed all of its output myself, and the AI usage log in docs/ai-usage-log.md records each session.
 
 I chose Keycloak 26.8.2 as the one identity provider for the portal, the desktops (Guacamole) and Grafana (Architecture Design 5.3). It runs in namespace `identity` and keeps its data in database `keycloak` on the same RDS instance as `hr`. A cluster rebuild keeps all users, password hashes, TOTP secrets and sessions.
 

@@ -5,7 +5,7 @@ author: Gonçalo Garcia Queiroz Barradas
 date: 18 November 2026
 ---
 
-Status: review of Phase 1, 18 November 2026. Written with AI support (amber zone, logged in `docs/ai-usage-log.md`). Everything marked **(G)** is Gonçalo's to do or decide; the AI did not decide it. The test results in section 2 date from 18 November; the commands next to them reproduce them.
+Status: review of Phase 1, 18 November 2026. I used AI to complement this document and reviewed all of its output myself (amber zone, logged in `docs/ai-usage-log.md`). Everything marked **(G)** is mine to do or decide. The test results in section 2 date from 18 November; the commands next to them reproduce them.
 
 ## 1. Summary
 

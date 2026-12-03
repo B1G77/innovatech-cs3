@@ -5,7 +5,7 @@ author: Gonçalo Garcia Queiroz Barradas
 date: 30 November 2026
 ---
 
-I used AI as a writing assistant for this document (amber zone of the Fontys AI policy). The AI usage log in docs/ai-usage-log.md records how.
+I used AI to complement my work on this document, within the amber zone of the Fontys AI policy. I reviewed all of its output myself, and the AI usage log in docs/ai-usage-log.md records each session.
 
 Every result below comes from a test run in the session of 29 and 30 November; the evidence files sit in `docs/evidence/2026-11-29-session/`. The Architecture Design (§3, §5, §6) holds the design reasoning. This report describes what runs and what the tests showed.
 

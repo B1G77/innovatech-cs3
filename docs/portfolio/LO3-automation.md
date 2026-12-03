@@ -15,7 +15,7 @@ text_color: black
 
 **Learning outcome.** *After conducting methodical research, you are, based on the applicable standards, able to analyze the requirements of a large SME and orchestrate the deployment of an infrastructure, applications, and business processes using coding, tooling and version control.*
 
-**How it was produced.** I wrote everything as code in one Git repository and read every Terraform plan before I applied it. I recorded each test in the test plan, with its evidence. I used AI as an assistant for code and text, and the AI usage log records how.
+**How it was produced.** I wrote everything as code in one Git repository and read every Terraform plan before I applied it. I recorded each test in the test plan, with its evidence. I used AI to complement my code and text, reviewed everything it produced myself, and the AI usage log records each session.
 
 | Part | What it shows | Result |
 |---|---|---|

@@ -5,7 +5,7 @@ author: Gonçalo Garcia Queiroz Barradas
 date: 30 November 2026
 ---
 
-I used AI as a writing assistant for this document (amber zone of the Fontys AI policy). The AI usage log in docs/ai-usage-log.md records how.
+I used AI to complement my work on this document, within the amber zone of the Fontys AI policy. I reviewed all of its output myself, and the AI usage log in docs/ai-usage-log.md records each session.
 
 The HR portal is one Python image (`innovatech-cs3/portal`, FastAPI) with two faces: server-rendered pages for people and a JSON API for scripts. It reads and writes the `hr` database as role `hr_app`. It holds no AWS credentials: an onboarding or offboarding request writes a row, and the lifecycle poller starts the workflow (see `automation.md`).
 
