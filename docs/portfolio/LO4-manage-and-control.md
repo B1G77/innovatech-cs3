@@ -69,7 +69,7 @@ All software in the cluster and on the Ubuntu desktops is free to use, under dif
 
 ## 3.2 Dashboards
 
-**What I did.** I sent 10 users at once to the employee list for 3 minutes: 3,016 requests, all successful, with 95 % answered within 774 ms. Grafana showed the traffic, the status codes, the response times and the health of the nodes, and no Prometheus target was down. Only the it-admin group can open Grafana, through Keycloak with a second factor.
+**What I did.** I sent 10 users at once to the employee list for 3 minutes: 3,016 requests, all successful, with 95 % answered in under a second. Grafana showed the traffic, the status codes, the response times and the health of the nodes, and no Prometheus target was down. Only the it-admin group can open Grafana, through Keycloak with a second factor.
 
 ![The HR portal dashboard in Grafana with 10 users at the same time](../evidence/2026-11-29-session/T-MON-03-innovatech-portal.png)
 
@@ -108,8 +108,8 @@ All software in the cluster and on the Ubuntu desktops is free to use, under dif
 | One portal pod deleted | 348 of 349 requests succeeded, one request in progress failed, and the new pod was ready within 80 seconds |
 | One worker node drained | All 932 requests and all 9 sign-ins succeeded, after two fixes |
 | The whole cluster destroyed and rebuilt | All 8 employee records were the same afterwards |
-| The database restored to a new instance | Restored to the chosen moment in 10 min 6 s, with the test record intact |
-| Keycloak restarted | Sign-in was unavailable for about 51 seconds, and existing logins kept working |
+| The database restored to a new instance | Restored to the chosen moment in about 10 minutes, with the test record intact |
+| Keycloak restarted | Sign-in was unavailable for under a minute, and existing logins kept working |
 
 **What it proves.** The portal survives the loss of a pod and of a node, and the data survives a rebuild and can be restored. The first two drain tests failed, because Keycloak and Traefik each ran only one copy. Both now run two copies over two zones, with a rule that keeps one running during maintenance. Over the whole test plan, 47 of 50 cases passed and 3 passed in part. I logged 26 problems and fixed all of them; two are retested only in part, because their trigger depends on timing.
 
@@ -123,12 +123,12 @@ Cost control also needs more than a budget. The budget counts the whole account,
 
 Amazon Web Services. (2026). *AWS price list (eu-central-1), effective 1 November 2026* [Data set]. https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json
 
-Amazon Web Services. (n.d.). *What is Amazon CloudWatch Logs?* Amazon CloudWatch Logs User Guide. https://docs.aws.amazon.com/AmazonCloudWatch/latest/logs/WhatIsCloudWatchLogs.html
+Amazon Web Services. *What is Amazon CloudWatch Logs?* Amazon CloudWatch Logs User Guide. https://docs.aws.amazon.com/AmazonCloudWatch/latest/logs/WhatIsCloudWatchLogs.html
 
-Amazon Web Services. (n.d.). *Managing your costs with AWS Budgets*. AWS Cost Management User Guide. https://docs.aws.amazon.com/cost-management/latest/userguide/budgets-managing-costs.html
+Amazon Web Services. *Managing your costs with AWS Budgets*. AWS Cost Management User Guide. https://docs.aws.amazon.com/cost-management/latest/userguide/budgets-managing-costs.html
 
 European Parliament and Council of the European Union. (2016). *Regulation (EU) 2016/679 (General Data Protection Regulation)*. Official Journal of the European Union, L 119. https://eur-lex.europa.eu/eli/reg/2016/679/oj
 
-Fluent Bit. (n.d.). *Fluent Bit documentation*. https://docs.fluentbit.io/
+Fluent Bit. *Fluent Bit documentation*. https://docs.fluentbit.io/
 
-Prometheus Authors. (n.d.). *Prometheus documentation*. https://prometheus.io/docs/
+Prometheus Authors. *Prometheus documentation*. https://prometheus.io/docs/

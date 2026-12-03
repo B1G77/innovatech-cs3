@@ -11,7 +11,7 @@ text_color: black
 
 # About this evidence
 
-**Purpose.** This document shows how I automated the employee lifecycle at Innovatech and the platform under it. Terraform builds the AWS side and the management VM in the office. Systems Manager configures every office machine: Ansible on the servers and the Ubuntu desktops, and a PowerShell baseline on the Windows desktops. Two Step Functions workflows run onboarding and offboarding, and GitHub Actions tests every change and builds the portal image. The main proof is an onboarding without any manual step: HR sends one request in the portal, and 7 minutes 32 seconds later the employee has an account, a hardened desktop and access to it.
+**Purpose.** This document shows how I automated the employee lifecycle at Innovatech and the platform under it. Terraform builds the AWS side and the management VM in the office. Systems Manager configures every office machine: Ansible on the servers and the Ubuntu desktops, and a PowerShell baseline on the Windows desktops. Two Step Functions workflows run onboarding and offboarding, and GitHub Actions tests every change and builds the portal image. The main proof is an onboarding without any manual step: HR sends one request in the portal, and less than eight minutes later the employee has an account, a hardened desktop and access to it.
 
 **Learning outcome.** *After conducting methodical research, you are, based on the applicable standards, able to analyze the requirements of a large SME and orchestrate the deployment of an infrastructure, applications, and business processes using coding, tooling and version control.*
 
@@ -22,7 +22,7 @@ text_color: black
 | 3.1 | From a code change to production | Every change runs 115 unit tests, and production gets the same image only after acceptance passes |
 | 3.2 | Configuration through Systems Manager | Desktops stay in quarantine until their settings pass, and apps outside the role are removed |
 | 3.3 | Building and removing desktops from mgmt01 | One desktop per employee, and every work-file archive matched its checksum |
-| 3.4 | Onboarding time | From the HR request to an active account in 7 min 32 s, against a target of 30 minutes |
+| 3.4 | Onboarding time | From the HR request to an active account in under eight minutes, against a target of 30 minutes |
 | 3.5 | A failed workflow and its retry | Both retries completed once, without duplicates |
 | 3.6 | Rebuild from code | All employee records survived a full rebuild of the cluster |
 
@@ -75,7 +75,7 @@ A push to the main branch starts the test pipeline: the unit tests, a format and
 
 To remove a desktop, the script packs the employee's work files, encrypts them and sends them to srv01, which keeps them read-only for 90 days. Then it takes a snapshot, powers the desktop off and renames it as archived. If the archive fails, the removal stops. A daily job deletes archived desktops after 3 days.
 
-**What it proves.** Four test employees each got one desktop on their own address and one online node in Systems Manager. Seven offboardings, six of them with a desktop, took 43 to 51 seconds each and left six archives on srv01. The checksum that each workflow recorded matched the one on srv01, and a restore returned the test document unchanged.
+**What it proves.** Four test employees each got one desktop on their own address and one online node in Systems Manager. Seven offboardings, six of them with a desktop, took under a minute each and left six archives on srv01. The checksum that each workflow recorded matched the one on srv01, and a restore returned the test document unchanged.
 
 **Found during the test.** My account cannot read one of the four ESXi hosts and cannot choose the host. A desktop cloned onto that host could not run commands. The script now checks the host after each clone and clones again, up to six times, because three clones in a row once landed there.
 
@@ -85,7 +85,7 @@ To remove a desktop, the script packs the employee's work files, encrypts them a
 
 ![The onboarding runs in Step Functions with their durations: the failed run of employee 39 was retried and succeeded](img/lo3-onboarding-runs.png)
 
-**What it proves.** One Ubuntu employee went from the request to an active account in 7 min 32 s, and to the open desktop in 9 min 11 s. The baseline took most of that time: the clone took about one minute, and the baseline check ran six times before the release. A second employee took 7 min 49 s. The runs of the four final desktops took between 8 and 19 minutes, also when several ran at the same time. The target is under 30 minutes.
+**What it proves.** One Ubuntu employee went from the request to an active account in 7 min 32 s, and to the open desktop in 9 min 11 s. The baseline took most of that time: the clone took about one minute, and the baseline check ran six times before the release. A second employee took just under eight minutes. The runs of the four final desktops took between 8 and 19 minutes, also when several ran at the same time. The target is under 30 minutes.
 
 ## 3.5 A failed workflow and its retry
 
@@ -107,12 +107,12 @@ Steps that are safe to run twice made failures cheap. The run name, the rule tha
 
 # Sources
 
-Amazon Web Services. (n.d.). *Choosing between State Manager and Maintenance Windows*. AWS Systems Manager User Guide. https://docs.aws.amazon.com/systems-manager/latest/userguide/state-manager-vs-maintenance-windows.html
+Amazon Web Services. *Choosing between State Manager and Maintenance Windows*. AWS Systems Manager User Guide. https://docs.aws.amazon.com/systems-manager/latest/userguide/state-manager-vs-maintenance-windows.html
 
-Amazon Web Services. (n.d.). *Handling errors in Step Functions workflows*. AWS Step Functions Developer Guide. https://docs.aws.amazon.com/step-functions/latest/dg/concepts-error-handling.html
+Amazon Web Services. *Handling errors in Step Functions workflows*. AWS Step Functions Developer Guide. https://docs.aws.amazon.com/step-functions/latest/dg/concepts-error-handling.html
 
-Amazon Web Services. (n.d.). *StartExecution*. AWS Step Functions API Reference. https://docs.aws.amazon.com/step-functions/latest/apireference/API_StartExecution.html
+Amazon Web Services. *StartExecution*. AWS Step Functions API Reference. https://docs.aws.amazon.com/step-functions/latest/apireference/API_StartExecution.html
 
-GitHub. (n.d.). *Configuring OpenID Connect in Amazon Web Services*. GitHub Docs. https://docs.github.com/en/actions/how-tos/secure-your-work/security-harden-deployments/oidc-in-aws
+GitHub. *Configuring OpenID Connect in Amazon Web Services*. GitHub Docs. https://docs.github.com/en/actions/how-tos/secure-your-work/security-harden-deployments/oidc-in-aws
 
-VMware. (n.d.). *govc*. govmomi repository, GitHub. https://github.com/vmware/govmomi/tree/main/govc
+VMware. *govc*. govmomi repository, GitHub. https://github.com/vmware/govmomi/tree/main/govc

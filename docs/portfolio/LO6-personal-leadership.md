@@ -39,7 +39,7 @@ text_color: black
 
 - **Planned:** the Analysis and Requirements Document, the Architecture Design and the first infrastructure code.
 - **What happened:** my first commit held both documents, the diagrams and the Terraform code for the network, the database and the k3s cluster. All 11 checks passed, and a test record survived a destroy and a rebuild. One network test first reported that traffic was allowed when it should be blocked: a new pod has no network filter for about one second. A login session expired during a Terraform run and left a half-created database part, which I imported into Terraform.
-- **What I decided:** I chose no extra flavor assignment, so all my time went to the core assignment, with one flavor written down as a fallback of about one and a half days. I removed the AWS stack of Case Study 2 and stopped the database between sessions to save cost.
+- **What I decided:** I removed the AWS stack of Case Study 2 and stopped the database between sessions to save cost.
 - **What I learned:** the wrong test result pointed to a real gap. I recorded it, and the one-second gap is now an accepted risk in the Security Implementation Report, with a different network plugin as future work.
 
 ![The architecture design: the platform in AWS and the office on Fontys vSphere](../diagrams/architecture.png)
@@ -54,7 +54,7 @@ text_color: black
 ## 1.4 Test and fix
 
 - **Planned:** run the test plan, then write the Security Implementation Report and the cost report.
-- **What happened:** of 50 test cases, 47 passed and 3 passed in part, and none failed. I found 26 problems and fixed all of them; two are retested only in part. The first onboarding test ran without building a desktop, and it passed. The real onboarding of four employees on new desktops then found five problems in the desktop build. After the fixes, an onboarding took 7 min 32 s from the request to an active account and 9 min 11 s to the open desktop. An offboarding removed the last access after 80 seconds. A demo rehearsal showed that an idle desktop locked the employee out.
+- **What happened:** of 50 test cases, 47 passed and 3 passed in part, and none failed. I found 26 problems and fixed all of them; two are retested only in part. The first onboarding test ran without building a desktop, and it passed. The real onboarding of four employees on new desktops then found five problems in the desktop build. After the fixes, an onboarding took about seven and a half minutes from the request to an active account and just over nine minutes to the open desktop. An offboarding removed the last access in under two minutes. A demo rehearsal showed that an idle desktop locked the employee out.
 - **What I decided:** no lock screen on the desktops, because the Keycloak login with MFA and the Guacamole session protect them. From the remaining security risks I picked two to fix: no SSH from the desktops to the servers, and the Keycloak client of the automatic checks turned off outside the tests. I also decided to keep the platform running day and night until delivery.
 - **What I learned:** a test that skips the office proves only half of the chain. Only the real run on Fontys vSphere showed the faults in the desktop build.
 
@@ -86,7 +86,7 @@ text_color: black
 
 | What I did | Why it shows leadership |
 |---|---|
-| I set the scope myself: no flavor, k3s on EC2 after the EKS block, and the office of Case Study 2 reused | I fit the scope to two weeks of solo work and to the sandbox, with a written fallback |
+| I set the scope myself: k3s on EC2 after the EKS block, and the office of Case Study 2 reused | I fit the scope to two weeks of solo work and to the sandbox |
 | I kept the cost under control: working sessions, the old AWS stack removed and the database stopped between sessions | I set the cost rules before the build and checked them in Cost Explorer. Case Study 3 alone cost 2.57 USD in its build weeks |
 | I kept the platform running for the demo and wrote that down as a decision | I gave up the session model for the last days to have a live demo, and the cost report gives the price per hour |
 | I took the security decisions myself: IT admins reach only their own desktop, no lock screen, and two extra risks fixed | I made the trade-offs and wrote down each risk I accepted |
@@ -95,7 +95,7 @@ text_color: black
 
 # 5. My role in the group project ProfsTask
 
-Case Study 3 was individual work: I set the scope, the planning and every decision myself. In the group project ProfsTask I worked in Group 2 with Ibrahim, Mohammed, Keith and Konstantinos, coached by Raja, for the client Narrekappe B.V. There, Ibrahim leads the project and keeps the planning, and each member has one role. I am the Scrum master and the Security Officer. As Security Officer I secure the credentials and access rights, harden the hypervisor, test the isolation between teams and write the security documentation for the client.
+Ibrahim leads the project and keeps the planning, and each member has one role. I am the Scrum master and the Security Officer. As Security Officer I secure the credentials and access rights, harden the hypervisor, test the isolation between teams and write the security documentation for the client.
 
 | What I did for the group | Why it matters for my development |
 |---|---|

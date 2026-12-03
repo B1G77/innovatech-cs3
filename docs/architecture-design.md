@@ -322,12 +322,12 @@ Terraform keeps its state in the existing S3 bucket with locking (`cs3/<root>.tf
 
 ## 12. References
 
-Amazon Web Services. (n.d.). *Managing passwords with Amazon RDS and AWS Secrets Manager*. Amazon RDS User Guide. Retrieved 18 November 2026, from https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/rds-secrets-manager.html
+Amazon Web Services. *Managing passwords with Amazon RDS and AWS Secrets Manager*. Amazon RDS User Guide. Retrieved 18 November 2026, from https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/rds-secrets-manager.html
 
 Fontys ICT. (2026). *Case Study 3: Core assignments, requirements and platform options* [Canvas course pages, course 15952]. Fontys University of Applied Sciences.
 
-K3s Project. (n.d.). *K3s documentation: Architecture and networking*. Retrieved 18 November 2026, from https://docs.k3s.io/
+K3s Project. *K3s documentation: Architecture and networking*. Retrieved 18 November 2026, from https://docs.k3s.io/
 
-Kubernetes Authors. (n.d.). *Network policies*. Kubernetes Documentation. Retrieved 18 November 2026, from https://kubernetes.io/docs/concepts/services-networking/network-policies/
+Kubernetes Authors. *Network policies*. Kubernetes Documentation. Retrieved 18 November 2026, from https://kubernetes.io/docs/concepts/services-networking/network-policies/
 
 Rose, S., Borchert, O., Mitchell, S., & Connelly, S. (2020). *Zero trust architecture* (NIST Special Publication 800-207). National Institute of Standards and Technology. https://doi.org/10.6028/NIST.SP.800-207

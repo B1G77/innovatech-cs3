@@ -23,7 +23,7 @@ text_color: black
 | 3.2 | Rights in the portal and on the desktops | Pages outside the role are refused, forged forms are rejected, and nobody opens another person's desktop |
 | 3.3 | No public addresses and deny by default | Every layer blocks what it does not need to allow |
 | 3.4 | Quarantine until the security settings pass | A new desktop reaches nothing until its settings are in place |
-| 3.5 | Offboarding closes every way in | The last access was gone after 80 seconds, against a target of 5 minutes |
+| 3.5 | Offboarding closes every way in | The last access was gone in under two minutes, against a target of 5 minutes |
 | 3.6 | GDPR and the work-file archive | Old records are anonymised, e-mail addresses are masked in the logs, and work files stay encrypted for 90 days |
 | 3.7 | Security problems found and fixed | Nine problems, all fixed and tested again |
 
@@ -86,13 +86,13 @@ My analysis found three security problems in the old process. Rights depend on w
 
 ![HR confirms the offboarding and sees what the workflow will do](img/lo2-offboard-confirm.png)
 
-**What it proves.** The portal session and the old API token were refused at once. The open desktop disconnected after 34 seconds. Keycloak disabled the user after 29 seconds, and a fresh login failed after 80 seconds, well within the target of 5 minutes. The workflow removed the desktop connection, blocked the desktop on fw01, removed it from Systems Manager and archived the virtual machine with a snapshot.
+**What it proves.** The portal session and the old API token were refused at once. The open desktop disconnected and Keycloak disabled the user within about half a minute, and a fresh login failed after 80 seconds, well within the target of 5 minutes. The workflow removed the desktop connection, blocked the desktop on fw01, removed it from Systems Manager and archived the virtual machine with a snapshot.
 
 ## 3.6 GDPR and the work-file archive
 
 **What I did.** I set the offboarding date of one record 31 days back and ran the anonymisation job by hand. A test pod wrote an invented e-mail address to its log. For the archive, I put a document with a known checksum on a desktop, offboarded the employee, restored the archive and tried to attack the archive store on srv01.
 
-![Desktop sign-ins in CloudWatch: the part of the e-mail address before the @ is masked in every line](img/lo2-masked-email.png)
+![A CloudWatch query over one week of container logs: all 449 lines with an Innovatech e-mail address show it masked, and no line shows it in full](img/lo2-masked-email.png)
 
 **What it proves.** Only the old record was anonymised, and its Keycloak user was deleted; the other records kept their values. CloudWatch shows the address as ***@innovatech.test, never in full. The archive is encrypted with age before it reaches the disk of mgmt01, and srv01 keeps it unchangeable for 90 days. Reading it back, opening a shell and deleting it with the upload key all failed. Even root got "Operation not permitted", and the restored document had the same checksum.
 
@@ -112,10 +112,10 @@ I also learned that least privilege includes removing paths nobody uses. The SSH
 
 European Parliament & Council of the European Union. (2016). *Regulation (EU) 2016/679 (General Data Protection Regulation)*. Official Journal of the European Union, L 119, 1–88. https://eur-lex.europa.eu/eli/reg/2016/679/oj
 
-Keycloak. (n.d.). *Server administration guide*. https://www.keycloak.org/docs/latest/server_admin/
+Keycloak. *Server administration guide*. https://www.keycloak.org/docs/latest/server_admin/
 
-Kubernetes Authors. (n.d.). *Network policies*. Kubernetes Documentation. https://kubernetes.io/docs/concepts/services-networking/network-policies/
+Kubernetes Authors. *Network policies*. Kubernetes Documentation. https://kubernetes.io/docs/concepts/services-networking/network-policies/
 
-Kubernetes Authors. (n.d.). *Pod Security Standards*. Kubernetes Documentation. https://kubernetes.io/docs/concepts/security/pod-security-standards/
+Kubernetes Authors. *Pod Security Standards*. Kubernetes Documentation. https://kubernetes.io/docs/concepts/security/pod-security-standards/
 
 Rose, S., Borchert, O., Mitchell, S., & Connelly, S. (2020). *Zero trust architecture* (NIST Special Publication 800-207). National Institute of Standards and Technology. https://doi.org/10.6028/NIST.SP.800-207

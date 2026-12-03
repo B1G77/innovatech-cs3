@@ -33,11 +33,11 @@ I connected a platform in AWS with an office on Fontys vSphere through a site-to
 
 ### LO2 Enhanced Securing
 
-I applied Zero Trust. Every employee signs in through Keycloak with MFA, a desktop joins only after its baseline check, and an IT admin reaches only their own desktop. An offboarding removed the last access after 80 seconds. The hardest trade-off was the lock screen. I turned it off, because the Keycloak login with MFA and the Guacamole session already protect the desktop.
+I applied Zero Trust. Every employee signs in through Keycloak with MFA, a desktop joins only after its baseline check, and an IT admin reaches only their own desktop. An offboarding removed the last access in under two minutes. The hardest trade-off was the lock screen. I turned it off, because the Keycloak login with MFA and the Guacamole session already protect the desktop.
 
 ### LO3 Enhanced Automation
 
-I automated the employee lifecycle with Step Functions, Lambda, Terraform and Ansible. An onboarding took 7 min 32 s from the request to an active account, without manual steps. Automation also needs a way back: a failed step marks the employee as failed, and HR can start the workflow again.
+I automated the employee lifecycle with Step Functions, Lambda, Terraform and Ansible. An onboarding took about seven and a half minutes from the request to an active account, without manual steps. Automation also needs a way back: a failed step marks the employee as failed, and HR can start the workflow again.
 
 ### LO4 Manage & Control Enhanced
 

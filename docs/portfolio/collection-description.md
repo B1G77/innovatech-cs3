@@ -18,7 +18,7 @@ I built the rest as code: the VPN and the office firewall, the desktop builder o
 
 ## Phase 4: Tests and fixes
 
-I ran the test plan on the live platform and broke parts of it on purpose. I found 26 problems and fixed all of them. An onboarding took 7 min 32 s from the request to an active account, and an offboarding removed the last access after 80 seconds. See CS3 - LO2 Securing.pdf and CS3 - LO4 Manage and Control.pdf.
+I ran the test plan on the live platform and broke parts of it on purpose. I found 26 problems and fixed all of them. An onboarding took under eight minutes from the request to an active account, and an offboarding removed the last access in under two minutes. See CS3 - LO2 Securing.pdf and CS3 - LO4 Manage and Control.pdf.
 
 ## Phase 5: Demo readiness and delivery
 

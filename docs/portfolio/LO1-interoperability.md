@@ -22,7 +22,7 @@ text_color: black
 | 3.1 | Choosing a platform the sandbox allows | AWS blocks EKS in the sandbox, so I built my own Kubernetes cluster with k3s |
 | 3.2 | Connecting the office to the cloud | Two VPN tunnels are up, and the cloud reaches the desktops through them |
 | 3.3 | Managing the office machines from AWS | The workflow sends commands to the office without SSH |
-| 3.4 | One onboarding across both sites | From the HR request to an active account in 7 min 32 s |
+| 3.4 | One onboarding across both sites | From the HR request to an active account in under eight minutes |
 | 3.5 | One login for three applications | Each employee signs in once, with a password and a one-time code |
 | 3.6 | Each employee reaches only their own desktop | Nobody opens another person's desktop, IT included |
 
@@ -94,7 +94,7 @@ All services run in AWS in Frankfurt. The office keeps its own two networks behi
 
 ![One onboarding run of the final setup: every step on the success path finished](img/lo1-onboarding-run.png)
 
-**What it proves.** One HR request drives every part, in the cloud and in the office, in the right order. In the test phase, four test employees each got an account, their own desktop with its own address and a working desktop connection. I sent those requests through the API, so I have not yet tested how easy the HR form is to use. For an Ubuntu desktop, the account was active after 7 min 32 s and the desktop opened after 9 min 11 s. The run in the picture built the Windows desktop of Finance and took 18 min 20 s.
+**What it proves.** One HR request drives every part, in the cloud and in the office, in the right order. In the test phase, four test employees each got an account, their own desktop with its own address and a working desktop connection. I sent those requests through the API, so I have not yet tested how easy the HR form is to use. For an Ubuntu desktop, the account was active after 7 min 32 s and the desktop opened after 9 min 11 s. The run in the picture built the Windows desktop of Finance and took about 18 minutes.
 
 ## 3.5 One login for three applications
 
@@ -120,12 +120,12 @@ The sandbox probe taught me to check the limits before I design. I knew from the
 
 # Sources
 
-Amazon Web Services. (n.d.). *AWS Systems Manager hybrid activations*. AWS Systems Manager User Guide. https://docs.aws.amazon.com/systems-manager/latest/userguide/activations.html
+Amazon Web Services. *AWS Systems Manager hybrid activations*. AWS Systems Manager User Guide. https://docs.aws.amazon.com/systems-manager/latest/userguide/activations.html
 
-Amazon Web Services. (n.d.). *What is AWS Site-to-Site VPN?* AWS Site-to-Site VPN User Guide. https://docs.aws.amazon.com/vpn/latest/s2svpn/VPC_VPN.html
+Amazon Web Services. *What is AWS Site-to-Site VPN?* AWS Site-to-Site VPN User Guide. https://docs.aws.amazon.com/vpn/latest/s2svpn/VPC_VPN.html
 
-Apache Software Foundation. (n.d.). *Using OpenID Connect for single sign-on*. Apache Guacamole Manual v1.6.0. https://guacamole.apache.org/doc/gug/openid-auth.html
+Apache Software Foundation. *Using OpenID Connect for single sign-on*. Apache Guacamole Manual v1.6.0. https://guacamole.apache.org/doc/gug/openid-auth.html
 
-K3s Project. (n.d.). *K3s documentation: Architecture and networking*. Retrieved 18 November 2026, from https://docs.k3s.io/
+K3s Project. *K3s documentation: Architecture and networking*. Retrieved 18 November 2026, from https://docs.k3s.io/
 
 Sakimura, N., Bradley, J., Jones, M., de Medeiros, B., & Mortimore, C. (2014). *OpenID Connect Core 1.0*. OpenID Foundation. https://openid.net/specs/openid-connect-core-1_0.html

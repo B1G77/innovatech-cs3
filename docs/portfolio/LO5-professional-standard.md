@@ -35,8 +35,6 @@ The sandbox blocks the AWS pricing service as well. I took every price in the co
 | 12 Operational Documentation | 4 | Eleven runbooks, from a working session to restoring a leaver's work files |
 | 13 Cost Management Report and 14 Licensing | 4 | The budget, the measured spend, the cost of one session and an estimate for production |
 
-A build script creates the delivery folder from the repository: each deliverable as a PDF with a Word copy, the diagrams, the raw evidence and an export of the Git repository. A start page links each deliverable of the assignment to its file. I never edit the delivered copy. I change the repository and build again.
-
 The demo guide lists the four demo employees, one for each role, the pages to open and where each requirement shows in the demo. It holds no passwords. A small script copies each password to the clipboard and shows the current one-time code.
 
 ![The employee list in the HR portal with the four demo employees](img/lo5-portal-hr.png)
@@ -66,17 +64,13 @@ The pipeline runs on every push and pull request. It runs the 66 unit tests of t
 
 I report failures next to successes. The test plan counts only the cases I ran: 47 passed and 3 passed in part, and each result says which part is open. The cost test stays partly passed, because Case Study 2 pushed the account spend over the budget. All 26 problems are fixed, and the test plan says that two of them are retested only in part, because their trigger depends on timing. The Security Implementation Report lists five risks I accepted, such as the unencrypted step between CloudFront and the load balancer, each with its future work.
 
-A demo rehearsal in the browser found a problem that no automatic check saw: the desktop locked itself and asked for a password the employee never receives. I turned the lock screen off and retested it. When my own notes were wrong, I corrected them in the open. A first note said that the portal used the database master login. When I checked it in the cluster, the portal already used its own limited database account, and I corrected the problem log.
-
 ## 3.5 Use of AI
 
 AI complemented my work, and I reviewed all of its output myself before it went into the platform or a document. I used Claude Code for research, code, text and test runs, and Codex for independent reviews. Every other deliverable opens with this statement.
 
-I made the decisions: the hybrid platform on AWS and Fontys vSphere, k3s on EC2, taking over the office of Case Study 2, no domain name, management of the desktops through Systems Manager only, and no lock screen on the desktops.
-
 # 4. Group project ProfsTask: Scrum master and Security Officer in a team of five
 
-**The project.** In ProfsTask I worked in Group 2 with Ibrahim, Mohammed, Keith and Konstantinos, coached by Raja. Our client, Narrekappe B.V., wants a training environment where up to 30 security officers practise on deliberately vulnerable machines. One administrator manages the students, the machines and basic monitoring from one web portal. The teams must stay isolated from each other and from the management network, and at least five vulnerable machines must run at the same time on one older server.
+Narrekappe B.V. wants a training environment where up to 30 security officers practise on deliberately vulnerable machines. One administrator manages the students, the machines and basic monitoring from one web portal. The teams must stay isolated from each other and from the management network, and at least five vulnerable machines must run at the same time on one older server.
 
 **How the team worked.** The Project Plan sets one main research question and eight sub-questions, ranks the requirements with MoSCoW and splits the work into six sprints of two weeks, each with a result we can demonstrate. It also lists the risks with a mitigation for each one. Every team member has one role. Ibrahim leads the project and designs the environment with Mohammed. Keith and Konstantinos are DevOps engineers. I am the Scrum master and the Security Officer. As Security Officer I secure the credentials and access rights, harden the hypervisor, test the isolation between teams and write the security documentation for the client. I took part in the meetings with the client and with our coach.
 
@@ -96,10 +90,10 @@ Research before design saved me a design the sandbox would have refused, because
 
 Amazon Web Services. (2026). *AWS price list (eu-central-1), effective 1 November 2026* [Data set]. https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/index.json
 
-Amazon Web Services. (n.d.). *What is AWS Secrets Manager?* AWS Secrets Manager User Guide. https://docs.aws.amazon.com/secretsmanager/latest/userguide/intro.html
+Amazon Web Services. *What is AWS Secrets Manager?* AWS Secrets Manager User Guide. https://docs.aws.amazon.com/secretsmanager/latest/userguide/intro.html
 
-GitHub. (n.d.). *Configuring OpenID Connect in Amazon Web Services*. GitHub Docs. https://docs.github.com/en/actions/how-tos/secure-your-work/security-harden-deployments/oidc-in-aws
+GitHub. *Configuring OpenID Connect in Amazon Web Services*. GitHub Docs. https://docs.github.com/en/actions/how-tos/secure-your-work/security-harden-deployments/oidc-in-aws
 
-HashiCorp. (n.d.). *terraform validate command reference*. Terraform documentation. https://developer.hashicorp.com/terraform/cli/commands/validate
+HashiCorp. *terraform validate command reference*. Terraform documentation. https://developer.hashicorp.com/terraform/cli/commands/validate
 
 HBO-i. (2018). *DOT framework: ICT research methods*. https://ictresearchmethods.nl
