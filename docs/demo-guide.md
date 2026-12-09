@@ -5,7 +5,7 @@ author: Gonçalo Garcia Queiroz Barradas
 date: 2 December 2026
 ---
 
-The platform runs day and night until the delivery on 2 December, so I only sign in and show. This guide holds no secrets: `scripts/demo-login.sh` copies each one to the clipboard. Base address: `https://d3opkld0ql7lp7.cloudfront.net`.
+The platform runs day and night, so I only sign in and show. This guide holds no secrets: `scripts/demo-login.sh` copies each one to the clipboard. Base address: `https://d3opkld0ql7lp7.cloudfront.net`.
 
 ## 1. Before the demo (5 minutes)
 
@@ -89,13 +89,15 @@ After one sign-in, the same window opens the portal, the desktop and Grafana wit
 |---|---|
 | Keycloak says the code is invalid | Run `scripts/demo-login.sh <role>` again for a fresh code |
 | A desktop stays black | Move the mouse and wait a few seconds |
-| Grafana opens with no dashboards (seen after the server outage on 2 Dec) | `kubectl -n observability rollout restart deploy/kps-grafana`, then sign in again; the dashboards come back from their ConfigMaps |
+| Grafana opens with no dashboards (seen after each server outage) | `kubectl -n observability rollout restart deploy/kps-grafana`, then sign in again; the dashboards come back from their ConfigMaps |
 | `kubectl` says "connection refused" | Run `scripts/kubeconfig.sh` again |
-| The portal keeps loading and `kubectl` cannot connect after `scripts/kubeconfig.sh` | The k3s server node is stuck (seen once on 2 Dec): `aws ec2 reboot-instances --instance-ids <server id>`; nodes are Ready again after about 3 minutes |
+| The portal keeps loading and `kubectl` cannot connect after `scripts/kubeconfig.sh` | The k3s server node is stuck (seen on 2 and 9 Dec): `aws ec2 reboot-instances --instance-ids <server id>`; nodes are Ready again after about 5 minutes. Then restart Guacamole (next row) and Grafana (row above) |
+| Guacamole refuses the workflow's admin login, or `scripts/verify.sh` fails only that check | Guacamole lost its database connection during an outage: `kubectl -n desktop rollout restart deploy/guacamole` |
+| A Windows desktop does not open, and Systems Manager shows it as ConnectionLost | Windows hung inside the VM: reset it in vCenter (Power, Reset); it is Online again after about 2 minutes |
 | AWS says the token expired | `aws sso login --profile Goncalo` |
 | The onboarding shows `failed` | The audit log names the failed step; press **Retry failed workflow** |
 | The workflow waits at `WaitBaseline` for more than 10 minutes | In the AWS console, Systems Manager, State Manager: select `innovatech-cs3-ansible-ws-<role>` (Windows: `innovatech-cs3-windows-ws-<role>`) and press **Apply association now** |
 
 ## 7. After the demo
 
-I leave the platform running until the delivery on 2 December. After the delivery I run `scripts/destroy.sh`.
+I leave the platform running for the feedback meetings after the delivery. When they are over, I run `scripts/destroy.sh`.
