@@ -77,6 +77,8 @@ grafana:
   # The chart creates a random admin password in Secret <release>-grafana; the login form is off,
   # so that account is for break-glass use through kubectl port-forward only.
   defaultDashboardsTimezone: Europe/Amsterdam
+  # Only the two Innovatech dashboards; the chart's standard ones repeat the same node and pod data.
+  defaultDashboardsEnabled: false
   # Grafana 13 builds its dashboard search index in memory: at 256Mi it ran at the limit, timed
   # out its own API calls and failed its probes (defect D-13). Measured after start: about 560Mi.
   resources:

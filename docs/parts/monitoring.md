@@ -37,7 +37,7 @@ k3s runs the controller manager, scheduler, proxy and etcd inside one process an
 
 ## 3. Dashboards
 
-Grafana runs at `<public_url>/grafana`. The chart's standard Kubernetes dashboards are there, plus two of my own:
+Grafana runs at `<public_url>/grafana` and shows two dashboards of my own. I turned off the chart's standard Kubernetes dashboards, because they repeat the same node and pod data.
 
 **Innovatech: cluster health** (`dashboards/cluster-health.json`)
 
@@ -45,12 +45,9 @@ Grafana runs at `<public_url>/grafana`. The chart's standard Kubernetes dashboar
 |---|---|---|
 | Nodes Ready | Ready nodes | 3 |
 | Pods not running | pods in Pending, Failed or Unknown | 0 |
-| Restarts in the last hour | container restarts | 0 |
-| Scrape targets down | targets Prometheus cannot reach | 0 |
 | Firing alerts | active alerts (Watchdog excluded) | 0 |
 | Desktop gateway pods | available Guacamole and guacd pods | 2 |
-| CPU, memory, root disk per node | use in % | below 80 % |
-| CPU and memory per namespace | cores and bytes in use | the basis for the cost split below |
+| CPU and memory per node | use in % | below 80 % |
 
 **Innovatech: HR portal** (`dashboards/portal.json`)
 
@@ -61,7 +58,8 @@ Grafana runs at `<public_url>/grafana`. The chart's standard Kubernetes dashboar
 | Error rate | share of 5xx answers | below 1 % |
 | Latency p95 | 95th percentile response time | below 0.5 s |
 | Onboardings, offboardings (24 h) | lifecycle requests from HR | n/a |
-| 403 answers per path | refused requests | low; a jump means someone probes or a role is wrong |
+| Requests per status | traffic split by answer, 403 included | few 403s; a jump means someone probes or a role is wrong |
+| Latency p95 over time | the p95 latency as a line | below 0.5 s |
 
 ### 3.1 Who may log in
 
@@ -123,7 +121,7 @@ The forecast notice warns before the account spends the money. The budget covers
 ### 5.2 Reporting per service and per environment (FR-19)
 
 - **Per service**: Cost Explorer, grouped by service (EC2, NAT gateway, RDS, CloudFront, CloudWatch).
-- **Per environment**: production (`hr-portal`) and acceptance (`hr-test`) share the same nodes, so AWS cannot split their cost. The "CPU and memory per namespace" panels show usage. For the cost estimate I average each namespace's share of the CPU requests and of the memory requests of running pods, then multiply that average by the node cost of the month.
+- **Per environment**: production (`hr-portal`) and acceptance (`hr-test`) share the same nodes, so AWS cannot split their cost. For the cost estimate I average each namespace's share of the CPU requests and of the memory requests of running pods, then multiply that average by the node cost of the month.
 - **Tags**: every resource carries `Project`, `Case` and `ManagedBy` through the provider's default tags. They are ready for cost allocation when the payer account activates them.
 
 ### 5.3 What keeps the cost down
